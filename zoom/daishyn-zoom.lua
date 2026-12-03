@@ -54,6 +54,7 @@ local titleIcon=create('ImageLabel',{Name='PageIcon',BackgroundTransparency=1,Po
 local title=label(header,'Início',17,'text',{Position=UDim2.fromOffset(44,0),Size=UDim2.new(1,-220,1,0),Font=Enum.Font.BuilderSansMedium})
 local function headButton(text,x) return button(header,text,'field',{Position=UDim2.new(1,x,0,10),Size=UDim2.fromOffset(32,32)}) end
 local closePending=false
+local closeHandler
 local searchButton=headButton('',-152); local searchIcon=create('ImageLabel',{BackgroundTransparency=1,Position=UDim2.fromOffset(8,8),Size=UDim2.fromOffset(16,16),Image='rbxassetid://121018724060431',ScaleType=Enum.ScaleType.Fit},searchButton);bind(searchIcon,'ImageColor3','text'); local collapse=headButton('≡',-114); local minimize=headButton('−',-76); local close=headButton('×',-38)
 for _,b in ipairs({searchButton,collapse,minimize,close}) do
  round(b,7)
@@ -342,7 +343,7 @@ end
 connect(collapse.Activated,function() state.compact=not state.compact;for _,refresh in ipairs(refreshControls) do refresh() end end)
 table.insert(refreshControls,updateSidebar);updateSidebar()
 connect(minimize.Activated,function() beforeAction();closeSearch();setWindowVisible(false) end);connect(restore.Activated,function() setWindowVisible(true) end)
-connect(close.Activated,function() if closePending then gui:Destroy() else closePending=true;close.Text='?';close.BackgroundColor3=Color3.fromRGB(98,78,30);task.delay(3,function() if not destroyed then closePending=false;close.Text='×';close.BackgroundColor3=theme.field end end) end end)
+connect(close.Activated,function() if closeHandler then closeHandler();return end;if closePending then gui:Destroy() else closePending=true;close.Text='?';close.BackgroundColor3=Color3.fromRGB(98,78,30);task.delay(3,function() if not destroyed then closePending=false;close.Text='×';close.BackgroundColor3=theme.field end end) end end)
 local dragging,dragStart,startPosition=false,nil,nil
 connect(header.InputBegan,function(i) if i.UserInputType==Enum.UserInputType.MouseButton1 or i.UserInputType==Enum.UserInputType.Touch then dragging=true;dragStart=i.Position;startPosition=root.AbsolutePosition;root.AnchorPoint=Vector2.new(0,0);root.Position=UDim2.fromOffset(startPosition.X,startPosition.Y) end end)
 connect(UIS.InputChanged,function(i) if dragging and (i.UserInputType==Enum.UserInputType.MouseMovement or i.UserInputType==Enum.UserInputType.Touch) then local delta=i.Position-dragStart;local view=workspace.CurrentCamera and workspace.CurrentCamera.ViewportSize or Vector2.new(860,540);root.Position=UDim2.fromOffset(math.clamp(startPosition.X+delta.X,0,math.max(0,view.X-root.AbsoluteSize.X)),math.clamp(startPosition.Y+delta.Y,0,math.max(0,view.Y-root.AbsoluteSize.Y))) end end)
@@ -378,8 +379,8 @@ local function showShell(visible)
 end
 local gate=frame(content,'bg',{Name='LoadingGate',Size=UDim2.fromScale(1,1),ZIndex=90})
 local gateText=label(gate,'Verificando acesso e carregando a interface...',14,'muted',{Position=UDim2.fromOffset(18,16),Size=UDim2.new(1,-36,0,80),TextWrapped=true,ZIndex=91})
-return {gui=gui,root=root,restore=restore,content=content,pages=pages,index=index,select=selectPage,gate=gate,gateText=gateText,scale=uiScale,
- setBeforeAction=function(fn) beforeAction=fn end,closeSearch=function() closeSearch() end,
+return {gui=gui,root=root,restore=restore,content=content,pages=pages,index=index,select=selectPage,gate=gate,gateText=gateText,scale=uiScale,sidebar=sidebar,title=title,titleIcon=titleIcon,searchButton=searchButton,collapse=collapse,minimize=minimize,
+ setBeforeAction=function(fn) beforeAction=fn end,closeSearch=function() closeSearch() end,setCloseHandler=function(fn) closeHandler=fn end,
  setVisibilityHandler=function(fn) setWindowVisible=fn end,setVisible=showShell,
  setLanguage=function(lang,translate)
   pageTitles=if lang=='English' then pageTitlesEN else pageTitlesPT;shellTranslate=translate
@@ -414,8 +415,69 @@ return {gui=gui,root=root,restore=restore,content=content,pages=pages,index=inde
 local shellOk, v2Shell = pcall(buildV2Shell)
 if not shellOk then warn('[Daishyn V2] Falha ao abrir GUI: '..tostring(v2Shell)); return end
 task.delay(25,function() if v2Shell.gate and v2Shell.gate.Parent then v2Shell.gateText.Text='Ainda carregando. Verifique a conexão e o console do executor.' end end)
--- CÓPIA DE TESTE: Zoom Access integrado. Não contém credenciais administrativas.
--- Zoom Access: controle independente, sem credenciais administrativas.
+-- A escolha de idioma ocorre antes da tela de verificação.
+local introLanguage = nil
+if type(isfile)=="function" and type(readfile)=="function" then
+ local ok,value=pcall(function() if isfile("Daishyn/language.txt") then return readfile("Daishyn/language.txt") end end)
+ if ok and (value=="Português" or value=="English") then introLanguage=value end
+end
+local function chooseIntroLanguage()
+ if introLanguage then return introLanguage end
+ local screen=v2Shell.gui
+ local shade=Instance.new("TextButton");shade.Text="";shade.AutoButtonColor=false;shade.Name="LanguageIntro";shade.Size=UDim2.fromScale(1,1);shade.BackgroundColor3=Color3.new(0,0,0);shade.BackgroundTransparency=.25;shade.ZIndex=100;shade.Parent=screen
+ local panel=Instance.new("Frame");panel.AnchorPoint=Vector2.new(.5,.5);panel.Position=UDim2.fromScale(.5,.5);panel.Size=UDim2.new(1,-24,1,-24);panel.BackgroundColor3=Color3.fromRGB(18,18,20);panel.BorderSizePixel=0;panel.ZIndex=101;panel.Parent=shade
+ local limit=Instance.new("UISizeConstraint");limit.MaxSize=Vector2.new(620,420);limit.Parent=panel
+ local corner=Instance.new("UICorner");corner.CornerRadius=UDim.new(0,12);corner.Parent=panel
+ local function label(text,pos,size,font,order,parent)
+  local x=Instance.new("TextLabel");x.BackgroundTransparency=1;x.Text=text;x.TextColor3=Color3.fromRGB(240,240,242);x.Font=font;x.TextSize=size;x.TextWrapped=true;x.Position=pos;x.Size=UDim2.new(1,-16,0,order);x.ZIndex=103;x.Parent=parent;return x
+ end
+ label("Escolha seu idioma / Choose your language",UDim2.fromOffset(8,10),19,Enum.Font.BuilderSansBold,40,panel)
+ local holder=Instance.new("Frame");holder.BackgroundTransparency=1;holder.Position=UDim2.fromOffset(16,56);holder.Size=UDim2.new(1,-32,1,-72);holder.ZIndex=102;holder.Parent=panel
+ local finished=Instance.new("BindableEvent");local resolved=false
+ local function finish(value) if resolved then return end;resolved=true;finished:Fire(value) end
+ local destroyed=screen.Destroying:Connect(function() finish(nil) end)
+ local cards={}
+ local function addCard(language,flag,description,buttonText)
+  local card=Instance.new("Frame");card.BackgroundColor3=Color3.fromRGB(34,34,38);card.BorderSizePixel=0;card.ZIndex=102;card.Parent=holder
+  local r=Instance.new("UICorner");r.CornerRadius=UDim.new(0,8);r.Parent=card
+  local languageLabel=label(language,UDim2.fromOffset(8,3),16,Enum.Font.BuilderSansBold,30,card);languageLabel.Name="LanguageName"
+  local flagLabel=Instance.new("Frame");flagLabel.Name="LanguageFlag";flagLabel.AnchorPoint=Vector2.new(.5,0);flagLabel.Position=UDim2.new(.5,0,.2,0);flagLabel.Size=UDim2.fromOffset(76,42);flagLabel.BorderSizePixel=0;flagLabel.ClipsDescendants=true;flagLabel.ZIndex=103;flagLabel.Parent=card
+  local flagCorner=Instance.new("UICorner");flagCorner.CornerRadius=UDim.new(0,4);flagCorner.Parent=flagLabel
+  if flag=="BR" then
+   flagLabel.BackgroundColor3=Color3.fromRGB(0,140,65)
+   local diamond=Instance.new("Frame");diamond.AnchorPoint=Vector2.new(.5,.5);diamond.Position=UDim2.fromScale(.5,.5);diamond.Size=UDim2.fromOffset(28,28);diamond.Rotation=45;diamond.BackgroundColor3=Color3.fromRGB(255,220,0);diamond.BorderSizePixel=0;diamond.ZIndex=104;diamond.Parent=flagLabel
+   local circle=Instance.new("Frame");circle.AnchorPoint=Vector2.new(.5,.5);circle.Position=UDim2.fromScale(.5,.5);circle.Size=UDim2.fromOffset(17,17);circle.BackgroundColor3=Color3.fromRGB(30,65,145);circle.BorderSizePixel=0;circle.ZIndex=105;circle.Parent=flagLabel
+   local c=Instance.new("UICorner");c.CornerRadius=UDim.new(1,0);c.Parent=circle
+  else
+   flagLabel.BackgroundColor3=Color3.new(1,1,1)
+   for i=0,12 do local stripe=Instance.new("Frame");stripe.Position=UDim2.fromScale(0,i/13);stripe.Size=UDim2.fromScale(1,1/13);stripe.BackgroundColor3=(i%2==0) and Color3.fromRGB(180,40,52) or Color3.new(1,1,1);stripe.BorderSizePixel=0;stripe.ZIndex=104;stripe.Parent=flagLabel end
+   local canton=Instance.new("Frame");canton.Size=UDim2.fromScale(.42,.54);canton.BackgroundColor3=Color3.fromRGB(36,55,115);canton.BorderSizePixel=0;canton.ZIndex=105;canton.Parent=flagLabel
+  end
+  local descriptionLabel=label(description,UDim2.new(0,8,.49,0),13,Enum.Font.BuilderSans,40,card);descriptionLabel.Name="LanguageDescription"
+  local choose=Instance.new("TextButton");choose.AnchorPoint=Vector2.new(.5,1);choose.Position=UDim2.new(.5,0,1,-8);choose.Size=UDim2.new(1,-20,0,34);choose.BackgroundColor3=Color3.fromRGB(32,75,48);choose.TextColor3=Color3.new(1,1,1);choose.Text=buttonText;choose.Font=Enum.Font.BuilderSans;choose.TextSize=14;choose.ZIndex=104;choose.Parent=card
+  local c=Instance.new("UICorner");c.CornerRadius=UDim.new(0,6);c.Parent=choose
+  choose.Activated:Connect(function() finish(language) end);table.insert(cards,card)
+ end
+ addCard("Português","BR","Use a interface do Daishyn Zoom em português.","Selecionar")
+ addCard("English","US","Use the Daishyn Zoom interface in English.","Select")
+ local function layout()
+  local wide=holder.AbsoluteSize.X>=400
+  for i,card in ipairs(cards) do
+   card.Size=wide and UDim2.new(.5,-5,1,0) or UDim2.new(1,0,.5,-5)
+   card.Position=wide and UDim2.new((i-1)*.5,(i-1)*10,0,0) or UDim2.new(0,0,(i-1)*.5,(i-1)*10)
+   local flag=card:FindFirstChild("LanguageFlag");local description=card:FindFirstChild("LanguageDescription")
+   flag.Position=UDim2.new(.5,0,wide and .2 or .18,0);flag.Size=UDim2.fromOffset(wide and 76 or 56,wide and 42 or 30)
+   description.Position=UDim2.new(0,8,wide and .49 or .43,0);description.Size=UDim2.new(1,-16,0,wide and 40 or 30)
+  end
+ end
+ local resize=holder:GetPropertyChangedSignal("AbsoluteSize"):Connect(layout);layout()
+ local result=finished.Event:Wait();destroyed:Disconnect();resize:Disconnect();finished:Destroy();shade:Destroy()
+ if result and type(writefile)=="function" and type(isfolder)=="function" and type(makefolder)=="function" then pcall(function() if not isfolder("Daishyn") then makefolder("Daishyn") end;writefile("Daishyn/language.txt",result) end) end
+ introLanguage=result;return result
+end
+if not chooseIntroLanguage() then if v2Shell.gui.Parent then v2Shell.gui:Destroy() end;return end
+
+-- Zoom Access conserva a verificação e utiliza a janela principal como apresentação.
 local function zoomAccessCheck()
 local API_URL = "https://zoom-auth-q78r.onrender.com"
 local DISCORD_URL = "https://discord.gg/VCqxYy6e6"
@@ -424,71 +486,84 @@ local HttpService = game:GetService("HttpService")
 if not game:IsLoaded() then game.Loaded:Wait() end
 local player = Players.LocalPlayer
 while not player do Players:GetPropertyChangedSignal("LocalPlayer"):Wait(); player = Players.LocalPlayer end
-local root = (gethui and gethui()) or game:GetService("CoreGui")
-pcall(function() local old = root:FindFirstChild("ZoomAccessTest"); if old then old:Destroy() end end)
-local gui = Instance.new("ScreenGui")
-gui.Name = "ZoomAccessTest"; gui.ResetOnSpawn = false; gui.DisplayOrder = 2000; gui.Parent = root
-local frame = Instance.new("Frame")
-frame.Visible = false
-frame.Name = "AccessPanel"; frame.AnchorPoint = Vector2.new(.5,.5); frame.Position = UDim2.fromScale(.5,.5)
-frame.Size = UDim2.new(1,-32,1,-32); frame.BackgroundColor3 = Color3.fromRGB(8,8,10); frame.BorderSizePixel=0; frame.Parent=gui
-local constraint = Instance.new("UISizeConstraint"); constraint.MaxSize=Vector2.new(500,500); constraint.Parent=frame
-local corner=Instance.new("UICorner"); corner.CornerRadius=UDim.new(0,14); corner.Parent=frame
-local stroke=Instance.new("UIStroke"); stroke.Color=Color3.fromRGB(65,65,72); stroke.Parent=frame
-local function text(textValue,y,height,fontSize,color)
- local l=Instance.new("TextLabel"); l.BackgroundTransparency=1; l.Position=UDim2.new(0,24,y,0); l.Size=UDim2.new(1,-48,0,height)
- l.Font=Enum.Font.Gotham; l.TextSize=fontSize; l.TextColor3=color or Color3.fromRGB(245,245,245); l.Text=textValue
- l.TextWrapped=true; l.TextXAlignment=Enum.TextXAlignment.Center; l.Parent=frame; return l
+local en=introLanguage=="English"
+local function L(pt,eng) return en and eng or pt end
+local gui=v2Shell.gui
+local sidebar=v2Shell.sidebar
+local hidden={}
+for _,page in pairs(v2Shell.pages) do hidden[page]=page.Visible;page.Visible=false end
+for _,child in ipairs(sidebar:GetChildren()) do if child:IsA("GuiObject") then hidden[child]=child.Visible;child.Visible=false end end
+for _,child in ipairs({v2Shell.searchButton,v2Shell.collapse,v2Shell.minimize}) do hidden[child]=child.Visible;child.Visible=false end
+v2Shell.title.Text=L("Verificação","Verification");v2Shell.gate.Visible=false
+local tab=Instance.new("TextButton");tab.Text=L("Verificação","Verification");tab.Font=Enum.Font.BuilderSansMedium;tab.TextSize=14;tab.TextColor3=Color3.new(1,1,1);tab.BackgroundColor3=Color3.fromRGB(43,43,48);tab.BorderSizePixel=0;tab.Size=UDim2.new(1,-2,0,34);tab.LayoutOrder=-1;tab.Parent=sidebar
+local tabRound=Instance.new("UICorner");tabRound.CornerRadius=UDim.new(0,6);tabRound.Parent=tab
+local frame=Instance.new("Frame");frame.Name="AccessPanel";frame.AnchorPoint=Vector2.new(.5,.5);frame.Position=UDim2.fromScale(.5,.5);frame.Size=UDim2.new(1,-20,1,-20);frame.BackgroundColor3=Color3.fromRGB(31,31,35);frame.BorderSizePixel=0;frame.Parent=v2Shell.content
+local constraint=Instance.new("UISizeConstraint");constraint.MaxSize=Vector2.new(500,400);constraint.Parent=frame
+local corner=Instance.new("UICorner");corner.CornerRadius=UDim.new(0,10);corner.Parent=frame
+local function text(value,y,height,fontSize,color)
+ local l=Instance.new("TextLabel");l.BackgroundTransparency=1;l.Position=UDim2.new(0,12,y,0);l.Size=UDim2.new(1,-24,0,height);l.Font=Enum.Font.BuilderSans;l.TextSize=fontSize;l.TextColor3=color or Color3.fromRGB(245,245,245);l.Text=value;l.TextWrapped=true;l.TextXAlignment=Enum.TextXAlignment.Center;l.Parent=frame;return l
 end
-local title=text("ZOOM ACCESS",0.10,32,20);title.Font=Enum.Font.GothamBold
-text("Entre no discord abaixo para se verificar",0.24,55,17)
-local account=text("Conta: ••••••••  |  ID: ••••••••",0.41,40,12,Color3.fromRGB(165,165,172))
-local status=text("Verificando acesso...",0.51,40,13,Color3.fromRGB(195,195,202))
-local function button(label,y)
- local b=Instance.new("TextButton");b.AnchorPoint=Vector2.new(.5,0);b.Position=UDim2.new(.5,0,y,0);b.Size=UDim2.new(1,-72,0,42)
- b.BackgroundColor3=Color3.fromRGB(39,39,44);b.TextColor3=Color3.new(1,1,1);b.Font=Enum.Font.GothamMedium;b.TextSize=14
- b.Text=label;b.AutoButtonColor=true;b.Parent=frame;local c=Instance.new("UICorner");c.CornerRadius=UDim.new(0,7);c.Parent=b;return b
+local logo=Instance.new("ImageLabel");logo.BackgroundTransparency=1;logo.AnchorPoint=Vector2.new(.5,0);logo.Position=UDim2.new(.5,0,.04,0);logo.Size=UDim2.fromOffset(62,62);logo.Image="rbxthumb://type=Asset&id=18505728250&w=150&h=150";logo.Parent=frame
+local title=text(L("Verifique sua conta","Verify your account"),.23,32,19);title.Font=Enum.Font.BuilderSansBold
+text(L("Para acessar o Daishyn Zoom, entre no Discord da comunidade e verifique seu nick pelo bot.","To access Daishyn Zoom, join the community Discord and verify your username through the bot."),.34,55,14)
+local account=text("",.51,35,13,Color3.fromRGB(200,200,205));local showing=true
+local function updateAccount() account.Text=showing and (player.Name.."  ·  ID: "..tostring(player.UserId)) or "••••••••  ·  ID: ••••••••" end;updateAccount()
+local status=text(L("Verificando acesso...","Checking access..."),.62,34,12,Color3.fromRGB(195,195,202))
+local function button(label,x,y,color)
+ local b=Instance.new("TextButton");b.Position=UDim2.new(x,6,y,0);b.Size=UDim2.new(.5,-12,0,36);b.BackgroundColor3=color or Color3.fromRGB(45,45,50);b.TextColor3=Color3.new(1,1,1);b.Font=Enum.Font.BuilderSans;b.TextSize=13;b.Text=label;b.Parent=frame;local c=Instance.new("UICorner");c.CornerRadius=UDim.new(0,7);c.Parent=b;return b
 end
-local copy=button("Copiar convite do Discord",0.66)
-local check=button("Verificar novamente",0.79)
-local close=Instance.new("TextButton");close.BackgroundTransparency=1;close.Position=UDim2.new(1,-42,0,8);close.Size=UDim2.fromOffset(32,32)
-close.Text="×";close.TextSize=24;close.TextColor3=Color3.fromRGB(170,170,178);close.Parent=frame
-copy.MouseButton1Click:Connect(function()
+local copy=button(L("Entrar no Discord","Join Discord"),0,.74,Color3.fromRGB(75,92,180))
+local copyNick=button(L("Copiar nick","Copy username"),.5,.74)
+local check=button(L("Verificar novamente","Check again"),0,.87)
+local eye=button(L("Ocultar / mostrar","Hide / show"),.5,.87)
+local function copyText(value)
  local f=setclipboard or toclipboard
- if type(f)=="function" then local ok=pcall(f,DISCORD_URL); status.Text=ok and "Convite copiado." or DISCORD_URL else status.Text=DISCORD_URL end
+ if type(f)=="function" then local ok=pcall(f,value);return ok end
+ return false
+end
+copy.Activated:Connect(function()
+ local copied=copyText(DISCORD_URL)
+ local requester=request or http_request or (syn and syn.request)
+ if type(requester)=="function" then
+  task.spawn(function() pcall(requester,{Url="http://127.0.0.1:6463/rpc?v=1",Method="POST",Headers={["Content-Type"]="application/json",Origin="https://discord.com"},Body=HttpService:JSONEncode({cmd="INVITE_BROWSER",args={code="VCqxYy6e6"},nonce=HttpService:GenerateGUID(false)})}) end)
+ end
+ status.Text=copied and L("Convite copiado. Abra no Discord.","Invite copied. Open it in Discord.") or DISCORD_URL
 end)
+copyNick.Activated:Connect(function() status.Text=copyText(player.Name) and L("Nick copiado.","Username copied.") or L("Não foi possível copiar o nick.","Could not copy username.") end)
+eye.Activated:Connect(function() showing=not showing;updateAccount() end)
 local sequence=0
 local finished = Instance.new("BindableEvent")
+local screenClosed=gui.Destroying:Connect(function() sequence+=1;finished:Fire(false) end)
 local function verify()
- sequence+=1;local current=sequence;status.Text="Verificando acesso..."
+ sequence+=1;local current=sequence;status.Text=L("Verificando acesso...","Checking access...")
  task.delay(3,function() if current==sequence and gui.Parent then frame.Visible=true end end)
  task.delay(75,function()
-  if current==sequence and gui.Parent then sequence+=1;frame.Visible=true;status.Text="A API demorou a responder. Tente novamente." end
+  if current==sequence and gui.Parent then sequence+=1;frame.Visible=true;status.Text=L("A API demorou a responder. Tente novamente.","The API timed out. Please try again.") end
  end)
  task.spawn(function()
   local requester=request or http_request or (syn and syn.request)
-  if type(requester)~="function" then if current==sequence then frame.Visible=true; status.Text="Executor sem suporte a requisições HTTP." end;return end
+  if type(requester)~="function" then if current==sequence then frame.Visible=true; status.Text=L("Executor sem suporte a requisições HTTP.","HTTP requests are not supported.") end;return end
   local ok,response=pcall(requester,{Url=API_URL.."/v1/access/"..tostring(player.UserId),Method="GET"})
   if current~=sequence or not gui.Parent then return end
   local code=type(response)=="table" and tonumber(response.StatusCode or response.Status) or nil
-  if not ok or not code or code~=200 then frame.Visible=true; status.Text="API indisponível"..(code and " (HTTP "..code..")" or ".").." Tente novamente.";return end
+  if not ok or not code or code~=200 then frame.Visible=true; status.Text=L("API indisponível","API unavailable")..(code and " (HTTP "..code..")" or ".")..L(" Tente novamente."," Please try again.");return end
   local decoded,data=pcall(HttpService.JSONDecode,HttpService,response.Body or response.body or "")
-  if not decoded or type(data)~="table" or tostring(data.userId)~=tostring(player.UserId) or type(data.authorized)~="boolean" then frame.Visible=true; status.Text="Resposta inválida da API.";return end
+  if not decoded or type(data)~="table" or tostring(data.userId)~=tostring(player.UserId) or type(data.authorized)~="boolean" then frame.Visible=true; status.Text=L("Resposta inválida da API.","Invalid API response.");return end
   if data.authorized then
    finished:Fire(true)
   else
    frame.Visible=true
-   status.Text="Conta não cadastrada. Use /access no Discord."
+   status.Text=L("Conta não cadastrada. Use /access no Discord.","Account not registered. Use /access on Discord.")
   end
  end)
 end
 check.MouseButton1Click:Connect(verify)
-close.MouseButton1Click:Connect(function() sequence+=1; finished:Fire(false) end)
 verify()
 local authorized = finished.Event:Wait()
 sequence += 1
-finished:Destroy()
-gui:Destroy()
+screenClosed:Disconnect();finished:Destroy()
+if frame.Parent then frame:Destroy() end;if tab.Parent then tab:Destroy() end
+for child,visible in pairs(hidden) do if child.Parent then child.Visible=visible end end
 return authorized == true
 end
 
@@ -1358,61 +1433,64 @@ win.Visible = false
 winOpen = false
 pill.Visible = false
 
-local toast = new("Frame", {
-    AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, -12, 0, 96),
-    Size = UDim2.new(0, 240, 0, 46), BackgroundColor3 = THEME.bg, Visible = false,
-}, gui)
-round(toast, 10)
-skin(toast, "bg")
-outline(toast, THEME.accent, 1)
-local toastTitle = label({
-    Text = "", Font = FONT.bold, TextSize = 13, TextColor3 = THEME.accent,
-    Position = UDim2.new(0, 12, 0, 5), Size = UDim2.new(1, -24, 0, 16),
-}, toast)
-local toastBody = label({
-    Text = "", TextSize = 12, TextColor3 = THEME.text, TextTruncate = Enum.TextTruncate.AtEnd,
-    Position = UDim2.new(0, 12, 0, 23), Size = UDim2.new(1, -24, 0, 16),
-}, toast)
-local toastSwitch = new("Frame", {
-    Size = UDim2.new(0, 34, 0, 18), Position = UDim2.new(1, -46, 0.5, -9),
-    BackgroundColor3 = THEME.off, BorderSizePixel = 0, Visible = false,
-}, toast)
-round(toastSwitch, 9)
-local toastKnob = new("Frame", {
-    Size = UDim2.new(0, 12, 0, 12), Position = UDim2.new(0, 3, 0.5, -6),
-    BackgroundColor3 = Color3.new(1, 1, 1), BorderSizePixel = 0,
-}, toastSwitch)
-round(toastKnob, 6)
-local toastToken = 0
-function UI.notify(title, content, enabled)
-    toastSwitch.Visible = type(enabled) == "boolean"
-    toastTitle.Size = UDim2.new(1, toastSwitch.Visible and -60 or -24, 0, 16)
-    toastBody.Size = UDim2.new(1, toastSwitch.Visible and -60 or -24, 0, 16)
-    if toastSwitch.Visible then
-        toastSwitch.BackgroundColor3 = enabled and THEME.accent or THEME.off
-        toastKnob.Position = enabled and UDim2.new(0, 3, 0.5, -6) or UDim2.new(0, 19, 0.5, -6)
-        tween(toastKnob, {Position = enabled and UDim2.new(0, 19, 0.5, -6) or UDim2.new(0, 3, 0.5, -6)}, 0.18)
+local modalQueue, modalActive = {}, false
+local modalLayer = new("Frame", {Name="DaishynDialogs", Size=UDim2.fromScale(1,1), BackgroundTransparency=1, Visible=false, ZIndex=200}, gui)
+local modalShade = new("TextButton", {Text="", AutoButtonColor=false, Size=UDim2.fromScale(1,1), BackgroundColor3=Color3.new(0,0,0), BackgroundTransparency=.5, ZIndex=200}, modalLayer)
+local modal = new("Frame", {AnchorPoint=Vector2.new(.5,.5), Position=UDim2.fromScale(.5,.5), Size=UDim2.new(1,-24,0,220), BackgroundColor3=Color3.fromRGB(28,28,31), BorderSizePixel=0, ZIndex=201}, modalLayer)
+new("UISizeConstraint",{MaxSize=Vector2.new(440,220)},modal);round(modal,10);outline(modal,Color3.fromRGB(78,78,84),1)
+local modalTitle=label({Font=FONT.bold,TextSize=17,TextColor3=Color3.new(1,1,1),Position=UDim2.fromOffset(16,6),Size=UDim2.new(1,-64,0,34),ZIndex=202},modal)
+local modalMessage=label({TextSize=14,TextWrapped=true,TextXAlignment=Enum.TextXAlignment.Center,TextYAlignment=Enum.TextYAlignment.Center,Position=UDim2.fromOffset(16,46),Size=UDim2.new(1,-32,1,-102),ZIndex=202},modal)
+local modalClose=new("TextButton",{Text="×",Font=FONT.reg,TextSize=22,TextColor3=THEME.sub,BackgroundTransparency=1,Position=UDim2.new(1,-42,0,6),Size=UDim2.fromOffset(32,32),ZIndex=203},modal)
+local modalNo=new("TextButton",{Text="Não",Font=FONT.reg,TextSize=14,TextColor3=THEME.text,BackgroundColor3=Color3.fromRGB(55,55,60),Position=UDim2.new(0,12,1,-44),Size=UDim2.new(.5,-18,0,32),ZIndex=203},modal);round(modalNo,6)
+local modalYes=new("TextButton",{Text="Sim",Font=FONT.reg,TextSize=14,TextColor3=THEME.text,BackgroundColor3=Color3.fromRGB(37,83,54),Position=UDim2.new(.5,6,1,-44),Size=UDim2.new(.5,-18,0,32),ZIndex=203},modal);round(modalYes,6)
+local modalCurrent, modalGeneration = nil, 0
+local showNextModal
+local function finishModal(accepted)
+    if not modalCurrent then return end
+    local current=modalCurrent;modalCurrent=nil;modalGeneration+=1;modalActive=false;modalLayer.Visible=false
+    if accepted and current.callback then UI.call(current.callback) end
+    showNextModal()
+end
+showNextModal=function()
+    if modalActive or #modalQueue==0 or not mine() then return end
+    modalCurrent=table.remove(modalQueue,1);modalActive=true;modalGeneration+=1
+    local generation=modalGeneration;local item=modalCurrent
+    modalTitle.Text=tr(tostring(item.title or ""));modalMessage.Text=tr(tostring(item.message or ""))
+    modalNo.Visible=item.confirm==true
+    modalYes.Text=item.confirm and (UI.lang=="English" and "Yes" or "Sim") or "OK"
+    modalNo.Text=UI.lang=="English" and "No" or "Não"
+    modalYes.Position=item.confirm and UDim2.new(.5,6,1,-44) or UDim2.new(0,12,1,-44)
+    modalYes.Size=item.confirm and UDim2.new(.5,-18,0,32) or UDim2.new(1,-24,0,32)
+    local category=string.lower(tostring(item.title or ""))
+    local warning=string.find(category,"aviso",1,true) or string.find(category,"atenção",1,true) or string.find(category,"warning",1,true)
+    local failure=string.find(category,"erro",1,true) or string.find(category,"error",1,true) or string.find(category,"falha",1,true)
+    modalYes.BackgroundColor3=(item.destructive or failure) and Color3.fromRGB(100,43,43) or (warning and Color3.fromRGB(105,82,32) or Color3.fromRGB(37,83,54))
+    modalLayer.Visible=true
+    if not item.confirm then task.delay(4,function() if modalActive and modalGeneration==generation then finishModal(false) end end) end
+end
+local function enqueueModal(item)
+    if not mine() then return end
+    if #modalQueue>=10 then
+        local removable
+        for i,queued in ipairs(modalQueue) do if not queued.confirm then removable=i;break end end
+        if removable then table.remove(modalQueue,removable) elseif not item.confirm then return end
     end
-    toastToken += 1
-    local mine_ = toastToken
-    toastTitle.Text = tr(tostring(title or ""))
-    toastBody.Text = tr(tostring(content or ""))
-    toast.Visible = true
-    task.delay(2.6, function()
-        if toastToken == mine_ and toast.Parent then toast.Visible = false end
-    end)
+    if item.confirm then table.insert(modalQueue,1,item) else table.insert(modalQueue,item) end
+    showNextModal()
+end
+STATE.connect(modalClose.Activated,function() finishModal(false) end)
+STATE.connect(modalNo.Activated,function() finishModal(false) end)
+STATE.connect(modalYes.Activated,function() finishModal(true) end)
+STATE.onCleanup(function() table.clear(modalQueue);modalCurrent=nil;modalActive=false end)
+function UI.notify(title, content, enabled)
+    local suffix=type(enabled)=="boolean" and (enabled and " · "..tr("Ativado") or " · "..tr("Desativado")) or ""
+    enqueueModal({title=title,message=tostring(content or "")..suffix})
+end
+function UI.confirm(title, message, callback, destructive)
+    enqueueModal({title=title,message=message,callback=callback,confirm=true,destructive=destructive})
 end
 function UI.setNotifySide(sideName)
-    if sideName == "Esquerda" then
-        toast.AnchorPoint = Vector2.new(0, 0)
-        toast.Position = UDim2.new(0, 12, 0, 96)
-    elseif sideName == "Centro" then
-        toast.AnchorPoint = Vector2.new(0.5, 0)
-        toast.Position = UDim2.new(0.5, 0, 0, 94)
-    else
-        toast.AnchorPoint = Vector2.new(1, 0)
-        toast.Position = UDim2.new(1, -12, 0, 96)
-    end
+    -- As notificações e confirmações são centralizadas.
 end
 function UI.setScale(percent)
     requestedScale = math.clamp((tonumber(percent) or 100) / 100, 0.5, 1.5)
@@ -2105,38 +2183,6 @@ function G:toggle(o)
     return obj
 end
 
-function UI.confirmRow(row, seconds)
-    if not row or not row.Parent then return end
-    if UI.pendingConfirmation and UI.pendingConfirmation ~= row then UI.clearConfirmRow(UI.pendingConfirmation) end
-    UI.pendingConfirmation=row
-    local marker = (row:GetAttribute("ConfirmToken") or 0) + 1
-    row:SetAttribute("ConfirmToken", marker)
-    row:SetAttribute("ConfirmPending", true)
-    row.BackgroundColor3 = Color3.fromRGB(98, 78, 30)
-    task.delay(seconds, function()
-        if row.Parent and row:GetAttribute("ConfirmToken") == marker then
-            row:SetAttribute("ConfirmPending", false)
-            if UI.pendingConfirmation == row then UI.pendingConfirmation=nil end
-            row.BackgroundColor3 = row:GetAttribute("SuccessTone") and Color3.fromRGB(27, 63, 43) or THEME.field
-        end
-    end)
-end
-function UI.clearConfirmRow(row)
-    if UI.pendingConfirmation == row then UI.pendingConfirmation=nil end
-    if row and row.Parent then
-        row:SetAttribute("ConfirmToken", (row:GetAttribute("ConfirmToken") or 0) + 1)
-        row:SetAttribute("ConfirmPending", false)
-        row.BackgroundColor3 = row:GetAttribute("SuccessTone") and Color3.fromRGB(27, 63, 43) or THEME.field
-    end
-end
-
-STATE.connect(UIS.InputBegan, function(input)
-    local row=UI.pendingConfirmation
-    if not row or (input.UserInputType~=Enum.UserInputType.MouseButton1 and input.UserInputType~=Enum.UserInputType.Touch) then return end
-    local pos,size=row.AbsolutePosition,row.AbsoluteSize
-    if not row.Parent or input.Position.X<pos.X or input.Position.Y<pos.Y or input.Position.X>pos.X+size.X or input.Position.Y>pos.Y+size.Y then UI.clearConfirmRow(row) end
-end)
-
 function G:button(o)
     local row = self:_row(o.Desc and 54 or 38, o.Title, o.Desc)
     if o.Tone == "success" then row:SetAttribute("SuccessTone", true);row.BackgroundColor3 = Color3.fromRGB(27, 63, 43) end
@@ -2146,23 +2192,18 @@ function G:button(o)
         Position = UDim2.new(1, -18, 0, 0), Size = UDim2.new(0, 18, 1, 0),
     }, row)
     local click = clickArea(row)
-    local confirmationDeadline = 0
     local function activate()
         if o.Confirm then
-            if not row:GetAttribute("ConfirmPending") or os.clock() > confirmationDeadline then
-                confirmationDeadline = os.clock() + 5
-                UI.confirmRow(row, 5)
-                UI.notify(o.Title or "Confirmar", "Clique novamente para confirmar.")
-                return
-            end
-            confirmationDeadline = 0
-            UI.clearConfirmRow(row)
+            UI.confirm(o.Title or "Confirmar", o.ConfirmMessage or o.Desc or "Deseja executar?", function()
+                if o.Callback then o.Callback() end
+            end, o.Destructive)
+            return
         end
         tween(row, { BackgroundColor3 = THEME.btn }, 0.08)
         task.delay(0.14, function()
-            if row.Parent and not row:GetAttribute("ConfirmPending") then tween(row, { BackgroundColor3 = row:GetAttribute("SuccessTone") and Color3.fromRGB(27, 63, 43) or THEME.field }, 0.14) end
+            if row.Parent then tween(row, { BackgroundColor3 = row:GetAttribute("SuccessTone") and Color3.fromRGB(27,63,43) or THEME.field }, 0.14) end
         end)
-        if o.Callback then if o.PassRow then UI.call(o.Callback, row) else UI.call(o.Callback) end end
+        if o.Callback then if o.PassRow then UI.call(o.Callback,row) else UI.call(o.Callback) end end
     end
     click.Activated:Connect(activate)
     if o.Callback and o.Title and o.Hotkey == true then
@@ -3141,6 +3182,71 @@ function FXPalette.setHex(name, text)
     return true
 end
 STATE.onCleanup(FXPalette.restore)
+-- Anima somente componentes recém-criados que correspondem ao asset e estão próximos do ponto.
+FXPalette.flows = {}
+function FXPalette.startFlow(name, position)
+    if not FXPalette.rgbEnabled or type(name) ~= "string" or typeof(position) ~= "Vector3" then return end
+    local asset = path(RS:FindFirstChild("Assets"), "ScoreEffect", name)
+    if not asset then return end
+    local signatures={}
+    for _,node in ipairs(asset:GetDescendants()) do
+        if node:IsA("ParticleEmitter") or node:IsA("Beam") or node:IsA("Trail") or node:IsA("PointLight") or node:IsA("SpotLight") or node:IsA("SurfaceLight") then
+            signatures[node.ClassName .. "|" .. node.Name .. "|" .. (node.Parent and node.Parent.Name or "")]=true
+        end
+    end
+    if not next(signatures) then return end
+    local previousFlows={};for existing in pairs(FXPalette.flows) do previousFlows[#previousFlows+1]=existing end
+    for _,existing in ipairs(previousFlows) do existing.close() end
+    local flow={items={},connections={},closed=false};FXPalette.flows[flow]=true
+    local function close()
+        if flow.closed then return end;flow.closed=true
+        for _,conn in ipairs(flow.connections) do conn:Disconnect() end
+        for object,entry in pairs(flow.items) do
+            pcall(function() if object.Parent and object.Color==entry.last then object.Color=entry.original end end)
+        end
+        table.clear(flow.items);FXPalette.flows[flow]=nil
+    end
+    flow.close=close
+    local function near(node)
+        local parent=node.Parent
+        while parent and parent~=workspace do
+            if parent:IsA("Attachment") then return (parent.WorldPosition-position).Magnitude<=25 end
+            if parent:IsA("BasePart") then return (parent.Position-position).Magnitude<=25 end
+            parent=parent.Parent
+        end
+        return false
+    end
+    local function inspect(node)
+        if flow.closed or not node.Parent then return end
+        local signature=node.ClassName .. "|" .. node.Name .. "|" .. node.Parent.Name
+        if not signatures[signature] then return end
+        task.defer(function()
+            if flow.closed or not node.Parent or not near(node) then return end
+            local ok,original=pcall(function() return node.Color end)
+            if ok then flow.items[node]={original=original,last=original,sequence=node:IsA("ParticleEmitter") or node:IsA("Beam") or node:IsA("Trail")} end
+        end)
+    end
+    flow.connections[#flow.connections+1]=workspace.DescendantAdded:Connect(inspect)
+    local elapsed=0
+    flow.connections[#flow.connections+1]=RunService.Heartbeat:Connect(function(dt)
+        elapsed+=dt;if elapsed<.1 then return end;elapsed=0
+        if not mine() or not FXPalette.rgbEnabled then close();return end
+        local phase=(os.clock()*FXPalette.rgbSpeed)%1
+        local points={}
+        for i=0,12 do local t=i/12;points[#points+1]=ColorSequenceKeypoint.new(t,Color3.fromHSV((phase+t)%1,1,1)) end
+        local sequence=ColorSequence.new(points);local color=Color3.fromHSV(phase,1,1)
+        for object,entry in pairs(flow.items) do
+            if not object.Parent then flow.items[object]=nil else
+                local value=entry.sequence and sequence or color
+                local ok=pcall(function() object.Color=value end)
+                if ok then entry.last=value else flow.items[object]=nil end
+            end
+        end
+    end)
+    task.delay(8,close)
+end
+STATE.onCleanup(function() for flow in pairs(FXPalette.flows) do flow.close() end end)
+
 
 local SyncJersey
 local FX = { hit = false, hitAt = 0, busy = false, selfFiring = false, greenMaids = {}, noInteraction = false }
@@ -3240,7 +3346,8 @@ function FX.suppressInventoryAudio(originalEffect, selectedEffect, position)
             if parent:IsA("BasePart") then return (parent.Position - position).Magnitude <= 20 end
             parent = parent.Parent
         end
-        return false
+        local service=game:GetService("SoundService")
+        return sound:IsDescendantOf(service) and string.find(string.lower(sound.Name),string.lower(originalEffect),1,true)~=nil
     end
     local function inspect(sound)
         if not sound:IsA("Sound") or watched[sound] then return end
@@ -3257,9 +3364,11 @@ function FX.suppressInventoryAudio(originalEffect, selectedEffect, position)
         connections[#connections + 1] = sound.AncestryChanged:Connect(check)
     end
     local effects = workspace:FindFirstChild("Effects")
-    if not effects then return end
-    for _, item in ipairs(effects:GetDescendants()) do if item:IsA("Sound") then inspect(item) end end
-    connections[#connections + 1] = effects.DescendantAdded:Connect(inspect)
+    local soundService=game:GetService("SoundService")
+    if effects then for _,item in ipairs(effects:GetDescendants()) do if item:IsA("Sound") then inspect(item) end end end
+    for _,item in ipairs(soundService:GetDescendants()) do if item:IsA("Sound") and blocked[item.SoundId] then inspect(item) end end
+    connections[#connections + 1] = workspace.DescendantAdded:Connect(inspect)
+    connections[#connections + 1] = soundService.DescendantAdded:Connect(inspect)
     task.delay(4, function() for _, connection in ipairs(connections) do connection:Disconnect() end end)
 end
 
@@ -3566,6 +3675,7 @@ local function fxFire(position)
     local effect = Cfg.Effect
     if Cfg.EffectRandom then effect = pickEffect() or effect end
     FX.lastChosenEffect = effect
+    FXPalette.startFlow(effect, position)
     FX.suppressInventoryAudio(FX.originalEffect, effect, position)
     if SyncJersey and SyncJersey.enabled and SyncJersey.sendScore then
         SyncJersey.sendScore(effect, position)
@@ -8106,7 +8216,10 @@ local extraTranslations = {
     ["Velocidade RGB"] = "RGB speed", ["Velocidade de variação das cores."] = "Color cycle speed.",
     ["Delay do Auto Shift (ms)"] = "Auto Shift delay (ms)",
     ["Atraso antes de virar após o pulo. Zero desativa o atraso."] = "Delay before turning after jumping. Zero disables the delay.",
-    ["Sessão"] = "Session", ["Reentrar no servidor"] = "Rejoin", ["Clique duas vezes para entrar novamente neste servidor."] = "Click twice to rejoin this server.",
+    ["Deseja descarregar o Daishyn Zoom?"] = "Unload Daishyn Zoom?", ["Descarregar"] = "Unload",
+    ["Deseja entrar novamente no servidor?"] = "Do you want to rejoin this server?", ["Deseja tentar o rollback e reentrar?"] = "Attempt rollback and rejoin?",
+    ["Excluir configuração"] = "Delete configuration", ["Sobrescrever"] = "Overwrite", ["Importar"] = "Import",
+    ["Sessão"] = "Session", ["Reentrar no servidor"] = "Rejoin", ["Abre uma confirmação antes de reentrar no servidor."] = "Opens a confirmation before rejoining the server.",
     ["Rollback e reentrar"] = "Rollback and rejoin", ["Tenta reverter ações recentes e entrar novamente."] = "Attempts to roll back recent actions and rejoin.",
     ["Opções"] = "Options", ["Catálogo"] = "Catalog", ["Rollback manual"] = "Manual rollback", ["Controles do jogo"] = "Game controls",
     ["Presets de teclas"] = "Key presets", ["Winstreak e rank local"] = "Local winstreak and rank",
@@ -8796,7 +8909,7 @@ Visuais.Cosmeticos:group("Catálogo"):button({
 
 local MiscPage = UI.tab("Misc")
 local rejoinGroup = MiscPage:group("Sessão")
-rejoinGroup:button({Title = "Rollback e reentrar", Desc = "Tenta reverter ações recentes e entrar novamente.", Confirm = true, Callback = function()
+rejoinGroup:button({Title = "Rollback e reentrar", Desc = "Tenta reverter ações recentes e entrar novamente.", Confirm = true, Destructive = true, ConfirmMessage = "Deseja tentar o rollback e reentrar?", Callback = function()
         local remote = path(RS, "Packages", "_Index", "sleitnick_knit@1.7.0", "knit", "Services", "SettingsService", "RF", "UpdateKeybind")
         if not remote or not remote:IsA("RemoteFunction") then notify("Rollback", "Remote indisponível."); return end
         local ok, result = pcall(remote.InvokeServer, remote, "MouseButton1", true, "Spike\226\128\139\143")
@@ -8806,7 +8919,7 @@ rejoinGroup:button({Title = "Rollback e reentrar", Desc = "Tenta reverter açõe
         local joined, err = pcall(function() game:GetService("TeleportService"):Teleport(game.PlaceId, LP) end)
         if not joined then notify("Rollback", "Não foi possível reentrar: " .. tostring(err)) end
     end})
-rejoinGroup:button({Title = "Reentrar no servidor", Desc = "Clique duas vezes para entrar novamente neste servidor.", Confirm = true, Tone = "success", Callback = function()
+rejoinGroup:button({Title = "Reentrar no servidor", Desc = "Abre uma confirmação antes de reentrar no servidor.", Confirm = true, Tone = "success", ConfirmMessage = "Deseja entrar novamente no servidor?", Callback = function()
     local service = game:GetService("TeleportService")
     local ok, err = pcall(function()
         if game.JobId ~= "" then service:TeleportToPlaceInstance(game.PlaceId, game.JobId, LP)
@@ -9316,14 +9429,9 @@ gOpen:dropdown({
     Id = "ui_scale", Options = { "50%", "55%", "60%", "65%", "70%", "75%", "80%", "85%", "90%", "95%", "100%", "105%", "110%", "115%", "120%", "125%", "130%", "135%", "140%", "145%", "150%" }, Value = "100%",
     Callback = function(v) UI.setScale(tonumber((tostring(v):gsub("%%", "")))) end,
 })
-gOpen:dropdown({
-    Title = "Lado das notificações", Desc = "Onde os avisos aparecem.",
-    Id = "ui_side", Options = { "Esquerda", "Centro", "Direita" }, Value = "Direita",
-    Callback = function(v) UI.setNotifySide(v) end,
-})
 
 gOpen:button({
-    Title = "Descarregar Script", Desc = "Desfaz tudo e fecha o menu.",
+    Title = "Descarregar Script", Desc = "Desfaz tudo e fecha o menu.", Confirm = true, Destructive = true, ConfirmMessage = "Deseja descarregar o Daishyn Zoom?",
     Callback = function() STATE.teardown() end,
 })
 
@@ -9378,17 +9486,6 @@ local function needSelected()
     if not selectedCfg then notify("Config", "Escolha uma config na lista.") return false end
     return true
 end
-local profileConfirmation
-local function confirmProfile(action, name, row)
-    if profileConfirmation and profileConfirmation.action == action and profileConfirmation.name == name and profileConfirmation.row and profileConfirmation.row:GetAttribute("ConfirmPending") and os.clock() <= profileConfirmation.untilTime then
-        UI.clearConfirmRow(profileConfirmation.row); profileConfirmation = nil; return true
-    end
-    if profileConfirmation then UI.clearConfirmRow(profileConfirmation.row) end
-    profileConfirmation = {action=action, name=name, row=row, untilTime=os.clock()+15}
-    UI.confirmRow(row, 15)
-    notify("Config", "Clique novamente para confirmar: " .. name)
-    return false
-end
 -- Somente opções visuais explicitamente permitidas são compartilhadas.
 local shareAllowed = {}
 for _, id in ipairs({"hb_color","esp_color","esp_outline","lines_color","lines_width","lines_dist","lines_move_color","lines_move_width","lines_move_dist",
@@ -9431,7 +9528,6 @@ local function sharedConfig(data)
     if count == 0 then return nil, "Nenhuma opção visual reconhecida." end
     return {format="daishyn-visual-config", version=1, values=values}, nil
 end
-local importConfirmation
 -- Exportação usa a config salva selecionada; a importação cria um arquivo novo.
 local gExport = ConfigPage:group("Export & Import")
 local importBox
@@ -9472,22 +9568,14 @@ gExport:button({
         local encoded, clean = pcall(HttpService.JSONEncode, HttpService, shared.values)
         if not encoded then notify("Config", "Não consegui preparar a importação."); return end
         local count = 0; for _ in pairs(shared.values) do count += 1 end
-        if not importConfirmation or not importConfirmation.row or not importConfirmation.row:GetAttribute("ConfirmPending") or importConfirmation.raw ~= raw or importConfirmation.name ~= name or os.clock() > importConfirmation.deadline then
-            if importConfirmation then UI.clearConfirmRow(importConfirmation.row) end
-            importConfirmation = {raw=raw, name=name, row=row, deadline=os.clock()+30}
-            UI.confirmRow(row, 30)
-            notify("Config", "Prévia: " .. count .. " opções visuais. Clique em Importar novamente para confirmar.")
-            return
-        end
-        UI.clearConfirmRow(importConfirmation.row)
-        importConfirmation = nil
-        raw = clean
-        if not fsReady() or type(writefile) ~= "function" then notify("Config", "Este executor não permite salvar arquivos."); return end
-        local wrote = pcall(writefile, cfgPath(name), raw)
-        if not wrote then notify("Config", "Não consegui salvar a config importada."); return end
-        refreshCfgList(name)
-        importBox:Set("")
-        loadConfig(name)
+        UI.confirm("Importar", UI.lang=="English" and ("Import " .. count .. " visual options into " .. name .. "?") or ("Importar " .. count .. " opções visuais para " .. name .. "?"), function()
+            if cfgExists(name) then notify("Config", "Já existe uma config com esse nome."); return end
+            if not fsReady() or type(writefile) ~= "function" then notify("Config", "Este executor não permite salvar arquivos."); return end
+            local wrote = pcall(writefile, cfgPath(name), clean)
+            if not wrote then notify("Config", "Não consegui salvar a config importada."); return end
+            refreshCfgList(name);importBox:Set("");loadConfig(name)
+        end)
+
     end,
 })
 importBox = gExport:input({
@@ -9516,9 +9604,11 @@ gCfg:button({
 gCfg:button({
     Title = "Sobrescrever", Desc = "Atualiza a escolhida com as opções atuais.", PassRow = true,
     Callback = function(row)
-        if needSelected() and confirmProfile("overwrite", selectedCfg, row) and saveConfig(selectedCfg) then
-            notify("Config", UI.trf("Atualizada: %s", selectedCfg))
-        end
+        if not needSelected() then return end
+        local name=selectedCfg
+        UI.confirm("Sobrescrever", UI.lang=="English" and ("Update configuration " .. name .. "?") or ("Deseja atualizar a configuração " .. name .. "?"), function()
+            if saveConfig(name) then notify("Config", UI.trf("Atualizada: %s", name)) end
+        end, true)
     end,
 })
 gCfg:button({
@@ -9542,17 +9632,15 @@ gCfg:button({
     Callback = function(row)
         if not needSelected() then return end
         local name = selectedCfg
-        if not confirmProfile("delete", name, row) then return end
-        local ok = delfile and pcall(delfile, cfgPath(name))
-        if ok then
-            if readAutoload() == name then writeAutoload("") end
-            notify("Config", UI.trf("Apagada: %s", name))
-            selectedCfg = nil
-            refreshCfgList()
-            autoNote:SetText(autoText())
-        else
-            notify("Config", "Não consegui apagar.")
-        end
+        UI.confirm("Excluir configuração", UI.lang=="English" and ("Delete configuration " .. name .. "?") or ("Deseja excluir a configuração " .. name .. "?"), function()
+            local ok = delfile and pcall(delfile, cfgPath(name))
+            if ok then
+                if readAutoload() == name then writeAutoload("") end
+                notify("Config", UI.trf("Apagada: %s", name))
+                if selectedCfg == name then selectedCfg = nil end
+                refreshCfgList();autoNote:SetText(autoText())
+            else notify("Config", "Não consegui apagar.") end
+        end, true)
     end,
 })
 gCfg:button({
@@ -9640,6 +9728,7 @@ if autoName and mine() then
     loadConfig(autoName, true)
     refreshCfgList(autoName)
 end
+if introLanguage and UI.controls.lang then UI.controls.lang.set(introLanguage) end
 if isfile and readfile then
     local ok, remembered = pcall(function()
         local file = FOLDER .. "/language.txt"
@@ -9651,57 +9740,6 @@ if isfile and readfile then
     end
 end
 -- A janela antiga permanece oculta.
--- Seletor da primeira execução desta revisão, depois da autorização.
-do
-    local marker = FOLDER .. "/language-intro-v2.txt"
-    local seen = false
-    if type(isfile) == "function" then local ok, result = pcall(isfile, marker); seen = ok and result == true end
-    if not seen then
-        local host = (gethui and gethui()) or game:GetService("CoreGui")
-        local overlay = Instance.new("ScreenGui")
-        overlay.Name = "DaishynLanguageIntro"; overlay.ResetOnSpawn = false; overlay.DisplayOrder = 1500; overlay.Parent = host
-        STATE.onCleanup(function() if overlay.Parent then overlay:Destroy() end end)
-        local shade = Instance.new("TextButton")
-        shade.Text=""; shade.AutoButtonColor=false; shade.BackgroundColor3=Color3.new(0,0,0); shade.BackgroundTransparency=.25
-        shade.Size=UDim2.fromScale(1,1); shade.Parent=overlay
-        local panel=Instance.new("Frame"); panel.AnchorPoint=Vector2.new(.5,.5); panel.Position=UDim2.fromScale(.5,.5)
-        panel.Size=UDim2.new(1,-24,1,-24); panel.BackgroundColor3=Color3.fromRGB(20,20,23); panel.Parent=shade
-        local max=Instance.new("UISizeConstraint"); max.MaxSize=Vector2.new(550,350); max.Parent=panel
-        local pc=Instance.new("UICorner"); pc.CornerRadius=UDim.new(0,12); pc.Parent=panel
-        local heading=Instance.new("TextLabel");heading.BackgroundTransparency=1;heading.Text="Escolha o idioma  /  Choose language"
-        heading.Font=Enum.Font.GothamBold;heading.TextSize=16;heading.TextColor3=Color3.new(1,1,1)
-        heading.Size=UDim2.new(1,-24,0,40);heading.Position=UDim2.fromOffset(12,10);heading.Parent=panel
-        local holder=Instance.new("Frame");holder.BackgroundTransparency=1;holder.Position=UDim2.fromOffset(16,56);holder.Size=UDim2.new(1,-32,1,-72);holder.Parent=panel
-        local cards={}
-        local function buildCard(lang, code, description, choose)
-            local card=Instance.new("TextButton");card.Text="";card.AutoButtonColor=true;card.BackgroundColor3=Color3.fromRGB(36,36,40);card.Parent=holder
-            local c=Instance.new("UICorner");c.CornerRadius=UDim.new(0,8);c.Parent=card
-            local function text(textValue,y,size)
-                local label=Instance.new("TextLabel");label.BackgroundTransparency=1;label.Position=UDim2.new(0,8,y,0);label.Size=UDim2.new(1,-16,0,32)
-                label.Text=textValue;label.TextColor3=Color3.new(1,1,1);label.Font=Enum.Font.GothamBold;label.TextSize=size;label.TextWrapped=true;label.Parent=card
-            end
-            text(lang,.05,16);text(code,.33,24);text(description,.58,12);text(choose,.80,14)
-            card.Activated:Connect(function()
-                if UI.controls.lang then UI.controls.lang.set(lang) else UI.setLang(lang) end
-                if fsReady() and type(writefile)=="function" then pcall(writefile, marker, "2") end
-                overlay:Destroy()
-            end)
-            cards[#cards+1]=card
-        end
-        buildCard("Português","BR","Interface em português","Escolher")
-        buildCard("English","EN","Interface in English","Select")
-        local function layout()
-            if not holder.Parent then return end
-            local wide=holder.AbsoluteSize.X>=360
-            for i, card in ipairs(cards) do
-                card.Size=wide and UDim2.new(.5,-5,1,0) or UDim2.new(1,0,.5,-5)
-                card.Position=wide and UDim2.new((i-1)*.5,(i-1)*5,0,0) or UDim2.new(0,0,(i-1)*.5,(i-1)*5)
-            end
-        end
-        STATE.connect(holder:GetPropertyChangedSignal("AbsoluteSize"),layout);layout()
-    end
-end
-
 -- V2 usa exatamente a janela do laboratório; páginas originais continuam donas dos controles.
 do
     print("[Daishyn V2] Construindo interface nova...")
@@ -9799,6 +9837,7 @@ do
         shell.setVisible(visible)
         shell.restore.Visible=false
     end
+    shell.setCloseHandler(function() UI.confirm("Descarregar", "Deseja descarregar o Daishyn Zoom?", function() STATE.teardown() end, true) end)
     shell.setVisibilityHandler(setShellVisible)
     UI.toggle=function() setShellVisible(not shell.root.Visible) end
     UI.isOpen=function() return shell.root.Visible end

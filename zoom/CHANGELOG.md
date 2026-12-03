@@ -1,5 +1,19 @@
 # Alterações do Daishyn Zoom
 
+## Verificação, idioma, diálogos e Score Effects
+
+- Exibe a escolha de idioma antes da verificação quando ainda não existe idioma salvo, com cartões para português e inglês.
+- Usa a janela principal para apresentar a verificação, os dados da conta, a opção de ocultá-los e os atalhos do Discord. A liberação continua condicionada à resposta autorizada da API existente.
+- Substitui os avisos de canto por diálogos centrais e usa confirmação Sim/Não nas ações de rejoin, rollback, importação, exclusão, substituição e descarregamento.
+- Acrescenta animação RGB nos componentes compatíveis dos efeitos criados perto do ponto. A detecção depende da estrutura do recurso de cada efeito e dura até oito segundos.
+- Amplia a observação de sons do efeito equipado para além da pasta Effects, mantendo o filtro por IDs identificados e proximidade ou nome reconhecido.
+
+### Verificação e limitações
+
+- Sintaxe Luau e condições de autorização, confirmação e limpeza revisadas estaticamente.
+- O fluxo de autorização, os diálogos, o áudio e o RGB ainda precisam de teste no Roblox e no executor. A supressão de som depende do reconhecimento da origem e dos IDs do efeito equipado.
+- As bandeiras da escolha de idioma usam gráficos simplificados montados na própria interface.
+
 ## Busca, seleção, efeitos e indicadores
 
 - Coloca Rejoin abaixo de Rollback em Ferramentas > Sessão. Ambos exigem dois cliques.
