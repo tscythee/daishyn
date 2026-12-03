@@ -17,7 +17,7 @@ local theme = {bg=Color3.fromRGB(12,12,14), side=Color3.fromRGB(17,17,19), panel
 local semantic={discord=Color3.fromRGB(88,101,242),discordHover=Color3.fromRGB(111,123,250),error=Color3.fromRGB(239,83,80),warning=Color3.fromRGB(234,181,79),success=Color3.fromRGB(70,201,139),accent=Color3.fromRGB(232,232,237),muted=Color3.fromRGB(128,128,135)}
 local connections, bindings, index, pages, navs = {}, {}, {}, {}, {}
 local descriptions = {}
-local state = {descriptions=true, compact=false, animations=true, scale=100, color='Graphite', sessionOverlay=false, homeTheme=true}
+local state = {descriptions=true, compact=false, animations=true, scale=100, color='Graphite', sessionOverlay=false, homeTheme=true, showFPS=true, showPing=true, showPlayers=true, showTime=true}
 local refreshControls = {}
 local shellAnimations = true
 local currentPage = 'Home'
@@ -139,25 +139,63 @@ local fpsValue=metric('FPS',1);local pingValue=metric('Ping',2);local playersVal
 toggle(session,'Home','Sessão','Mostrar sessão no topo','sessionOverlay',sessionHeading)
 local sessionHud=frame(gui,'panel',{Name='SessionOverlay',AnchorPoint=Vector2.new(.5,0),Position=UDim2.new(.5,0,0,8),Size=UDim2.new(1,-20,0,28),BackgroundTransparency=.35,Visible=false})
 create('UISizeConstraint',{MaxSize=Vector2.new(450,28)},sessionHud);round(sessionHud,8)
-local sessionHudText=label(sessionHud,'FPS —   ·   Ping —   ·   Jogadores —   ·   Sessão —',12,'text',{Size=UDim2.fromScale(1,1),TextXAlignment=Enum.TextXAlignment.Center,TextTruncate=Enum.TextTruncate.AtEnd})
-table.insert(refreshControls,function() sessionHud.Visible=state.sessionOverlay end)
+local hudLayout=create('UIListLayout',{FillDirection=Enum.FillDirection.Horizontal,HorizontalAlignment=Enum.HorizontalAlignment.Center,VerticalAlignment=Enum.VerticalAlignment.Center,Padding=UDim.new(0,8),SortOrder=Enum.SortOrder.LayoutOrder},sessionHud)
+local hudValues={}
+for index,entry in ipairs({{'FPS','showFPS'},{'Ping','showPing'},{'Jogadores','showPlayers'},{'Sessão','showTime'}}) do
+ local text=label(sessionHud,entry[1]..' —',12,'text',{Size=UDim2.new(0,0,1,0),AutomaticSize=Enum.AutomaticSize.X,LayoutOrder=index,TextTruncate=Enum.TextTruncate.AtEnd})
+ hudValues[entry[2]]=text
+end
+local options=frame(session,'panel',{Size=UDim2.new(1,0,0,0),AutomaticSize=Enum.AutomaticSize.Y,Visible=false})
+create('UIListLayout',{Padding=UDim.new(0,2),SortOrder=Enum.SortOrder.LayoutOrder},options)
+for index,entry in ipairs({{'FPS','showFPS'},{'Ping','showPing'},{'Jogadores','showPlayers'},{'Sessão','showTime'}}) do
+ local row=frame(options,'panel',{Size=UDim2.new(1,0,0,29),LayoutOrder=index})
+ local check=button(row,'','field',{Position=UDim2.fromOffset(2,4),Size=UDim2.fromOffset(20,20)});round(check,4)
+ label(row,entry[1],13,'text',{Position=UDim2.fromOffset(30,0),Size=UDim2.new(1,-30,1,0)})
+ local function refreshCheck() check.Text=if state[entry[2]] then '✓' else '';check.BackgroundColor3=if state[entry[2]] then theme.selected else theme.field;hudValues[entry[2]].Visible=state[entry[2]] end
+ table.insert(refreshControls,refreshCheck)
+ connect(check.Activated,function() state[entry[2]]=not state[entry[2]];refreshCheck() end);refreshCheck()
+end
+table.insert(refreshControls,function() sessionHud.Visible=state.sessionOverlay;options.Visible=state.sessionOverlay end)
 toggle(welcome,'Home','Visão geral','Personalização colorida','homeTheme',welcomeHeading)
 local function metricsFit()
  local narrow=metrics.AbsoluteSize.X<390;metricsLayout.CellSize=if narrow then UDim2.new(.5,-4,0,50) else UDim2.new(.25,-6,0,50);metrics.Size=UDim2.new(1,0,0,if narrow then 112 else 58)
 end
 connect(metrics:GetPropertyChangedSignal('AbsoluteSize'),metricsFit);metricsFit()
 local sessionStart=os.clock();local samples=0;local elapsed=0;local fps=0
+local pingHighSamples,lastPingNotice=0,-math.huge
+local pingNotice=label(gui,'',13,'text',{AnchorPoint=Vector2.new(.5,0),Position=UDim2.new(.5,0,0,42),Size=UDim2.new(1,-20,0,32),TextXAlignment=Enum.TextXAlignment.Center,Visible=false,BackgroundTransparency=.2,BackgroundColor3=Color3.fromRGB(100,36,36),TextWrapped=true})
+-- label() usa fundo transparente por padrão; o alerta precisa de fundo legível.
+pingNotice.BackgroundTransparency=.2;round(pingNotice,7)
+create('UISizeConstraint',{MaxSize=Vector2.new(350,32)},pingNotice)
 connect(RunService.RenderStepped,function(dt) if not sessionHud.Visible and not (root.Visible and currentPage=='Home') then samples=0;elapsed=0;return end;samples+=1;elapsed+=dt;if elapsed>=1 then fps=math.floor(samples/elapsed+.5);elapsed=0;samples=0 end end)
 task.spawn(function() while not destroyed do
  local ok,ping=false,nil
- if sessionHud.Visible or (root.Visible and currentPage=='Home') then ok,ping=pcall(function() return player:GetNetworkPing() end) end
+ ok,ping=pcall(function() return player:GetNetworkPing() end)
  local minutes=math.floor((os.clock()-sessionStart)/60)
+ if ok and type(ping)=='number' and ping>=.3 then pingHighSamples+=1 else pingHighSamples=0 end
+ if pingHighSamples>=3 and os.clock()-lastPingNotice>=120 then
+  lastPingNotice=os.clock();pingNotice.Text='Ping alto: '..tostring(math.floor(ping*1000+.5))..' ms';pingNotice.Visible=true
+  local noticeTime=lastPingNotice;task.delay(5,function() if not destroyed and noticeTime==lastPingNotice then pingNotice.Visible=false end end)
+ end
  if sessionHud.Visible or (root.Visible and currentPage=='Home') then
   local fpsText=if fps>0 then tostring(fps) else '—'
   local pingText=if ok and type(ping)=='number' then tostring(math.floor(ping*1000+.5))..' ms' else '—'
   local playerText=tostring(#Players:GetPlayers());local timeText=tostring(minutes)..' min'
-  if root.Visible and currentPage=='Home' then fpsValue.Text=fpsText;pingValue.Text=pingText;playersValue.Text=playerText;timeValue.Text=timeText end
-  if sessionHud.Visible then sessionHudText.Text='FPS '..fpsText..'   ·   Ping '..pingText..'   ·   Jogadores '..playerText..'   ·   Sessão '..timeText end
+  local okColor=Color3.fromRGB(70,201,139);local badColor=Color3.fromRGB(239,83,80)
+  local fpsColor=if fps>0 and fps<30 then badColor else okColor
+  local pingColor=if ok and type(ping)=='number' and ping>=.2 then badColor else okColor
+  if root.Visible and currentPage=='Home' then
+   fpsValue.Text=fpsText;pingValue.Text=pingText;playersValue.Text=playerText;timeValue.Text=timeText
+   fpsValue.TextColor3=if state.homeTheme and fps>0 then fpsColor else theme.text
+   pingValue.TextColor3=if state.homeTheme and ok then pingColor else theme.text
+   playersValue.TextColor3=if state.homeTheme then okColor else theme.text;timeValue.TextColor3=if state.homeTheme then okColor else theme.text
+  end
+  if sessionHud.Visible then
+   hudValues.showFPS.Text='FPS '..fpsText;hudValues.showFPS.TextColor3=if fps>0 then fpsColor else theme.muted
+   hudValues.showPing.Text='Ping '..pingText;hudValues.showPing.TextColor3=if ok then pingColor else theme.muted
+   hudValues.showPlayers.Text='Jogadores '..playerText;hudValues.showPlayers.TextColor3=okColor
+   hudValues.showTime.Text='Sessão '..timeText;hudValues.showTime.TextColor3=okColor
+  end
  end
  task.wait(1)
  end end)
@@ -166,12 +204,10 @@ local discord=button(community,'Copiar convite',nil,{Size=UDim2.fromOffset(145,3
 connect(discord.MouseEnter,function() discord.BackgroundColor3=Color3.fromRGB(44,114,77) end);connect(discord.MouseLeave,function() discord.BackgroundColor3=Color3.fromRGB(34,91,62) end)
 local discordInfo=label(community,'',12,'muted',{Size=UDim2.new(1,0,0,20)})
 local inviteBox=create('TextBox',{Text='https://discord.gg/VCqxYy6e6',ClearTextOnFocus=false,TextEditable=false,Visible=false,Size=UDim2.new(1,0,0,30),Font=Enum.Font.BuilderSans,TextSize=13,TextXAlignment=Enum.TextXAlignment.Left,BorderSizePixel=0},community);bind(inviteBox,'BackgroundColor3','field');bind(inviteBox,'TextColor3','text');padding(inviteBox,8,0,8,0);round(inviteBox,6)
-local homeCards={welcome.Parent,session.Parent,community.Parent}
-local homeBorders={}
-for _,card in ipairs(homeCards) do homeBorders[#homeBorders+1]=create('UIStroke',{Color=Color3.fromRGB(77,155,115),Transparency=.55,Thickness=1,Enabled=false},card) end
 local function refreshHomeTheme()
- for _,border in ipairs(homeBorders) do border.Enabled=state.homeTheme end
- for _,card in ipairs(homeCards) do if card.Parent then card.BackgroundColor3=if state.homeTheme then theme.panel:Lerp(Color3.fromRGB(40,100,69),.18) else theme.panel end end
+ if not state.homeTheme then
+  fpsValue.TextColor3=theme.text;pingValue.TextColor3=theme.text;playersValue.TextColor3=theme.text;timeValue.TextColor3=theme.text
+ end
 end
 table.insert(refreshControls,refreshHomeTheme);refreshHomeTheme()
 connect(discord.Activated,function()
@@ -313,7 +349,7 @@ for _,surface in ipairs({root,side,main,content}) do
 end
 local openingTween, openingTarget
 local function showShell(visible)
- if openingTween then openingTween:Cancel();openingTween=nil;if openingTarget then uiScale.Scale=openingTarget end end
+ if openingTween then local previous=openingTween;local target=openingTarget;openingTween=nil;openingTarget=nil;previous:Cancel();if target then uiScale.Scale=target end end
  root.Visible=visible
  if visible and shellAnimations then
   local target=uiScale.Scale
@@ -330,7 +366,16 @@ local gateText=label(gate,'Verificando acesso e carregando a interface...',14,'m
 return {gui=gui,root=root,restore=restore,content=content,pages=pages,index=index,select=selectPage,gate=gate,gateText=gateText,scale=uiScale,
  setBeforeAction=function(fn) beforeAction=fn end,closeSearch=function() closeSearch() end,
  setVisibilityHandler=function(fn) setWindowVisible=fn end,setVisible=showShell,
- setAnimations=function(enabled) shellAnimations=enabled end,
+ setAnimations=function(enabled)
+  shellAnimations=enabled
+  if not enabled and openingTween then local previous=openingTween;local target=openingTarget;openingTween=nil;openingTarget=nil;previous:Cancel();if target then uiScale.Scale=target end end
+ end,
+ setScale=function(value)
+  if openingTween then local previous=openingTween;openingTween=nil;openingTarget=nil;previous:Cancel() end
+  uiScale.Scale=value
+ end,
+ getPreference=function(key) return state[key] end,
+ setPreference=function(key,value) if type(state[key])=='boolean' and type(value)=='boolean' then state[key]=value;for _,refresh in ipairs(refreshControls) do refresh() end end end,
  setAppearance=function(soft,mode,radius)
   for _,gradient in ipairs(shellGradients) do gradient.Enabled=(mode=='Gradiente' or (mode=='Automático' and soft)) end
   for _,entry in ipairs(shellCorners) do if entry.corner.Parent then entry.corner.CornerRadius=UDim.new(0,math.max(2,entry.radius+(radius-8))) end end
@@ -3003,7 +3048,7 @@ local FXPalette = {
         SupernovaScoreEffect = {enabled = false, choice = "Roxo", custom = Color3.fromRGB(180,100,255)},
         BlackHoleScoreEffect = {enabled = false, choice = "Roxo", custom = Color3.fromRGB(180,100,255)},
     },
-    saved = {},
+    saved = {}, sharedColor = nil,
 }
 function FXPalette.restore()
     FXPalette.revision = (FXPalette.revision or 0) + 1
@@ -3015,8 +3060,8 @@ end
 function FXPalette.apply(name)
     FXPalette.restore()
     local settings = FXPalette.settings[name]
-    if not settings or not settings.enabled then return end
-    local color = settings.choice == "Personalizada" and settings.custom or FXPalette.colors[settings.choice]
+    local color = (name == Cfg.Effect and FXPalette.sharedColor) or (settings and settings.enabled and (settings.choice == "Personalizada" and settings.custom or FXPalette.colors[settings.choice]))
+    color = color or FXPalette.sharedColor
     local root = path(RS:FindFirstChild("Assets"), "ScoreEffect", name)
     if not color or not root then return end
     for _, instance in ipairs(root:GetDescendants()) do
@@ -7079,13 +7124,14 @@ local function tiltSet(on)
 end
 STATE.onCleanup(function() tiltSet(false) end)
 
-local SL = { on = false, conn = nil, orig = nil }
+local SL = { on = false, conn = nil, orig = nil, delayMs = 30, generation = 0 }
 local function slHumanoid()
     local char = LP.Character
     return char and char:FindFirstChildOfClass("Humanoid")
 end
 local function slSet(on)
     SL.on = on
+    SL.generation += 1
     local hum = slHumanoid()
     if on then
         if hum and SL.orig == nil then SL.orig = hum.AutoRotate end
@@ -7102,8 +7148,9 @@ local function slBind(char)
     SL.conn = hum:GetPropertyChangedSignal("Jump"):Connect(function()
         if not SL.on then return end
         if hum.Jump then
-            task.defer(function()
-                task.wait(0.03)
+            local generation = SL.generation
+            task.delay(SL.delayMs / 1000, function()
+                if not mine() or not SL.on or generation ~= SL.generation or LP.Character ~= char or not hum.Parent then return end
                 local cam = workspace.CurrentCamera
                 if not cam or not root.Parent then return end
                 local facing = Vector3.new(cam.CFrame.LookVector.X, 0, cam.CFrame.LookVector.Z)
@@ -7118,6 +7165,7 @@ local function slBind(char)
     end)
 end
 STATE.connect(LP.CharacterAdded, function(char)
+    SL.generation += 1
     SL.orig = nil
     slBind(char)
 end)
@@ -7711,6 +7759,10 @@ local function collect()
         data.__effect_colors[name] = {enabled = item.enabled == true, choice = item.choice,
             r = color and color.R or nil, g = color and color.G or nil, b = color and color.B or nil}
     end
+    if FXPalette.sharedColor then
+        local c = FXPalette.sharedColor
+        data.__effect_shared = {r = c.R, g = c.G, b = c.B}
+    end
     data.__skin_avatar_id = SkinCopy.currentId or 0
     return data
 end
@@ -7773,9 +7825,16 @@ local function loadConfig(name, silent)
                 FXPalette.settings[effect] = {enabled = item.enabled == true, choice = item.choice, custom = color}
             end
         end
-        if FXPalette.persist then FXPalette.persist() end
-        if refreshFxColorSummary then refreshFxColorSummary() end
     end
+    if type(data.__effect_shared) == "table" then
+        local c=data.__effect_shared
+        local r,g,b=tonumber(c.r),tonumber(c.g),tonumber(c.b)
+        FXPalette.sharedColor = r and g and b and Color3.new(math.clamp(r,0,1),math.clamp(g,0,1),math.clamp(b,0,1)) or nil
+    else
+        FXPalette.sharedColor = nil
+    end
+    if FXPalette.persist then FXPalette.persist() end
+    if refreshFxColorSummary then refreshFxColorSummary() end
     SkinCopy.configToken = (SkinCopy.configToken or 0) + 1
     local configToken = SkinCopy.configToken
     UI.restoring = true
@@ -8338,6 +8397,9 @@ gChar:toggle({
     Id = "autoshift", Hotkey = true,
     Callback = function(v) slSet(v) end,
 })
+gChar:slider({Title = "Delay do Auto Shift (ms)", Desc = "Atraso antes de virar após o pulo. Zero desativa o atraso.",
+    Id = "autoshift_delay_ms", Min = 0, Max = 1000, Step = 10, TypeStep = 1, Value = 30,
+    Callback = function(value) SL.delayMs = math.clamp(math.floor(tonumber(value) or 30), 0, 1000) end})
 local gCam = Personagem.Camera:group("Tremor de Câmera")
 gCam:toggle({
     Title = "Desativar Tremor de Câmera", Desc = "Remove o tremor de câmera do jogo.",
@@ -8397,8 +8459,9 @@ do
                 if type(name) == "string" and type(item) == "table" then
                     local r, g, b = tonumber(item.r), tonumber(item.g), tonumber(item.b)
                     if r and g and b then
-                        FXPalette.settings[name] = {enabled = item.enabled == true, choice = "Personalizada",
-                            custom = Color3.fromRGB(math.clamp(r,0,255), math.clamp(g,0,255), math.clamp(b,0,255))}
+                        local color=Color3.fromRGB(math.clamp(r,0,255), math.clamp(g,0,255), math.clamp(b,0,255))
+                        if name == "__shared" then FXPalette.sharedColor=color
+                        else FXPalette.settings[name] = {enabled = item.enabled == true, choice = "Personalizada", custom = color} end
                     end
                 end
             end
@@ -8413,6 +8476,10 @@ do
                     g = math.floor(item.custom.G*255+0.5), b = math.floor(item.custom.B*255+0.5)}
             end
         end
+        if FXPalette.sharedColor then
+            local c=FXPalette.sharedColor
+            data.__shared={r=math.floor(c.R*255+0.5),g=math.floor(c.G*255+0.5),b=math.floor(c.B*255+0.5)}
+        end
         local ok, json = pcall(HttpService.JSONEncode, HttpService, data)
         if not ok then return false end
         return pcall(writefile, colorFile, json)
@@ -8421,7 +8488,7 @@ do
     local currentColorNote = gFxColors:note("")
     refreshFxColorSummary = function()
         local item = FXPalette.settings[Cfg.Effect]
-        local color = item and item.enabled and (item.choice == "Personalizada" and item.custom or FXPalette.colors[item.choice])
+        local color = FXPalette.sharedColor or (item and item.enabled and (item.choice == "Personalizada" and item.custom or FXPalette.colors[item.choice]))
         local colorText = typeof(color) == "Color3" and UI.tr("Personalizada") or UI.tr("Original")
         currentColorNote:SetText(string.format("%s: %s", tostring(Cfg.Effect), colorText))
     end
@@ -8460,15 +8527,18 @@ effectWeights = gList:weights({
     Id = "fx_list",
     Callback = function(list) Cfg.EffectWeights = list end,
     GetColor = function(name)
+        if name == Cfg.Effect and FXPalette.sharedColor then return FXPalette.sharedColor end
         local item = FXPalette.settings[name]
-        if item and item.choice == "Personalizada" and typeof(item.custom) == "Color3" then return item.custom end
-        if item and FXPalette.colors[item.choice] then return FXPalette.colors[item.choice] end
-        return Color3.fromRGB(180, 100, 255)
+        if item and item.enabled and item.choice == "Personalizada" and typeof(item.custom) == "Color3" then return item.custom end
+        if item and item.enabled and FXPalette.colors[item.choice] then return FXPalette.colors[item.choice] end
+        return FXPalette.sharedColor or Color3.fromRGB(180, 100, 255)
     end,
     OnSetColor = function(name, color)
         if color then
+            FXPalette.sharedColor = color
             FXPalette.settings[name] = {enabled = true, choice = "Personalizada", custom = color}
         else
+            FXPalette.sharedColor = nil
             FXPalette.settings[name] = nil
             FXPalette.restore()
         end
@@ -9495,6 +9565,10 @@ UI.setHint("Pílula ou tecla do painel")
 UI.select("Main")
 print("[Daishyn] pronto.")
 
+for _, entry in ipairs({{'home_session_overlay','sessionOverlay'},{'home_theme','homeTheme'},{'home_session_fps','showFPS'},{'home_session_ping','showPing'},{'home_session_players','showPlayers'},{'home_session_time','showTime'}}) do
+    local id,key=entry[1],entry[2]
+    UI.controls[id]={get=function() return v2Shell.getPreference(key) end,set=function(value) v2Shell.setPreference(key,value) end}
+end
 local autoName = readAutoload()
 if autoName and mine() then
     loadConfig(autoName, true)
@@ -9597,7 +9671,7 @@ do
     do
         local oldScale, oldTransparency, oldTheme, oldStyle, oldBackground, oldAccent, oldFont = UI.setScale, UI.setTransparency, UI.setTheme, UI.setStyle, UI.setBackground, UI.setAccent, UI.setFont
         local oldBorder, oldGradient, oldRadius, oldAnim = UI.setBorder, UI.setGradient, UI.setRadius, UI.setAnim
-        UI.setScale=function(value) oldScale(value);shell.scale.Scale=math.clamp((tonumber(value) or 100)/100,0.5,1.25) end
+        UI.setScale=function(value) oldScale(value);shell.setScale(math.clamp((tonumber(value) or 100)/100,0.5,1.25)) end
         UI.setTransparency=function(value)
             oldTransparency(value)
             local amount=math.clamp((tonumber(value) or 0)/100,0,0.9)

@@ -1,5 +1,20 @@
 # Alterações do Daishyn Zoom
 
+## Status da sessão, cores de efeitos e Auto Shift
+
+- Aplica cores aos valores dos status na Home, sem colorir o fundo dos cards. FPS abaixo de 30 e ping a partir de 200 ms aparecem em vermelho.
+- Permite escolher FPS, ping, jogadores e tempo para o indicador no topo. As opções da Home passam a integrar os perfis de configuração.
+- Mostra um alerta temporário quando o ping do cliente ao servidor permanece em 300 ms ou mais por três medições consecutivas, com intervalo entre avisos.
+- Preserva a cor escolhida ao mudar o efeito selecionado e ao salvar ou carregar perfis. Cores por efeito continuam disponíveis para o sorteio.
+- Corrige o cancelamento das animações ao mudar visibilidade, escala ou preferência de animações.
+- Adiciona atraso de Auto Shift em milissegundos e invalida ações pendentes ao desligar ou trocar de personagem.
+
+### Verificação e limitações
+
+- Sintaxe Luau e caminhos de configuração revisados estaticamente.
+- FPS, ping, indicadores, cores dos efeitos e atraso ainda precisam de teste no Roblox e no executor. A renderização de cores depende dos recursos de cada efeito.
+- A escolha de 30 FPS, 200 ms e 300 ms foi feita para o comportamento inicial e pode ser ajustada após testes.
+
 ## Início, janelas flutuantes e reentrada
 
 - Adiciona um indicador opcional no topo com FPS, ping, jogadores e tempo da sessão, obtidos no cliente.
