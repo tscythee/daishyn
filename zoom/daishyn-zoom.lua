@@ -65,7 +65,10 @@ local restore=button(gui,'Daishyn Zoom','field',{Position=UDim2.fromOffset(12,90
 local beforeAction=function() end
 local closeSearch=function() end
 local setWindowVisible=function(visible) root.Visible=visible;restore.Visible=not visible end
-local pageTitles={Home='Início',Main='Principal',Character='Personagem',Visuals='Visuais',Ball='Bola',Skin='Aparência',Tools='Ferramentas',Protect='Personalização',Keybinds='Atalhos',Config='Configurações',Credits='Créditos'}
+local pageTitlesPT={Home='Início',Main='Principal',Character='Personagem',Visuals='Visuais',Ball='Bola',Skin='Aparência',Tools='Ferramentas',Protect='Personalização',Keybinds='Atalhos',Config='Configurações',Credits='Créditos'}
+local pageTitlesEN={Home='Home',Main='Main',Character='Character',Visuals='Visuals',Ball='Ball',Skin='Appearance',Tools='Tools',Protect='Customization',Keybinds='Keybinds',Config='Settings',Credits='Credits'}
+local pageTitles=pageTitlesPT
+local shellTranslate=function(value) return value end
 local function selectPage(name)
  beforeAction();closeSearch()
  currentPage=name
@@ -80,7 +83,7 @@ end
 local navOrder=0
 local function page(name,group)
  local groupNames={Home='VISÃO GERAL',Main='JOGABILIDADE',Visuals='VISUAL',Tools='FERRAMENTAS',Config='INTERFACE'}
- if groupNames[name] then navOrder+=1;local h=label(sidebar,groupNames[name],10,'muted',{Name='CategoryHeading',LayoutOrder=navOrder,Size=UDim2.new(1,0,0,22)});padding(h,10,0,0,0) end
+ if groupNames[name] then navOrder+=1;local h=label(sidebar,groupNames[name],10,'muted',{Name='CategoryHeading',LayoutOrder=navOrder,Size=UDim2.new(1,0,0,22)});h:SetAttribute('CategoryKey',name);padding(h,10,0,0,0) end
  navOrder+=1
  local nav=button(sidebar,pageTitles[name] or name,'selected',{LayoutOrder=navOrder,Size=UDim2.new(1,-2,0,32),TextXAlignment=Enum.TextXAlignment.Left,BackgroundTransparency=1}); padding(nav,38,0,4,0);round(nav,7);navs[name]=nav
  local mark=frame(nav,'accent',{Name='ActiveMark',Visible=false,Position=UDim2.fromOffset(-38,6),Size=UDim2.fromOffset(3,20)});round(mark,2)
@@ -182,8 +185,9 @@ task.spawn(function() while not destroyed do
   local pingText=if ok and type(ping)=='number' then tostring(math.floor(ping*1000+.5))..' ms' else '—'
   local playerText=tostring(#Players:GetPlayers());local timeText=tostring(minutes)..' min'
   local okColor=Color3.fromRGB(70,201,139);local badColor=Color3.fromRGB(239,83,80)
-  local fpsColor=if fps>0 and fps<30 then badColor else okColor
-  local pingColor=if ok and type(ping)=='number' and ping>=.2 then badColor else okColor
+  local warningColor=Color3.fromRGB(234,181,79)
+  local fpsColor=if fps<30 then badColor elseif fps<50 then warningColor else okColor
+  local pingColor=if ping and ping>=.1 then badColor elseif ping and ping>=.05 then warningColor else okColor
   if root.Visible and currentPage=='Home' then
    fpsValue.Text=fpsText;pingValue.Text=pingText;playersValue.Text=playerText;timeValue.Text=timeText
    fpsValue.TextColor3=if state.homeTheme and fps>0 then fpsColor else theme.text
@@ -310,9 +314,14 @@ local function updateSearch()
  if query=='' then return end
  local found=0
  for _,item in ipairs(index) do
-  if string.find(normalize(item.name..' '..item.section..' '..item.page),query,1,true) then
+  local itemTitle=type(item.name)=='function' and item.name() or item.name
+  local itemRoute=type(item.section)=='function' and item.section() or item.section
+  if string.find(normalize((item.search or itemTitle)..' '..itemRoute..' '..item.page),query,1,true) then
    found+=1
-   local b=button(results,item.page..' / '..item.section..' / '..item.name,'field',{Size=UDim2.new(1,0,0,34),TextSize=12,ZIndex=12});round(b,5)
+   local b=button(results,'','field',{Size=UDim2.new(1,-4,0,0),AutomaticSize=Enum.AutomaticSize.Y,ZIndex=12});round(b,5);padding(b,8,5,8,5)
+   create('UIListLayout',{Padding=UDim.new(0,2),SortOrder=Enum.SortOrder.LayoutOrder},b)
+   label(b,itemTitle,13,'text',{Size=UDim2.new(1,0,0,0),AutomaticSize=Enum.AutomaticSize.Y,TextWrapped=true,LayoutOrder=1,ZIndex=13})
+   label(b,(pageTitles[item.page] or item.page)..' > '..itemRoute,11,'muted',{Size=UDim2.new(1,0,0,0),AutomaticSize=Enum.AutomaticSize.Y,TextWrapped=true,LayoutOrder=2,ZIndex=13})
    table.insert(resultConnections,b.Activated:Connect(function() selectPage(item.page);item.body.Visible=true;search.Visible=false;task.defer(function() if item.row.Parent then local sc=pages[item.page];sc.CanvasPosition=Vector2.new(0,math.max(0,item.row.AbsolutePosition.Y-sc.AbsolutePosition.Y+sc.CanvasPosition.Y-12)) end end) end))
   end
  end
@@ -338,7 +347,13 @@ local dragging,dragStart,startPosition=false,nil,nil
 connect(header.InputBegan,function(i) if i.UserInputType==Enum.UserInputType.MouseButton1 or i.UserInputType==Enum.UserInputType.Touch then dragging=true;dragStart=i.Position;startPosition=root.AbsolutePosition;root.AnchorPoint=Vector2.new(0,0);root.Position=UDim2.fromOffset(startPosition.X,startPosition.Y) end end)
 connect(UIS.InputChanged,function(i) if dragging and (i.UserInputType==Enum.UserInputType.MouseMovement or i.UserInputType==Enum.UserInputType.Touch) then local delta=i.Position-dragStart;local view=workspace.CurrentCamera and workspace.CurrentCamera.ViewportSize or Vector2.new(860,540);root.Position=UDim2.fromOffset(math.clamp(startPosition.X+delta.X,0,math.max(0,view.X-root.AbsoluteSize.X)),math.clamp(startPosition.Y+delta.Y,0,math.max(0,view.Y-root.AbsoluteSize.Y))) end end)
 connect(UIS.InputEnded,function(i) if i.UserInputType==Enum.UserInputType.MouseButton1 or i.UserInputType==Enum.UserInputType.Touch then dragging=false end end)
-connect(UIS.InputBegan,function(inputObject,processed) if inputObject.KeyCode==Enum.KeyCode.Escape then beforeAction();closeSearch() end end)
+connect(UIS.InputBegan,function(inputObject,processed)
+ if inputObject.KeyCode==Enum.KeyCode.Escape then beforeAction();closeSearch() end
+ if closePending and (inputObject.UserInputType==Enum.UserInputType.MouseButton1 or inputObject.UserInputType==Enum.UserInputType.Touch) then
+  local pos,size=close.AbsolutePosition,close.AbsoluteSize;local point=inputObject.Position
+  if point.X<pos.X or point.Y<pos.Y or point.X>pos.X+size.X or point.Y>pos.Y+size.Y then closePending=false;close.Text='×';close.BackgroundColor3=theme.field end
+ end
+end)
 connect(gui.Destroying,function() destroyed=true;for _,c in ipairs(resultConnections) do c:Disconnect() end;for _,c in ipairs(connections) do c:Disconnect() end end)
 
 local shellBorder=create('UIStroke',{Color=theme.muted,Thickness=1,Transparency=.35},root)
@@ -366,6 +381,15 @@ local gateText=label(gate,'Verificando acesso e carregando a interface...',14,'m
 return {gui=gui,root=root,restore=restore,content=content,pages=pages,index=index,select=selectPage,gate=gate,gateText=gateText,scale=uiScale,
  setBeforeAction=function(fn) beforeAction=fn end,closeSearch=function() closeSearch() end,
  setVisibilityHandler=function(fn) setWindowVisible=fn end,setVisible=showShell,
+ setLanguage=function(lang,translate)
+  pageTitles=if lang=='English' then pageTitlesEN else pageTitlesPT;shellTranslate=translate
+  local groups=if lang=='English' then {Home='OVERVIEW',Main='GAMEPLAY',Visuals='VISUALS',Tools='TOOLS',Config='INTERFACE'} else {Home='VISÃO GERAL',Main='JOGABILIDADE',Visuals='VISUAL',Tools='FERRAMENTAS',Config='INTERFACE'}
+  for name,nav in pairs(navs) do nav.Text=if state.compact then '' else (pageTitles[name] or name) end
+  for _,child in ipairs(sidebar:GetChildren()) do if child.Name=='CategoryHeading' then child.Text=groups[child:GetAttribute('CategoryKey')] or child.Text end end
+  title.Text=pageTitles[currentPage] or currentPage
+  input.PlaceholderText=shellTranslate('Pesquisar opções...')
+  if search.Visible then updateSearch() end
+ end,
  setAnimations=function(enabled)
   shellAnimations=enabled
   if not enabled and openingTween then local previous=openingTween;local target=openingTarget;openingTween=nil;openingTarget=nil;previous:Cancel();if target then uiScale.Scale=target end end
@@ -1534,10 +1558,11 @@ function UI.createStatusPanels()
             BackgroundColor3 = Color3.fromRGB(18, 18, 21), BackgroundTransparency = 0.3, Visible = false, Active = true}, gui)
         round(f, 9)
         local border = outline(f, Color3.fromRGB(112, 115, 122), 1); border.Transparency = 0.6
-        local bar = new("TextButton", {Text = title .. "   ⋮⋮", Font = FONT.bold, TextSize = 13,
-            TextColor3 = Color3.new(1, 1, 1), BackgroundColor3 = Color3.fromRGB(36, 36, 40), BackgroundTransparency = 0.35,
+        local bar = new("TextButton", {Text = title, Font = FONT.bold, TextSize = 13,
+            TextColor3 = Color3.new(1, 1, 1), BackgroundColor3 = Color3.fromRGB(36, 36, 40), BackgroundTransparency = 0.55, TextXAlignment = Enum.TextXAlignment.Left,
             Size = UDim2.new(1, 0, 0, 26), AutoButtonColor = false}, f)
         round(bar, 9)
+        pad(bar, 10, 0, 8, 0)
         makeDraggable(f, bar)
         local body = new("ScrollingFrame", {Position = UDim2.fromOffset(8, 30), Size = UDim2.new(1, -16, 1, -36),
             BackgroundTransparency = 1, BorderSizePixel = 0, ScrollBarThickness = 3,
@@ -1556,7 +1581,7 @@ function UI.createStatusPanels()
                 local entries = {}
                 for _, item in ipairs(statusToggles) do
                     local ok, on = pcall(item.get)
-                    if ok and on then table.insert(entries, "• " .. item.title) end
+                    if ok and on then table.insert(entries, tr(item.title)) end
                 end
                 table.sort(entries)
                 activeText.Text = #entries > 0 and table.concat(entries, "\n") or "Nenhuma opção ativa"
@@ -1851,6 +1876,7 @@ function Tab:group(title)
         Size = UDim2.new(1, 0, 0, 0), AutomaticSize = Enum.AutomaticSize.Y,
         BackgroundColor3 = THEME.card, BorderSizePixel = 0, LayoutOrder = base,
     }, self.columns[1])
+    box:SetAttribute("GroupTitle", title)
     self.groups[#self.groups + 1] = box
     self.needsReflow = true
     self:reflow()
@@ -1897,7 +1923,7 @@ function G:_row(height, title, desc)
     row.MouseLeave:Connect(function()
         if animLevel >= 1 and not row:GetAttribute('ConfirmPending') then tween(row, { BackgroundColor3 = row:GetAttribute("SuccessTone") and Color3.fromRGB(27, 63, 43) or THEME.field }, 0.12) end
     end)
-    table.insert(rowsReg, { row = row, page = self.card, text = both(title) .. " " .. both(desc) })
+    table.insert(rowsReg, { row = row, page = self.card, title=title, group=self.card:GetAttribute('GroupTitle'), text = both(title) .. " " .. both(desc) })
     return row
 end
 
@@ -1950,11 +1976,11 @@ local function clickArea(row)
     }, row)
 end
 
-function G:note(text)
+function G:note(text, height)
     self.n += 1
     local l = label({
         TextSize = 11, TextColor3 = THEME.sub, TextWrapped = true,
-        TextYAlignment = Enum.TextYAlignment.Top, Size = UDim2.new(1, 0, 0, 30),
+        TextYAlignment = Enum.TextYAlignment.Top, Size = UDim2.new(1, 0, 0, height or 30),
         LayoutOrder = self.base + self.n,
     }, self.card)
     local obj = {}
@@ -2081,6 +2107,8 @@ end
 
 function UI.confirmRow(row, seconds)
     if not row or not row.Parent then return end
+    if UI.pendingConfirmation and UI.pendingConfirmation ~= row then UI.clearConfirmRow(UI.pendingConfirmation) end
+    UI.pendingConfirmation=row
     local marker = (row:GetAttribute("ConfirmToken") or 0) + 1
     row:SetAttribute("ConfirmToken", marker)
     row:SetAttribute("ConfirmPending", true)
@@ -2088,17 +2116,26 @@ function UI.confirmRow(row, seconds)
     task.delay(seconds, function()
         if row.Parent and row:GetAttribute("ConfirmToken") == marker then
             row:SetAttribute("ConfirmPending", false)
+            if UI.pendingConfirmation == row then UI.pendingConfirmation=nil end
             row.BackgroundColor3 = row:GetAttribute("SuccessTone") and Color3.fromRGB(27, 63, 43) or THEME.field
         end
     end)
 end
 function UI.clearConfirmRow(row)
+    if UI.pendingConfirmation == row then UI.pendingConfirmation=nil end
     if row and row.Parent then
         row:SetAttribute("ConfirmToken", (row:GetAttribute("ConfirmToken") or 0) + 1)
         row:SetAttribute("ConfirmPending", false)
         row.BackgroundColor3 = row:GetAttribute("SuccessTone") and Color3.fromRGB(27, 63, 43) or THEME.field
     end
 end
+
+STATE.connect(UIS.InputBegan, function(input)
+    local row=UI.pendingConfirmation
+    if not row or (input.UserInputType~=Enum.UserInputType.MouseButton1 and input.UserInputType~=Enum.UserInputType.Touch) then return end
+    local pos,size=row.AbsolutePosition,row.AbsoluteSize
+    if not row.Parent or input.Position.X<pos.X or input.Position.Y<pos.Y or input.Position.X>pos.X+size.X or input.Position.Y>pos.Y+size.Y then UI.clearConfirmRow(row) end
+end)
 
 function G:button(o)
     local row = self:_row(o.Desc and 54 or 38, o.Title, o.Desc)
@@ -2112,7 +2149,7 @@ function G:button(o)
     local confirmationDeadline = 0
     local function activate()
         if o.Confirm then
-            if os.clock() > confirmationDeadline then
+            if not row:GetAttribute("ConfirmPending") or os.clock() > confirmationDeadline then
                 confirmationDeadline = os.clock() + 5
                 UI.confirmRow(row, 5)
                 UI.notify(o.Title or "Confirmar", "Clique novamente para confirmar.")
@@ -3048,7 +3085,7 @@ local FXPalette = {
         SupernovaScoreEffect = {enabled = false, choice = "Roxo", custom = Color3.fromRGB(180,100,255)},
         BlackHoleScoreEffect = {enabled = false, choice = "Roxo", custom = Color3.fromRGB(180,100,255)},
     },
-    saved = {}, sharedColor = nil,
+    saved = {}, sharedColor = nil, rgbEnabled = false, rgbSpeed = 1,
 }
 function FXPalette.restore()
     FXPalette.revision = (FXPalette.revision or 0) + 1
@@ -3059,11 +3096,13 @@ function FXPalette.restore()
 end
 function FXPalette.apply(name)
     FXPalette.restore()
+    if type(name) ~= "string" or name == "" then return end
     local settings = FXPalette.settings[name]
     local color = (name == Cfg.Effect and FXPalette.sharedColor) or (settings and settings.enabled and (settings.choice == "Personalizada" and settings.custom or FXPalette.colors[settings.choice]))
     color = color or FXPalette.sharedColor
     local root = path(RS:FindFirstChild("Assets"), "ScoreEffect", name)
-    if not color or not root then return end
+    if not root or (not color and not FXPalette.rgbEnabled) then return end
+    if FXPalette.rgbEnabled then color=Color3.fromHSV((os.clock()*FXPalette.rgbSpeed)%1,1,1) end
     for _, instance in ipairs(root:GetDescendants()) do
         local sequence = instance:IsA("ParticleEmitter") or instance:IsA("Beam") or instance:IsA("Trail")
         local light = instance:IsA("PointLight") or instance:IsA("SpotLight") or instance:IsA("SurfaceLight")
@@ -3079,6 +3118,14 @@ function FXPalette.apply(name)
                         local brightness = math.max(previous.R, previous.G, previous.B)
                         points[#points + 1] = ColorSequenceKeypoint.new(keypoint.Time, Color3.new(
                             color.R * brightness, color.G * brightness, color.B * brightness))
+                    end
+                    if FXPalette.rgbEnabled then
+                        points={}
+                        local phase=(os.clock()*FXPalette.rgbSpeed)%1
+                        for i=0,12 do
+                            local t=i/12
+                            points[#points+1]=ColorSequenceKeypoint.new(t,Color3.fromHSV((phase+t*FXPalette.rgbSpeed)%1,1,1))
+                        end
                     end
                     replacement = ColorSequence.new(points)
                 end
@@ -4371,6 +4418,7 @@ end
 local function ballRestoreOne(model)
     local record = Ball.follow[model]
     Ball.follow[model] = nil
+    if record and record.addedConnection then record.addedConnection:Disconnect() end
     if record and record.maid then pcall(function() record.maid:Destroy() end) end
     local c = Ball.clones[model]
     if c then c:Destroy(); Ball.clones[model] = nil end
@@ -4439,11 +4487,13 @@ local function ballApply(model)
             Ball.saved[model][inst]={field=field,value=inst[field],applied=value}
             inst[field]=value
         end
-        for _, d in ipairs(model:GetDescendants()) do
+        local function hideOriginal(d)
+            if not Ball.saved[model] or Ball.saved[model][d] then return end
             if d:IsA("BasePart") then hide(d,"LocalTransparencyModifier",1)
-            elseif d:IsA("Decal") or d:IsA("Texture") then hide(d,"Transparency",1) end
-            -- Mantém os efeitos nativos: eles também indicam os toques na bola.
+            elseif d:IsA("Decal") or d:IsA("Texture") then hide(d,"Transparency",1)
+            elseif d:IsA("ParticleEmitter") or d:IsA("Trail") or d:IsA("Beam") or d:IsA("PointLight") or d:IsA("SpotLight") or d:IsA("SurfaceLight") then hide(d,"Enabled",false) end
         end
+        for _, d in ipairs(model:GetDescendants()) do hideOriginal(d) end
         -- A bola original fica invisível; espelha seu Highlight na skin local.
         local touchHighlight = Instance.new("Highlight")
         touchHighlight.Name = "DaishynBallTouchHighlight"
@@ -4452,6 +4502,7 @@ local function ballApply(model)
         touchHighlight.Parent = clone
         local record = {clone=clone,part=part,offset=offset,highlight=touchHighlight, highlightAt=0}
         Ball.follow[model] = record
+        record.addedConnection=model.DescendantAdded:Connect(function(d) if Ball.saved[model] then pcall(hideOriginal,d) end end)
         -- PlayerHit do item selecionado é executado na cópia visível, com limpeza própria.
         local found, lib, item, maid = pcall(function()
             local itemModule = require(RS.Content.Item)
@@ -8048,7 +8099,16 @@ local extraTranslations = {
     ["JOGABILIDADE"] = "GAMEPLAY", ["VISUAIS"] = "VISUALS", ["FERRAMENTAS"] = "TOOLS", ["INTERFACE"] = "INTERFACE", ["Acionado"] = "Triggered",
     ["Créditos"] = "Credits", ["Gráficos"] = "Graphics", ["Performance nativa"] = "Native performance",
     ["Ajustes antigos (inativos)"] = "Old settings (inactive)", ["Paleta do efeito selecionado"] = "Selected effect palette",
-    ["Catálogo"] = "Catalog", ["Rollback manual"] = "Manual rollback", ["Controles do jogo"] = "Game controls",
+    ["Bater desync pode fazer a bola ir para outro lugar onde você não está olhando."] = "Hitting while desynced may send the ball somewhere other than where you are looking.",
+    ["Na visão de outros, você pode ficar atrasado."] = "Other players may see you lag behind.",
+    ["Clique novamente para confirmar."] = "Click again to confirm.",
+    ["Efeito RGB"] = "RGB effect", ["Alterna as cores dos efeitos durante a emissão."] = "Cycles effect colors during emission.",
+    ["Velocidade RGB"] = "RGB speed", ["Velocidade de variação das cores."] = "Color cycle speed.",
+    ["Delay do Auto Shift (ms)"] = "Auto Shift delay (ms)",
+    ["Atraso antes de virar após o pulo. Zero desativa o atraso."] = "Delay before turning after jumping. Zero disables the delay.",
+    ["Sessão"] = "Session", ["Reentrar no servidor"] = "Rejoin", ["Clique duas vezes para entrar novamente neste servidor."] = "Click twice to rejoin this server.",
+    ["Rollback e reentrar"] = "Rollback and rejoin", ["Tenta reverter ações recentes e entrar novamente."] = "Attempts to roll back recent actions and rejoin.",
+    ["Opções"] = "Options", ["Catálogo"] = "Catalog", ["Rollback manual"] = "Manual rollback", ["Controles do jogo"] = "Game controls",
     ["Presets de teclas"] = "Key presets", ["Winstreak e rank local"] = "Local winstreak and rank",
     ["Copiar avatar"] = "Copy avatar", ["Janelas flutuantes"] = "Floating windows", ["Abrir o painel"] = "Open panel",
     ["Estilo"] = "Style", ["PERSONALIZAÇÃO  /  FERRAMENTAS"] = "CUSTOMIZATION  /  TOOLS",
@@ -8397,9 +8457,17 @@ gChar:toggle({
     Id = "autoshift", Hotkey = true,
     Callback = function(v) slSet(v) end,
 })
+local delayWarning = gChar:note("", 65)
+local function updateShiftWarning(value)
+    local messages={}
+    if value <= 20 then table.insert(messages, UI.tr("Bater desync pode fazer a bola ir para outro lugar onde você não está olhando.")) end
+    if value >= 20 then table.insert(messages, UI.tr("Na visão de outros, você pode ficar atrasado.")) end
+    delayWarning:SetText(table.concat(messages, "\n"))
+end
 gChar:slider({Title = "Delay do Auto Shift (ms)", Desc = "Atraso antes de virar após o pulo. Zero desativa o atraso.",
-    Id = "autoshift_delay_ms", Min = 0, Max = 1000, Step = 10, TypeStep = 1, Value = 30,
-    Callback = function(value) SL.delayMs = math.clamp(math.floor(tonumber(value) or 30), 0, 1000) end})
+    Id = "autoshift_delay_ms", Min = 0, Max = 40, Step = 1, TypeStep = 1, Value = 30,
+    Callback = function(value) SL.delayMs = math.clamp(math.floor(tonumber(value) or 30), 0, 40);updateShiftWarning(SL.delayMs) end})
+updateShiftWarning(SL.delayMs)
 local gCam = Personagem.Camera:group("Tremor de Câmera")
 gCam:toggle({
     Title = "Desativar Tremor de Câmera", Desc = "Remove o tremor de câmera do jogo.",
@@ -8513,6 +8581,8 @@ gList:toggle({
         fxUpdate()
     end,
 })
+gList:toggle({Title="Efeito RGB", Desc="Alterna as cores dos efeitos durante a emissão.", Id="fx_rgb", Callback=function(v) FXPalette.rgbEnabled=v end})
+gList:slider({Title="Velocidade RGB", Desc="Velocidade de variação das cores.", Id="fx_rgb_speed", Min=0.25, Max=3, Step=0.25, Value=1, Callback=function(v) FXPalette.rgbSpeed=math.clamp(tonumber(v) or 1,0.25,3) end})
 local addKey = "Adicionar efeito..."
 local addDD
 addDD = gList:dropdown({
@@ -8726,18 +8796,7 @@ Visuais.Cosmeticos:group("Catálogo"):button({
 
 local MiscPage = UI.tab("Misc")
 local rejoinGroup = MiscPage:group("Sessão")
-rejoinGroup:button({Title = "Reentrar no servidor", Desc = "Clique duas vezes para entrar novamente neste servidor.", Confirm = true, Tone = "success", Callback = function()
-    local service = game:GetService("TeleportService")
-    local ok, err = pcall(function()
-        if game.JobId ~= "" then service:TeleportToPlaceInstance(game.PlaceId, game.JobId, LP)
-        else service:Teleport(game.PlaceId, LP) end
-    end)
-    if not ok then notify("Reentrar", "Não foi possível reentrar: " .. tostring(err)) end
-end})
--- Na organização do vídeo, o rollback fica junto das outras opções em Misc.
-do
-    local group = MiscPage:group("Rollback manual")
-    group:button({Title = "Rollback e reentrar", Desc = "Tenta reverter ações recentes e entrar novamente.", Callback = function()
+rejoinGroup:button({Title = "Rollback e reentrar", Desc = "Tenta reverter ações recentes e entrar novamente.", Confirm = true, Callback = function()
         local remote = path(RS, "Packages", "_Index", "sleitnick_knit@1.7.0", "knit", "Services", "SettingsService", "RF", "UpdateKeybind")
         if not remote or not remote:IsA("RemoteFunction") then notify("Rollback", "Remote indisponível."); return end
         local ok, result = pcall(remote.InvokeServer, remote, "MouseButton1", true, "Spike\226\128\139\143")
@@ -8747,7 +8806,14 @@ do
         local joined, err = pcall(function() game:GetService("TeleportService"):Teleport(game.PlaceId, LP) end)
         if not joined then notify("Rollback", "Não foi possível reentrar: " .. tostring(err)) end
     end})
-end
+rejoinGroup:button({Title = "Reentrar no servidor", Desc = "Clique duas vezes para entrar novamente neste servidor.", Confirm = true, Tone = "success", Callback = function()
+    local service = game:GetService("TeleportService")
+    local ok, err = pcall(function()
+        if game.JobId ~= "" then service:TeleportToPlaceInstance(game.PlaceId, game.JobId, LP)
+        else service:Teleport(game.PlaceId, LP) end
+    end)
+    if not ok then notify("Reentrar", "Não foi possível reentrar: " .. tostring(err)) end
+end})
 
 local Misc = { Recompensas = MiscPage, Idioma = MiscPage }
 local gRew = Misc.Recompensas:group("Recompensas")
@@ -9314,7 +9380,7 @@ local function needSelected()
 end
 local profileConfirmation
 local function confirmProfile(action, name, row)
-    if profileConfirmation and profileConfirmation.action == action and profileConfirmation.name == name and os.clock() <= profileConfirmation.untilTime then
+    if profileConfirmation and profileConfirmation.action == action and profileConfirmation.name == name and profileConfirmation.row and profileConfirmation.row:GetAttribute("ConfirmPending") and os.clock() <= profileConfirmation.untilTime then
         UI.clearConfirmRow(profileConfirmation.row); profileConfirmation = nil; return true
     end
     if profileConfirmation then UI.clearConfirmRow(profileConfirmation.row) end
@@ -9326,7 +9392,7 @@ end
 -- Somente opções visuais explicitamente permitidas são compartilhadas.
 local shareAllowed = {}
 for _, id in ipairs({"hb_color","esp_color","esp_outline","lines_color","lines_width","lines_dist","lines_move_color","lines_move_width","lines_move_dist",
-    "fx_sel","fx_on","fx_rand","pred_mode","pred_marker_color","pred_path_color","pred_size",
+    "fx_sel","fx_on","fx_rand","fx_rgb","fx_rgb_speed","pred_mode","pred_marker_color","pred_path_color","pred_size",
     "ball_sel","ball_on","ball_rand","jersey_sel","jersey_team_color","jersey_on","card_sel","card_on","card_rand",
     "ui_accent","ui_bg","ui_border","ui_style","ui_bgmode","ui_radius","ui_font","ui_anim",
     "ui_transp","ui_pill_transp","ui_bubble_transp","ui_scale","ui_descriptions"}) do shareAllowed[id] = true end
@@ -9406,7 +9472,7 @@ gExport:button({
         local encoded, clean = pcall(HttpService.JSONEncode, HttpService, shared.values)
         if not encoded then notify("Config", "Não consegui preparar a importação."); return end
         local count = 0; for _ in pairs(shared.values) do count += 1 end
-        if not importConfirmation or importConfirmation.raw ~= raw or importConfirmation.name ~= name or os.clock() > importConfirmation.deadline then
+        if not importConfirmation or not importConfirmation.row or not importConfirmation.row:GetAttribute("ConfirmPending") or importConfirmation.raw ~= raw or importConfirmation.name ~= name or os.clock() > importConfirmation.deadline then
             if importConfirmation then UI.clearConfirmRow(importConfirmation.row) end
             importConfirmation = {raw=raw, name=name, row=row, deadline=os.clock()+30}
             UI.confirmRow(row, 30)
@@ -9713,12 +9779,18 @@ do
         for newName, oldName in pairs(mapping) do
             local oldTab=tabs[oldName]
             if oldTab and entry.row and entry.row:IsDescendantOf(oldTab.page) then
-                table.insert(shell.index,{page=newName,section="Opções",name=entry.text or "",row=entry.row,body=entry.page})
+                if entry.title and entry.title ~= "" then
+                    local titleKey,groupKey=entry.title,entry.group or "Opções"
+                    table.insert(shell.index,{page=newName,section=function() return UI.tr(groupKey) end,name=function() return UI.tr(titleKey) end,search=entry.text or "",row=entry.row,body=entry.page})
+                end
                 break
             end
         end
     end
     win.Visible=false
+    local originalSetLang=UI.setLang
+    UI.setLang=function(lang) originalSetLang(lang);shell.setLanguage(UI.lang,UI.tr);updateShiftWarning(SL.delayMs) end
+    shell.setLanguage(UI.lang,UI.tr)
     local revealOpener = UI.reveal
     local function setShellVisible(visible)
         UI._v2Bridge.close()

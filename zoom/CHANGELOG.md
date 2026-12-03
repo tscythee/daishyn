@@ -1,5 +1,22 @@
 # Alterações do Daishyn Zoom
 
+## Busca, seleção, efeitos e indicadores
+
+- Coloca Rejoin abaixo de Rollback em Ferramentas > Sessão. Ambos exigem dois cliques.
+- Acrescenta RGB e controle de velocidade para os Score Effects; a variação é aplicada às sequências de cor de partículas, trilhas e feixes compatíveis.
+- Limita o delay do Auto Shift a 40 ms e exibe os avisos correspondentes. Em 20 ms, os dois avisos são exibidos.
+- Exibe nome da opção e caminho de navegação em resultados de pesquisa, com suporte a português e inglês.
+- Atualiza a tradução da barra lateral e simplifica a apresentação das janelas flutuantes.
+- Ajusta as cores de FPS e ping. Valores de 91 a 99 ms seguem amarelos.
+- Oculta as VFX da bola original durante a substituição visual e restaura os valores ao desativar. Efeitos criados fora do modelo da bola exigem verificação prática.
+- Cancela a confirmação pendente ao clicar fora da opção e remove o destaque amarelo.
+
+### Verificação e limitações
+
+- A sintaxe Luau e os caminhos de restauração e configuração foram revisados estaticamente.
+- Ainda são necessários testes no Roblox e no executor, especialmente para as VFX de cada bola e os efeitos que clonam ou geram partículas de forma específica.
+- O RGB varia ao longo da vida das partículas compatíveis. Luzes recebem a cor do momento em que o efeito é aplicado.
+
 ## Status da sessão, cores de efeitos e Auto Shift
 
 - Aplica cores aos valores dos status na Home, sem colorir o fundo dos cards. FPS abaixo de 30 e ping a partir de 200 ms aparecem em vermelho.
