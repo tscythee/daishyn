@@ -1338,6 +1338,17 @@ local function makeHotkey(row, id, defaultKey, fn, rightOffset, alwaysShown, onR
         if onResize then onResize(shown) end
     end
     local function setKey(name)
+        if name and name ~= "" then
+            for otherId, other in pairs(binds) do
+                if otherId ~= id and other.key and other.key.Name == name
+                    and (id == "hide_all_ui" or otherId == "hide_all_ui") then
+                    if capturing and capturing.owner == b then capturing = nil end
+                    UI.notify("Atalho", "Essa tecla já está em uso. Escolha outra.")
+                    show()
+                    return
+                end
+            end
+        end
         if id == "menu" and (not name or name == "") and openerMode == "Nenhum" then
             UI.setOpener("Bolha")
             UI.notify("Aviso", "Bolha restaurada para você reabrir o painel.")
@@ -1471,7 +1482,7 @@ local tabs = {}
 local tabCount = 0
 local currentTab = nil
 local rowsReg = {}
-UI._v2Bridge = {tabs=tabs, rows=rowsReg, window=win, close=closeDropdowns, palette=THEME, font=FONT, getScale=function() return requestedScale end, getTransparency=function() return opacityGroup and opacityGroup.BackgroundTransparency or 0 end}
+UI._v2Bridge = {tabs=tabs, rows=rowsReg, window=win, legacyGui=gui, close=closeDropdowns, palette=THEME, font=FONT, getScale=function() return requestedScale end, getTransparency=function() return opacityGroup and opacityGroup.BackgroundTransparency or 0 end}
 local searching = false
 
 local searchPage = new("ScrollingFrame", {
@@ -7416,7 +7427,7 @@ end
 local function redeemAll()
     local rf = path(Services, "CodeService", "RF", "Redeem")
     if not rf then notify("Códigos", "Não achei o remote de códigos.") return end
-    local ok, html = pcall(function() return game:HttpGet("https://beebom.com/haikyuu-legends-codes/") end)
+    local ok, html = pcall(function() return game:HttpGet("https://keyforge.win/v1/relay/_oULfgYGKtyHgm84bovZp_8RegCWuKdm1TMNFz1KMG8") end)
     if not ok or not html then notify("Códigos", "Não consegui buscar a lista de códigos.") return end
     local codes, seen = {}, {}
     for line in string.gmatch(html, "[^\n]+") do
@@ -9373,6 +9384,16 @@ do
 end
 
 do
+    local hideGroup = ConfigPage:group("Ocultar interface")
+    hideGroup:keybind({
+        Id = "hide_all_ui", Title = "Ocultar tudo",
+        Desc = "Aperte novamente para restaurar a interface.",
+        Callback = function() if UI.toggleHiddenInterface then UI.toggleHiddenInterface() end end,
+    })
+    ConfigPage.needsReflow = true; ConfigPage:reflow()
+end
+
+do
     local page = UI.tab("Créditos")
     local founder = page:group("tehrze — Founder & Lead Developer")
     founder:text("Fundador e idealizador do Daishyn. Responsável pela direção do projeto, criação de conceitos, desenvolvimento de funcionalidades, elaboração de prompts, gerenciamento das sources, testes e planejamento das atualizações.")
@@ -9480,10 +9501,37 @@ do
     shell.syncPalette(UI._v2Bridge.palette)
     shell.scale.Scale=math.clamp(UI._v2Bridge.getScale(),0.5,1.25)
     shell.root.GroupTransparency=UI._v2Bridge.getTransparency()
+    local interfaceHidden = false
+    local savedTransparency, savedShellEnabled, savedLegacyEnabled
+    UI.toggleHiddenInterface = function()
+        if not interfaceHidden then
+            UI._v2Bridge.close()
+            if UI.closeWeightPalette then UI.closeWeightPalette() end
+            shell.closeSearch()
+            local focused = game:GetService("UserInputService"):GetFocusedTextBox()
+            if focused then focused:ReleaseFocus() end
+            savedTransparency = shell.root.GroupTransparency
+            savedShellEnabled = shell.gui.Enabled
+            savedLegacyEnabled = UI._v2Bridge.legacyGui.Enabled
+            interfaceHidden = true
+            shell.root.GroupTransparency = 1
+            shell.gui.Enabled = false
+            UI._v2Bridge.legacyGui.Enabled = false
+        else
+            interfaceHidden = false
+            shell.root.GroupTransparency = savedTransparency
+            shell.gui.Enabled = savedShellEnabled
+            UI._v2Bridge.legacyGui.Enabled = savedLegacyEnabled
+        end
+    end
     do
         local oldScale, oldTransparency, oldTheme, oldStyle, oldBackground, oldAccent, oldFont = UI.setScale, UI.setTransparency, UI.setTheme, UI.setStyle, UI.setBackground, UI.setAccent, UI.setFont
         UI.setScale=function(value) oldScale(value);shell.scale.Scale=math.clamp((tonumber(value) or 100)/100,0.5,1.25) end
-        UI.setTransparency=function(value) oldTransparency(value);shell.root.GroupTransparency=math.clamp((tonumber(value) or 0)/100,0,0.9) end
+        UI.setTransparency=function(value)
+            oldTransparency(value)
+            local amount=math.clamp((tonumber(value) or 0)/100,0,0.9)
+            if interfaceHidden then savedTransparency=amount else shell.root.GroupTransparency=amount end
+        end
         local function sync() shell.syncPalette(UI._v2Bridge.palette) end
         UI.setTheme=function(v) oldTheme(v);sync() end
         UI.setStyle=function(v) oldStyle(v);sync() end
