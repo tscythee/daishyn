@@ -19,6 +19,7 @@ local connections, bindings, index, pages, navs = {}, {}, {}, {}, {}
 local descriptions = {}
 local state = {descriptions=true, compact=false, animations=true, scale=100, color='Graphite'}
 local refreshControls = {}
+local shellAnimations = true
 local currentPage = 'Home'
 local destroyed = false
 local function connect(signal, callback) local c=signal:Connect(callback); table.insert(connections,c); return c end
@@ -29,7 +30,8 @@ local function create(class, props, parent)
  return object
 end
 local function bind(o, property, token) table.insert(bindings,{o,property,token}); o[property]=theme[token]; return o end
-local function round(o,r) create('UICorner',{CornerRadius=UDim.new(0,r)},o) end
+local shellCorners = {}
+local function round(o,r) local c=create('UICorner',{CornerRadius=UDim.new(0,r)},o);table.insert(shellCorners,{corner=c,radius=r}) end
 local function padding(o,l,t,r,b) create('UIPadding',{PaddingLeft=UDim.new(0,l),PaddingTop=UDim.new(0,t),PaddingRight=UDim.new(0,r),PaddingBottom=UDim.new(0,b)},o) end
 local function frame(parent,token,props) local o=create('Frame',props,parent); o.BorderSizePixel=0; return bind(o,'BackgroundColor3',token) end
 local function label(parent,text,size,token,props)
@@ -54,13 +56,14 @@ local function headButton(text,x) return button(header,text,'field',{Position=UD
 local searchButton=headButton('',-152); local searchIcon=create('ImageLabel',{BackgroundTransparency=1,Position=UDim2.fromOffset(8,8),Size=UDim2.fromOffset(16,16),Image='rbxassetid://121018724060431',ScaleType=Enum.ScaleType.Fit},searchButton);bind(searchIcon,'ImageColor3','text'); local collapse=headButton('≡',-114); local minimize=headButton('−',-76); local close=headButton('×',-38)
 for _,b in ipairs({searchButton,collapse,minimize,close}) do
  round(b,7)
- connect(b.MouseEnter,function() TweenService:Create(b,TweenInfo.new(.15),{BackgroundColor3=if b==close then semantic.error else theme.selected}):Play() end)
- connect(b.MouseLeave,function() TweenService:Create(b,TweenInfo.new(.15),{BackgroundColor3=theme.field}):Play() end)
+ connect(b.MouseEnter,function() local color=if b==close then semantic.error else theme.selected;if shellAnimations then TweenService:Create(b,TweenInfo.new(.15),{BackgroundColor3=color}):Play() else b.BackgroundColor3=color end end)
+ connect(b.MouseLeave,function() if shellAnimations then TweenService:Create(b,TweenInfo.new(.15),{BackgroundColor3=theme.field}):Play() else b.BackgroundColor3=theme.field end end)
 end
 local content=frame(main,'bg',{Name='Content',Position=UDim2.fromOffset(0,52),Size=UDim2.new(1,0,1,-52)})
 local restore=button(gui,'Daishyn Zoom','field',{Position=UDim2.fromOffset(12,90),Size=UDim2.fromOffset(140,36),Visible=false}); round(restore,8)
 local beforeAction=function() end
 local closeSearch=function() end
+local setWindowVisible=function(visible) root.Visible=visible;restore.Visible=not visible end
 local pageTitles={Home='Início',Main='Principal',Character='Personagem',Visuals='Visuais',Ball='Bola',Skin='Aparência',Tools='Ferramentas',Protect='Personalização',Keybinds='Atalhos',Config='Configurações',Credits='Créditos'}
 local function selectPage(name)
  beforeAction();closeSearch()
@@ -80,8 +83,8 @@ local function page(name,group)
  navOrder+=1
  local nav=button(sidebar,pageTitles[name] or name,'selected',{LayoutOrder=navOrder,Size=UDim2.new(1,-2,0,32),TextXAlignment=Enum.TextXAlignment.Left,BackgroundTransparency=1}); padding(nav,38,0,4,0);round(nav,7);navs[name]=nav
  local mark=frame(nav,'accent',{Name='ActiveMark',Visible=false,Position=UDim2.fromOffset(-38,6),Size=UDim2.fromOffset(3,20)});round(mark,2)
- connect(nav.MouseEnter,function() if currentPage~=name then TweenService:Create(nav,TweenInfo.new(.15),{BackgroundTransparency=.35}):Play() end end)
- connect(nav.MouseLeave,function() if currentPage~=name then TweenService:Create(nav,TweenInfo.new(.15),{BackgroundTransparency=1}):Play() end end)
+ connect(nav.MouseEnter,function() if currentPage~=name then if shellAnimations then TweenService:Create(nav,TweenInfo.new(.15),{BackgroundTransparency=.35}):Play() else nav.BackgroundTransparency=.35 end end end)
+ connect(nav.MouseLeave,function() if currentPage~=name then if shellAnimations then TweenService:Create(nav,TweenInfo.new(.15),{BackgroundTransparency=1}):Play() else nav.BackgroundTransparency=1 end end end)
  local icons={Home='98755624629571', Main='81344910161871', Character='81589895647169', Visuals='100033680381365', Ball='7733720755', Skin='81973586053257', Tools='85538382643347', Protect='137986121120732', Keybinds='121474456068237', Config='80758916183665', Credits='124560466474914'}
  local icon=create('ImageLabel',{Name='Icon',BackgroundTransparency=1,Size=UDim2.fromOffset(17,17),Position=UDim2.fromOffset(-27,7),Image=if name=='Ball' then '' else 'rbxassetid://'..(icons[name] or icons.Tools),ScaleType=Enum.ScaleType.Fit},nav);bind(icon,'ImageColor3','text')
  if name=='Ball' then
@@ -271,7 +274,7 @@ local function updateSidebar()
 end
 connect(collapse.Activated,function() state.compact=not state.compact;for _,refresh in ipairs(refreshControls) do refresh() end end)
 table.insert(refreshControls,updateSidebar);updateSidebar()
-connect(minimize.Activated,function() beforeAction();closeSearch();root.Visible=false;restore.Visible=true end);connect(restore.Activated,function() root.Visible=true;restore.Visible=false end)
+connect(minimize.Activated,function() beforeAction();closeSearch();setWindowVisible(false) end);connect(restore.Activated,function() setWindowVisible(true) end)
 local closePending=false
 connect(close.Activated,function() if closePending then gui:Destroy() else closePending=true;close.Text='?';task.delay(3,function() if not destroyed then closePending=false;close.Text='×' end end) end end)
 local dragging,dragStart,startPosition=false,nil,nil
@@ -281,12 +284,24 @@ connect(UIS.InputEnded,function(i) if i.UserInputType==Enum.UserInputType.MouseB
 connect(UIS.InputBegan,function(inputObject,processed) if inputObject.KeyCode==Enum.KeyCode.Escape then beforeAction();closeSearch() end end)
 connect(gui.Destroying,function() destroyed=true;for _,c in ipairs(resultConnections) do c:Disconnect() end;for _,c in ipairs(connections) do c:Disconnect() end end)
 
+local shellBorder=create('UIStroke',{Color=theme.muted,Thickness=1,Transparency=.35},root)
+local shellGradients={}
+for _,surface in ipairs({root,side,main,content}) do
+ local gradient=create('UIGradient',{Color=ColorSequence.new(Color3.new(1,1,1),Color3.new(.86,.86,.86)),Rotation=90,Enabled=true},surface)
+ table.insert(shellGradients,gradient)
+end
 local gate=frame(content,'bg',{Name='LoadingGate',Size=UDim2.fromScale(1,1),ZIndex=90})
 local gateText=label(gate,'Verificando acesso e carregando a interface...',14,'muted',{Position=UDim2.fromOffset(18,16),Size=UDim2.new(1,-36,0,80),TextWrapped=true,ZIndex=91})
 return {gui=gui,root=root,restore=restore,content=content,pages=pages,index=index,select=selectPage,gate=gate,gateText=gateText,scale=uiScale,
  setBeforeAction=function(fn) beforeAction=fn end,closeSearch=function() closeSearch() end,
+ setVisibilityHandler=function(fn) setWindowVisible=fn end,
+ setAnimations=function(enabled) shellAnimations=enabled end,
+ setAppearance=function(soft,mode,radius)
+  for _,gradient in ipairs(shellGradients) do gradient.Enabled=(mode=='Gradiente' or (mode=='Automático' and soft)) end
+  for _,entry in ipairs(shellCorners) do if entry.corner.Parent then entry.corner.CornerRadius=UDim.new(0,math.max(2,entry.radius+(radius-8))) end end
+ end,
  syncPalette=function(p)
-  theme.bg=p.bg;theme.side=p.side;theme.panel=p.card;theme.field=p.field;theme.selected=p.btn;theme.text=p.text;theme.muted=p.sub;theme.accent=p.accent
+  theme.bg=p.bg;theme.side=p.side;theme.panel=p.card;theme.field=p.field;theme.selected=p.btn;theme.text=p.text;theme.muted=p.sub;theme.accent=p.accent;shellBorder.Color=p.line
   for _,record in ipairs(bindings) do if record[1].Parent then record[1][record[2]]=theme[record[3]] end end
  end}
     end
@@ -789,6 +804,7 @@ local function applyPalette()
         THEME.btn = bg:Lerp(rgb(255, 255, 255), 0.16)
     end
     if custom.border then THEME.line = custom.border end
+    THEME.accent = custom.accent or DEFAULT_ACCENT
 end
 local function refreshSurfaces()
     for _, item in ipairs(surfaces) do
@@ -1482,7 +1498,7 @@ local tabs = {}
 local tabCount = 0
 local currentTab = nil
 local rowsReg = {}
-UI._v2Bridge = {tabs=tabs, rows=rowsReg, window=win, legacyGui=gui, close=closeDropdowns, palette=THEME, font=FONT, getScale=function() return requestedScale end, getTransparency=function() return opacityGroup and opacityGroup.BackgroundTransparency or 0 end}
+UI._v2Bridge = {tabs=tabs, rows=rowsReg, window=win, legacyGui=gui, close=closeDropdowns, palette=THEME, font=FONT, getScale=function() return requestedScale end, getTransparency=function() return opacityGroup and opacityGroup.BackgroundTransparency or 0 end, getAppearance=function() return isSoft,gradMode,radiusExtra+8 end, getAnimations=function() return animLevel>0 end}
 local searching = false
 
 local searchPage = new("ScrollingFrame", {
@@ -8291,14 +8307,7 @@ gFx:toggle({
         fxUpdate()
     end,
 })
-gFx:toggle({
-    Title = "Efeito Aleatório", Desc = "Sorteia um efeito a cada ponto (usa a lista).",
-    Id = "fx_rand", Hotkey = true,
-    Callback = function(v)
-        Cfg.EffectRandom = v
-        fxUpdate()
-    end,
-})
+
 
 gFx:toggle({Title = "Efeito sem interação no jogador", Id = "fx_no_player_interaction",
     Desc = "Supernova, BlackHole, Green Energy e TimeStop selecionados.",
@@ -8344,7 +8353,7 @@ do
     refreshFxColorSummary = function()
         local item = FXPalette.settings[Cfg.Effect]
         local color = item and item.enabled and (item.choice == "Personalizada" and item.custom or FXPalette.colors[item.choice])
-        local colorText = typeof(color) == "Color3" and string.format("#%02X%02X%02X", math.floor(color.R*255+0.5), math.floor(color.G*255+0.5), math.floor(color.B*255+0.5)) or UI.tr("Original")
+        local colorText = typeof(color) == "Color3" and UI.tr("Personalizada") or UI.tr("Original")
         currentColorNote:SetText(string.format("%s: %s", tostring(Cfg.Effect), colorText))
     end
     refreshFxColorSummary()
@@ -8360,6 +8369,14 @@ do
 end
 
 local gList = Visuais.Efeitos:group("Lista de Efeitos (sorteio)")
+gList:toggle({
+    Title = "Efeito Aleatório", Desc = "Sorteia um efeito a cada ponto (usa a lista).",
+    Id = "fx_rand", Hotkey = true,
+    Callback = function(v)
+        Cfg.EffectRandom = v
+        fxUpdate()
+    end,
+})
 local addKey = "Adicionar efeito..."
 local addDD
 addDD = gList:dropdown({
@@ -8424,15 +8441,6 @@ gPred:dropdown({Title = "Cor do marcador", Desc = "Automática acompanha dentro,
 gPred:dropdown({Title = "Cor da trajetória", Desc = "Automática acompanha dentro, fora e rede.", Id = "pred_path_color",
     Options = {"Automática", "Branco", "Verde", "Azul", "Vermelho", "Amarelo", "Roxo", "Laranja", "Rosa"}, Value = "Automática",
     Callback = function(v) local c = HB_COLORS[v]; PR.trajectoryColor = c and c[1] or nil end})
-local function predictionHex(text)
-    local hex = tostring(text):match("^%s*#?(%x%x%x%x%x%x)%s*$")
-    if not hex then return nil end
-    return Color3.fromRGB(tonumber(hex:sub(1,2),16), tonumber(hex:sub(3,4),16), tonumber(hex:sub(5,6),16))
-end
-gPred:input({Title = "Marcador: cor personalizada", Desc = "Use #RRGGBB; vazio volta para automático.", Id = "pred_marker_hex", Value = "", Placeholder = "#RRGGBB",
-    Callback = function(v) if v == "" then PR.markerColor = nil else local c = predictionHex(v); if c then PR.markerColor = c else notify("Previsão", "Use #RRGGBB.") end end end})
-gPred:input({Title = "Trajetória: cor personalizada", Desc = "Use #RRGGBB; vazio volta para automático.", Id = "pred_path_hex", Value = "", Placeholder = "#RRGGBB",
-    Callback = function(v) if v == "" then PR.trajectoryColor = nil else local c = predictionHex(v); if c then PR.trajectoryColor = c else notify("Previsão", "Use #RRGGBB.") end end end})
 gPred:slider({
     Title = "Tamanho da marcação", Desc = "Tamanho do círculo no chão.",
     Id = "pred_size", Min = 2, Max = 20, Step = 0.5, TypeStep = 0.1, Value = 6,
@@ -8659,11 +8667,11 @@ gIdentity:input({Title = "Número da maestria", Desc = "Digite o número que dev
         if not value or #value > 18 then notify("Maestria", "Digite um número inteiro de até 18 dígitos."); return end
         Prot.masteryLevel = value; protNametag()
     end})
-gIdentity:input({Title = "Cor da maestria", Desc = "Digite uma cor hexadecimal, por exemplo #FF00FF.", Id = "identity_mastery_color", Value = "#FFBF00", Placeholder = "#RRGGBB",
+gIdentity:dropdown({Title = "Cor da maestria", Id = "identity_mastery_color_choice", Value = "Dourado",
+    Options = {"Dourado", "Branco", "Verde", "Azul", "Vermelho", "Amarelo", "Roxo", "Laranja", "Rosa"},
     Callback = function(v)
-        local hex = tostring(v):match("^%s*#?(%x%x%x%x%x%x)%s*$")
-        if not hex then notify("Maestria", "Use uma cor no formato #RRGGBB."); return end
-        Prot.masteryColor = Color3.fromRGB(tonumber(hex:sub(1,2),16), tonumber(hex:sub(3,4),16), tonumber(hex:sub(5,6),16))
+        local preset = HB_COLORS[v]
+        Prot.masteryColor = preset and preset[1] or Color3.fromRGB(255, 191, 0)
         protNametag()
     end})
 gIdentity:input({Title = "Nível visual", Id = "identity_level_text", Value = "1", Placeholder = "Número",
@@ -8998,11 +9006,11 @@ local BACKGROUNDS = {
 }
 local BORDERS = { ["Padrão"] = "", Branco = "#FFFFFF", Cinza = "#555560", Roxo = "#A878FF", Azul = "#5A96FF" }
 
-local chosen = { accent = "Padrão", accentHex = "", bg = "Padrão", bgHex = "", border = "Padrão", borderHex = "" }
+local chosen = { accent = "Padrão", bg = "Padrão", border = "Padrão" }
 local function applyColors()
-    UI.setAccent(parseHex(chosen.accentHex) or parseHex(ACCENTS[chosen.accent] or ""))
-    UI.setBackground(parseHex(chosen.bgHex) or parseHex(BACKGROUNDS[chosen.bg] or ""))
-    UI.setBorder(parseHex(chosen.borderHex) or parseHex(BORDERS[chosen.border] or ""))
+    UI.setAccent(parseHex(ACCENTS[chosen.accent] or ""))
+    UI.setBackground(parseHex(BACKGROUNDS[chosen.bg] or ""))
+    UI.setBorder(parseHex(BORDERS[chosen.border] or ""))
 end
 
 local gColors = Config.Aparencia:group("Cores")
@@ -9015,14 +9023,7 @@ gColors:dropdown({
         applyColors()
     end,
 })
-gColors:input({
-    Title = "Destaque personalizado (hex)", Desc = "Ex.: #A878FF. Vazio usa a cor acima.",
-    Id = "ui_accent_hex", Value = "", Placeholder = "#A878FF",
-    Callback = function(v)
-        chosen.accentHex = v
-        applyColors()
-    end,
-})
+
 gColors:dropdown({
     Title = "Cor de fundo", Desc = "Cor base do painel.",
     Id = "ui_bg", Options = { "Padrão", "Grafite", "Preto puro", "Azul escuro", "Roxo escuro" }, Value = "Padrão",
@@ -9031,14 +9032,7 @@ gColors:dropdown({
         applyColors()
     end,
 })
-gColors:input({
-    Title = "Fundo personalizado (hex)", Desc = "Ex.: #101018. Vazio usa a cor acima.",
-    Id = "ui_bg_hex", Value = "", Placeholder = "#101018",
-    Callback = function(v)
-        chosen.bgHex = v
-        applyColors()
-    end,
-})
+
 gColors:dropdown({
     Title = "Cor das bordas", Desc = "Contorno da janela e dos cards.",
     Id = "ui_border", Options = { "Padrão", "Branco", "Cinza", "Roxo", "Azul" }, Value = "Padrão",
@@ -9047,14 +9041,7 @@ gColors:dropdown({
         applyColors()
     end,
 })
-gColors:input({
-    Title = "Bordas personalizadas (hex)", Desc = "Ex.: #FFFFFF. Vazio usa a cor acima.",
-    Id = "ui_border_hex", Value = "", Placeholder = "#FFFFFF",
-    Callback = function(v)
-        chosen.borderHex = v
-        applyColors()
-    end,
-})
+
 
 local gLook = Config.Aparencia:group("Estilo")
 gLook:dropdown({
@@ -9189,9 +9176,9 @@ end
 -- Somente opções visuais explicitamente permitidas são compartilhadas.
 local shareAllowed = {}
 for _, id in ipairs({"hb_color","esp_color","esp_outline","lines_color","lines_width","lines_dist","lines_move_color","lines_move_width","lines_move_dist",
-    "fx_sel","fx_on","fx_rand","pred_mode","pred_marker_color","pred_path_color","pred_marker_hex","pred_path_hex","pred_size",
+    "fx_sel","fx_on","fx_rand","pred_mode","pred_marker_color","pred_path_color","pred_size",
     "ball_sel","ball_on","ball_rand","jersey_sel","jersey_team_color","jersey_on","card_sel","card_on","card_rand",
-    "ui_accent","ui_accent_hex","ui_bg","ui_bg_hex","ui_border","ui_border_hex","ui_style","ui_bgmode","ui_radius","ui_font","ui_anim",
+    "ui_accent","ui_bg","ui_border","ui_style","ui_bgmode","ui_radius","ui_font","ui_anim",
     "ui_transp","ui_pill_transp","ui_bubble_transp","ui_scale","ui_descriptions"}) do shareAllowed[id] = true end
 local function sharedConfig(data)
     if type(data) ~= "table" then return nil, "Formato inválido." end
@@ -9526,18 +9513,27 @@ do
     end
     do
         local oldScale, oldTransparency, oldTheme, oldStyle, oldBackground, oldAccent, oldFont = UI.setScale, UI.setTransparency, UI.setTheme, UI.setStyle, UI.setBackground, UI.setAccent, UI.setFont
+        local oldBorder, oldGradient, oldRadius, oldAnim = UI.setBorder, UI.setGradient, UI.setRadius, UI.setAnim
         UI.setScale=function(value) oldScale(value);shell.scale.Scale=math.clamp((tonumber(value) or 100)/100,0.5,1.25) end
         UI.setTransparency=function(value)
             oldTransparency(value)
             local amount=math.clamp((tonumber(value) or 0)/100,0,0.9)
             if interfaceHidden then savedTransparency=amount else shell.root.GroupTransparency=amount end
         end
-        local function sync() shell.syncPalette(UI._v2Bridge.palette) end
+        local function sync() shell.syncPalette(UI._v2Bridge.palette);shell.setAppearance(UI._v2Bridge.getAppearance()) end
         UI.setTheme=function(v) oldTheme(v);sync() end
         UI.setStyle=function(v) oldStyle(v);sync() end
         UI.setBackground=function(v) oldBackground(v);sync() end
         UI.setAccent=function(v) oldAccent(v);sync() end
+        UI.setBorder=function(v) oldBorder(v);sync() end
+        UI.setGradient=function(v) oldGradient(v);sync() end
+        UI.setRadius=function(v) oldRadius(v);sync() end
+        UI.setAnim=function(v) oldAnim(v);shell.setAnimations(v~="Desligadas") end
+        shell.setAnimations(UI._v2Bridge.getAnimations())
+        sync()
         UI.setFont=function(v) oldFont(v);for _,d in ipairs(shell.gui:GetDescendants()) do if d:IsA('TextLabel') or d:IsA('TextButton') or d:IsA('TextBox') then d.Font=d:GetAttribute('sfb') and UI._v2Bridge.font.bold or UI._v2Bridge.font.reg end end end
+        local fontControl=UI.controls.ui_font
+        if fontControl then local ok,value=pcall(fontControl.get);if ok then UI.setFont(value) end end
     end
     -- A página de Bola mantém os IDs, mas aparece junto em Visuais.
     for _, group in ipairs(BallPage.groups) do table.insert(VisuaisPage.groups, group) end
@@ -9566,10 +9562,20 @@ do
         end
     end
     win.Visible=false
-    UI.toggle=function() UI._v2Bridge.close();if UI.closeWeightPalette then UI.closeWeightPalette() end;shell.closeSearch();shell.root.Visible=not shell.root.Visible;shell.restore.Visible=not shell.root.Visible end
+    local revealOpener = UI.reveal
+    local function setShellVisible(visible)
+        UI._v2Bridge.close()
+        if UI.closeWeightPalette then UI.closeWeightPalette() end
+        shell.closeSearch()
+        shell.root.Visible=visible
+        shell.restore.Visible=false
+    end
+    shell.setVisibilityHandler(setShellVisible)
+    UI.toggle=function() setShellVisible(not shell.root.Visible) end
     UI.isOpen=function() return shell.root.Visible end
-    UI.reveal=function() shell.root.Visible=true;shell.restore.Visible=false end
-    UI.minimizeToBubble=function() UI._v2Bridge.close();if UI.closeWeightPalette then UI.closeWeightPalette() end;shell.closeSearch();shell.root.Visible=false;shell.restore.Visible=true end
+    UI.reveal=function() revealOpener();setShellVisible(true) end
+    UI.minimizeToBubble=function() setShellVisible(false) end
+    revealOpener()
     shell.select("Home")
     shell.gate.Visible=false
     STATE.onCleanup(function() if shell.gui.Parent then shell.gui:Destroy() end end)
