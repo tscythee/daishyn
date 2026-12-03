@@ -17,7 +17,7 @@ local theme = {bg=Color3.fromRGB(12,12,14), side=Color3.fromRGB(17,17,19), panel
 local semantic={discord=Color3.fromRGB(88,101,242),discordHover=Color3.fromRGB(111,123,250),error=Color3.fromRGB(239,83,80),warning=Color3.fromRGB(234,181,79),success=Color3.fromRGB(70,201,139),accent=Color3.fromRGB(232,232,237),muted=Color3.fromRGB(128,128,135)}
 local connections, bindings, index, pages, navs = {}, {}, {}, {}, {}
 local descriptions = {}
-local state = {descriptions=true, compact=false, animations=true, scale=100, color='Graphite'}
+local state = {descriptions=true, compact=false, animations=true, scale=100, color='Graphite', sessionOverlay=false, homeTheme=true}
 local refreshControls = {}
 local shellAnimations = true
 local currentPage = 'Home'
@@ -53,11 +53,12 @@ local header=frame(main,'bg',{Size=UDim2.new(1,0,0,52)})
 local titleIcon=create('ImageLabel',{Name='PageIcon',BackgroundTransparency=1,Position=UDim2.fromOffset(16,17),Size=UDim2.fromOffset(18,18),Image='rbxassetid://98755624629571',ScaleType=Enum.ScaleType.Fit},header);bind(titleIcon,'ImageColor3','text')
 local title=label(header,'Início',17,'text',{Position=UDim2.fromOffset(44,0),Size=UDim2.new(1,-220,1,0),Font=Enum.Font.BuilderSansMedium})
 local function headButton(text,x) return button(header,text,'field',{Position=UDim2.new(1,x,0,10),Size=UDim2.fromOffset(32,32)}) end
+local closePending=false
 local searchButton=headButton('',-152); local searchIcon=create('ImageLabel',{BackgroundTransparency=1,Position=UDim2.fromOffset(8,8),Size=UDim2.fromOffset(16,16),Image='rbxassetid://121018724060431',ScaleType=Enum.ScaleType.Fit},searchButton);bind(searchIcon,'ImageColor3','text'); local collapse=headButton('≡',-114); local minimize=headButton('−',-76); local close=headButton('×',-38)
 for _,b in ipairs({searchButton,collapse,minimize,close}) do
  round(b,7)
  connect(b.MouseEnter,function() local color=if b==close then semantic.error else theme.selected;if shellAnimations then TweenService:Create(b,TweenInfo.new(.15),{BackgroundColor3=color}):Play() else b.BackgroundColor3=color end end)
- connect(b.MouseLeave,function() if shellAnimations then TweenService:Create(b,TweenInfo.new(.15),{BackgroundColor3=theme.field}):Play() else b.BackgroundColor3=theme.field end end)
+ connect(b.MouseLeave,function() local color=if b==close and closePending then Color3.fromRGB(98,78,30) else theme.field;if shellAnimations then TweenService:Create(b,TweenInfo.new(.15),{BackgroundColor3=color}):Play() else b.BackgroundColor3=color end end)
 end
 local content=frame(main,'bg',{Name='Content',Position=UDim2.fromOffset(0,52),Size=UDim2.new(1,0,1,-52)})
 local restore=button(gui,'Daishyn Zoom','field',{Position=UDim2.fromOffset(12,90),Size=UDim2.fromOffset(140,36),Visible=false}); round(restore,8)
@@ -122,10 +123,10 @@ local function toggle(parent,pageName,sectionName,name,key,heading)
  connect(btn.Activated,function() state[key]=not state[key];for _,update in ipairs(refreshControls) do update() end end);refresh(); addIndex(pageName,sectionName,name,row,heading,parent)
 end
 local home=page('Home'); local mainPage=page('Main'); local character=page('Character'); local visual=page('Visuals'); local skin=page('Skin'); local tools=page('Tools'); local protect=page('Protect'); local keys=page('Keybinds'); local config=page('Config'); local credits=page('Credits')
-local welcome=section(home,'Visão geral')
+local welcome,welcomeHeading=section(home,'Visão geral')
 label(welcome,'Bem-vindo ao Daishyn Zoom',18,'text',{Size=UDim2.new(1,0,0,30),Font=Enum.Font.BuilderSansMedium})
 label(welcome,'Interface • versão visual',13,'muted',{Size=UDim2.new(1,0,0,22)})
-local session=section(home,'Sessão')
+local session,sessionHeading=section(home,'Sessão')
 local metrics=frame(session,'panel',{Size=UDim2.new(1,0,0,58)})
 local metricsLayout=create('UIGridLayout',{CellSize=UDim2.new(.25,-6,0,50),CellPadding=UDim2.fromOffset(8,8),SortOrder=Enum.SortOrder.LayoutOrder},metrics)
 local function metric(name,order)
@@ -135,23 +136,44 @@ local function metric(name,order)
  return value
 end
 local fpsValue=metric('FPS',1);local pingValue=metric('Ping',2);local playersValue=metric('Jogadores',3);local timeValue=metric('Sessão',4)
+toggle(session,'Home','Sessão','Mostrar sessão no topo','sessionOverlay',sessionHeading)
+local sessionHud=frame(gui,'panel',{Name='SessionOverlay',AnchorPoint=Vector2.new(.5,0),Position=UDim2.new(.5,0,0,8),Size=UDim2.new(1,-20,0,28),BackgroundTransparency=.35,Visible=false})
+create('UISizeConstraint',{MaxSize=Vector2.new(450,28)},sessionHud);round(sessionHud,8)
+local sessionHudText=label(sessionHud,'FPS —   ·   Ping —   ·   Jogadores —   ·   Sessão —',12,'text',{Size=UDim2.fromScale(1,1),TextXAlignment=Enum.TextXAlignment.Center,TextTruncate=Enum.TextTruncate.AtEnd})
+table.insert(refreshControls,function() sessionHud.Visible=state.sessionOverlay end)
+toggle(welcome,'Home','Visão geral','Personalização colorida','homeTheme',welcomeHeading)
 local function metricsFit()
  local narrow=metrics.AbsoluteSize.X<390;metricsLayout.CellSize=if narrow then UDim2.new(.5,-4,0,50) else UDim2.new(.25,-6,0,50);metrics.Size=UDim2.new(1,0,0,if narrow then 112 else 58)
 end
 connect(metrics:GetPropertyChangedSignal('AbsoluteSize'),metricsFit);metricsFit()
 local sessionStart=os.clock();local samples=0;local elapsed=0;local fps=0
-connect(RunService.RenderStepped,function(dt) if not root.Visible then return end;samples+=1;elapsed+=dt;if elapsed>=1 then fps=math.floor(samples/elapsed+.5);elapsed=0;samples=0 end end)
+connect(RunService.RenderStepped,function(dt) if not sessionHud.Visible and not (root.Visible and currentPage=='Home') then samples=0;elapsed=0;return end;samples+=1;elapsed+=dt;if elapsed>=1 then fps=math.floor(samples/elapsed+.5);elapsed=0;samples=0 end end)
 task.spawn(function() while not destroyed do
- local ok,ping=pcall(function() return player:GetNetworkPing() end)
+ local ok,ping=false,nil
+ if sessionHud.Visible or (root.Visible and currentPage=='Home') then ok,ping=pcall(function() return player:GetNetworkPing() end) end
  local minutes=math.floor((os.clock()-sessionStart)/60)
- if root.Visible and currentPage=='Home' then fpsValue.Text=if fps>0 then tostring(fps) else '—';pingValue.Text=if ok then tostring(math.floor(ping*1000+.5))..' ms' else '—';playersValue.Text=tostring(#Players:GetPlayers());timeValue.Text=tostring(minutes)..' min' end
+ if sessionHud.Visible or (root.Visible and currentPage=='Home') then
+  local fpsText=if fps>0 then tostring(fps) else '—'
+  local pingText=if ok and type(ping)=='number' then tostring(math.floor(ping*1000+.5))..' ms' else '—'
+  local playerText=tostring(#Players:GetPlayers());local timeText=tostring(minutes)..' min'
+  if root.Visible and currentPage=='Home' then fpsValue.Text=fpsText;pingValue.Text=pingText;playersValue.Text=playerText;timeValue.Text=timeText end
+  if sessionHud.Visible then sessionHudText.Text='FPS '..fpsText..'   ·   Ping '..pingText..'   ·   Jogadores '..playerText..'   ·   Sessão '..timeText end
+ end
  task.wait(1)
  end end)
 local community=section(home,'Comunidade');label(community,'Entre no Discord da comunidade',14,'muted',{Size=UDim2.new(1,0,0,25)})
-local discord=button(community,'Copiar convite',nil,{Size=UDim2.fromOffset(145,32),BackgroundTransparency=0,BackgroundColor3=semantic.discord,TextColor3=Color3.new(1,1,1)});discord.TextColor3=Color3.new(1,1,1);round(discord,6)
-connect(discord.MouseEnter,function() discord.BackgroundColor3=semantic.discordHover end);connect(discord.MouseLeave,function() discord.BackgroundColor3=semantic.discord end)
+local discord=button(community,'Copiar convite',nil,{Size=UDim2.fromOffset(145,32),BackgroundTransparency=0,BackgroundColor3=Color3.fromRGB(34,91,62),TextColor3=Color3.new(1,1,1)});discord.TextColor3=Color3.new(1,1,1);round(discord,6)
+connect(discord.MouseEnter,function() discord.BackgroundColor3=Color3.fromRGB(44,114,77) end);connect(discord.MouseLeave,function() discord.BackgroundColor3=Color3.fromRGB(34,91,62) end)
 local discordInfo=label(community,'',12,'muted',{Size=UDim2.new(1,0,0,20)})
 local inviteBox=create('TextBox',{Text='https://discord.gg/VCqxYy6e6',ClearTextOnFocus=false,TextEditable=false,Visible=false,Size=UDim2.new(1,0,0,30),Font=Enum.Font.BuilderSans,TextSize=13,TextXAlignment=Enum.TextXAlignment.Left,BorderSizePixel=0},community);bind(inviteBox,'BackgroundColor3','field');bind(inviteBox,'TextColor3','text');padding(inviteBox,8,0,8,0);round(inviteBox,6)
+local homeCards={welcome.Parent,session.Parent,community.Parent}
+local homeBorders={}
+for _,card in ipairs(homeCards) do homeBorders[#homeBorders+1]=create('UIStroke',{Color=Color3.fromRGB(77,155,115),Transparency=.55,Thickness=1,Enabled=false},card) end
+local function refreshHomeTheme()
+ for _,border in ipairs(homeBorders) do border.Enabled=state.homeTheme end
+ for _,card in ipairs(homeCards) do if card.Parent then card.BackgroundColor3=if state.homeTheme then theme.panel:Lerp(Color3.fromRGB(40,100,69),.18) else theme.panel end end
+end
+table.insert(refreshControls,refreshHomeTheme);refreshHomeTheme()
 connect(discord.Activated,function()
  local copier=setclipboard or toclipboard
  local ok=type(copier)=='function' and pcall(copier,inviteBox.Text)
@@ -275,8 +297,7 @@ end
 connect(collapse.Activated,function() state.compact=not state.compact;for _,refresh in ipairs(refreshControls) do refresh() end end)
 table.insert(refreshControls,updateSidebar);updateSidebar()
 connect(minimize.Activated,function() beforeAction();closeSearch();setWindowVisible(false) end);connect(restore.Activated,function() setWindowVisible(true) end)
-local closePending=false
-connect(close.Activated,function() if closePending then gui:Destroy() else closePending=true;close.Text='?';task.delay(3,function() if not destroyed then closePending=false;close.Text='×' end end) end end)
+connect(close.Activated,function() if closePending then gui:Destroy() else closePending=true;close.Text='?';close.BackgroundColor3=Color3.fromRGB(98,78,30);task.delay(3,function() if not destroyed then closePending=false;close.Text='×';close.BackgroundColor3=theme.field end end) end end)
 local dragging,dragStart,startPosition=false,nil,nil
 connect(header.InputBegan,function(i) if i.UserInputType==Enum.UserInputType.MouseButton1 or i.UserInputType==Enum.UserInputType.Touch then dragging=true;dragStart=i.Position;startPosition=root.AbsolutePosition;root.AnchorPoint=Vector2.new(0,0);root.Position=UDim2.fromOffset(startPosition.X,startPosition.Y) end end)
 connect(UIS.InputChanged,function(i) if dragging and (i.UserInputType==Enum.UserInputType.MouseMovement or i.UserInputType==Enum.UserInputType.Touch) then local delta=i.Position-dragStart;local view=workspace.CurrentCamera and workspace.CurrentCamera.ViewportSize or Vector2.new(860,540);root.Position=UDim2.fromOffset(math.clamp(startPosition.X+delta.X,0,math.max(0,view.X-root.AbsoluteSize.X)),math.clamp(startPosition.Y+delta.Y,0,math.max(0,view.Y-root.AbsoluteSize.Y))) end end)
@@ -287,14 +308,28 @@ connect(gui.Destroying,function() destroyed=true;for _,c in ipairs(resultConnect
 local shellBorder=create('UIStroke',{Color=theme.muted,Thickness=1,Transparency=.35},root)
 local shellGradients={}
 for _,surface in ipairs({root,side,main,content}) do
- local gradient=create('UIGradient',{Color=ColorSequence.new(Color3.new(1,1,1),Color3.new(.86,.86,.86)),Rotation=90,Enabled=true},surface)
+ local gradient=create('UIGradient',{Color=ColorSequence.new(Color3.new(1,1,1),Color3.new(.58,.58,.58)),Rotation=90,Enabled=true},surface)
  table.insert(shellGradients,gradient)
+end
+local openingTween, openingTarget
+local function showShell(visible)
+ if openingTween then openingTween:Cancel();openingTween=nil;if openingTarget then uiScale.Scale=openingTarget end end
+ root.Visible=visible
+ if visible and shellAnimations then
+  local target=uiScale.Scale
+  openingTarget=target
+  uiScale.Scale=target*.94
+  openingTween=TweenService:Create(uiScale,TweenInfo.new(.18,Enum.EasingStyle.Quad,Enum.EasingDirection.Out),{Scale=target})
+  local activeTween=openingTween
+  activeTween.Completed:Once(function() if openingTween==activeTween then openingTween=nil;openingTarget=nil end end)
+  activeTween:Play()
+ end
 end
 local gate=frame(content,'bg',{Name='LoadingGate',Size=UDim2.fromScale(1,1),ZIndex=90})
 local gateText=label(gate,'Verificando acesso e carregando a interface...',14,'muted',{Position=UDim2.fromOffset(18,16),Size=UDim2.new(1,-36,0,80),TextWrapped=true,ZIndex=91})
 return {gui=gui,root=root,restore=restore,content=content,pages=pages,index=index,select=selectPage,gate=gate,gateText=gateText,scale=uiScale,
  setBeforeAction=function(fn) beforeAction=fn end,closeSearch=function() closeSearch() end,
- setVisibilityHandler=function(fn) setWindowVisible=fn end,
+ setVisibilityHandler=function(fn) setWindowVisible=fn end,setVisible=showShell,
  setAnimations=function(enabled) shellAnimations=enabled end,
  setAppearance=function(soft,mode,radius)
   for _,gradient in ipairs(shellGradients) do gradient.Enabled=(mode=='Gradiente' or (mode=='Automático' and soft)) end
@@ -303,6 +338,7 @@ return {gui=gui,root=root,restore=restore,content=content,pages=pages,index=inde
  syncPalette=function(p)
   theme.bg=p.bg;theme.side=p.side;theme.panel=p.card;theme.field=p.field;theme.selected=p.btn;theme.text=p.text;theme.muted=p.sub;theme.accent=p.accent;shellBorder.Color=p.line
   for _,record in ipairs(bindings) do if record[1].Parent then record[1][record[2]]=theme[record[3]] end end
+  refreshHomeTheme()
  end}
     end
 
@@ -1449,26 +1485,26 @@ end
 
 function UI.createStatusPanels()
     local function panel(title, pos)
-        local f = new("Frame", {Name = "Daishyn" .. title, Size = UDim2.fromOffset(250, 160), Position = pos,
-            BackgroundColor3 = Color3.fromRGB(14, 24, 30), BackgroundTransparency = 0.05, Visible = false, Active = true}, gui)
+        local f = new("Frame", {Name = "Daishyn" .. title, Size = UDim2.fromOffset(208, 120), Position = pos,
+            BackgroundColor3 = Color3.fromRGB(18, 18, 21), BackgroundTransparency = 0.3, Visible = false, Active = true}, gui)
         round(f, 9)
-        local border = outline(f, Color3.fromRGB(78, 156, 165), 1); border.Transparency = 0.25
+        local border = outline(f, Color3.fromRGB(112, 115, 122), 1); border.Transparency = 0.6
         local bar = new("TextButton", {Text = title .. "   ⋮⋮", Font = FONT.bold, TextSize = 13,
-            TextColor3 = Color3.new(1, 1, 1), BackgroundColor3 = Color3.fromRGB(35, 45, 58),
-            Size = UDim2.new(1, 0, 0, 30), AutoButtonColor = false}, f)
+            TextColor3 = Color3.new(1, 1, 1), BackgroundColor3 = Color3.fromRGB(36, 36, 40), BackgroundTransparency = 0.35,
+            Size = UDim2.new(1, 0, 0, 26), AutoButtonColor = false}, f)
         round(bar, 9)
         makeDraggable(f, bar)
-        local body = new("ScrollingFrame", {Position = UDim2.fromOffset(8, 34), Size = UDim2.new(1, -16, 1, -40),
+        local body = new("ScrollingFrame", {Position = UDim2.fromOffset(8, 30), Size = UDim2.new(1, -16, 1, -36),
             BackgroundTransparency = 1, BorderSizePixel = 0, ScrollBarThickness = 3,
             CanvasSize = UDim2.new(), AutomaticCanvasSize = Enum.AutomaticSize.Y}, f)
         local text = new("TextLabel", {BackgroundTransparency = 1, Size = UDim2.new(1, -4, 0, 0),
             AutomaticSize = Enum.AutomaticSize.Y, Text = "—", TextColor3 = Color3.fromRGB(230, 235, 242),
-            Font = FONT.reg, TextSize = 14, TextWrapped = true, TextXAlignment = Enum.TextXAlignment.Left,
+            Font = FONT.reg, TextSize = 13, TextWrapped = true, TextXAlignment = Enum.TextXAlignment.Left,
             TextYAlignment = Enum.TextYAlignment.Top}, body)
         return f, text
     end
     local active, activeText = panel("Opções ativas", UDim2.new(0, 12, 0.25, 0))
-    local keys, keysText = panel("Keybinds", UDim2.new(0, 12, 0.25, 170))
+    local keys, keysText = panel("Keybinds", UDim2.new(0, 12, 0.25, 128))
     task.spawn(function()
         while mine() and gui.Parent do
             if active.Visible then
@@ -1811,10 +1847,10 @@ function G:_row(height, title, desc)
     skin(row, "field")
     pad(row, 10, 5, 10, 5)
     row.MouseEnter:Connect(function()
-        if animLevel >= 2 then tween(row, { BackgroundColor3 = THEME.field:Lerp(rgb(255, 255, 255), 0.08) }, 0.12) end
+        if animLevel >= 1 and not row:GetAttribute('ConfirmPending') then tween(row, { BackgroundColor3 = THEME.field:Lerp(rgb(255, 255, 255), 0.08) }, 0.12) end
     end)
     row.MouseLeave:Connect(function()
-        if animLevel >= 2 then tween(row, { BackgroundColor3 = THEME.field }, 0.12) end
+        if animLevel >= 1 and not row:GetAttribute('ConfirmPending') then tween(row, { BackgroundColor3 = row:GetAttribute("SuccessTone") and Color3.fromRGB(27, 63, 43) or THEME.field }, 0.12) end
     end)
     table.insert(rowsReg, { row = row, page = self.card, text = both(title) .. " " .. both(desc) })
     return row
@@ -1998,20 +2034,53 @@ function G:toggle(o)
     return obj
 end
 
+function UI.confirmRow(row, seconds)
+    if not row or not row.Parent then return end
+    local marker = (row:GetAttribute("ConfirmToken") or 0) + 1
+    row:SetAttribute("ConfirmToken", marker)
+    row:SetAttribute("ConfirmPending", true)
+    row.BackgroundColor3 = Color3.fromRGB(98, 78, 30)
+    task.delay(seconds, function()
+        if row.Parent and row:GetAttribute("ConfirmToken") == marker then
+            row:SetAttribute("ConfirmPending", false)
+            row.BackgroundColor3 = row:GetAttribute("SuccessTone") and Color3.fromRGB(27, 63, 43) or THEME.field
+        end
+    end)
+end
+function UI.clearConfirmRow(row)
+    if row and row.Parent then
+        row:SetAttribute("ConfirmToken", (row:GetAttribute("ConfirmToken") or 0) + 1)
+        row:SetAttribute("ConfirmPending", false)
+        row.BackgroundColor3 = row:GetAttribute("SuccessTone") and Color3.fromRGB(27, 63, 43) or THEME.field
+    end
+end
+
 function G:button(o)
     local row = self:_row(o.Desc and 54 or 38, o.Title, o.Desc)
+    if o.Tone == "success" then row:SetAttribute("SuccessTone", true);row.BackgroundColor3 = Color3.fromRGB(27, 63, 43) end
     local tlab, dlab = rowText(row, o.Title, o.Desc, 56)
     label({
         Text = ">", TextSize = 16, TextColor3 = THEME.accent, TextXAlignment = Enum.TextXAlignment.Center,
         Position = UDim2.new(1, -18, 0, 0), Size = UDim2.new(0, 18, 1, 0),
     }, row)
     local click = clickArea(row)
+    local confirmationDeadline = 0
     local function activate()
+        if o.Confirm then
+            if os.clock() > confirmationDeadline then
+                confirmationDeadline = os.clock() + 5
+                UI.confirmRow(row, 5)
+                UI.notify(o.Title or "Confirmar", "Clique novamente para confirmar.")
+                return
+            end
+            confirmationDeadline = 0
+            UI.clearConfirmRow(row)
+        end
         tween(row, { BackgroundColor3 = THEME.btn }, 0.08)
         task.delay(0.14, function()
-            if row.Parent then tween(row, { BackgroundColor3 = THEME.card }, 0.14) end
+            if row.Parent and not row:GetAttribute("ConfirmPending") then tween(row, { BackgroundColor3 = row:GetAttribute("SuccessTone") and Color3.fromRGB(27, 63, 43) or THEME.field }, 0.14) end
         end)
-        if o.Callback then UI.call(o.Callback) end
+        if o.Callback then if o.PassRow then UI.call(o.Callback, row) else UI.call(o.Callback) end end
     end
     click.Activated:Connect(activate)
     if o.Callback and o.Title and o.Hotkey == true then
@@ -8586,6 +8655,15 @@ Visuais.Cosmeticos:group("Catálogo"):button({
 })
 
 local MiscPage = UI.tab("Misc")
+local rejoinGroup = MiscPage:group("Sessão")
+rejoinGroup:button({Title = "Reentrar no servidor", Desc = "Clique duas vezes para entrar novamente neste servidor.", Confirm = true, Tone = "success", Callback = function()
+    local service = game:GetService("TeleportService")
+    local ok, err = pcall(function()
+        if game.JobId ~= "" then service:TeleportToPlaceInstance(game.PlaceId, game.JobId, LP)
+        else service:Teleport(game.PlaceId, LP) end
+    end)
+    if not ok then notify("Reentrar", "Não foi possível reentrar: " .. tostring(err)) end
+end})
 -- Na organização do vídeo, o rollback fica junto das outras opções em Misc.
 do
     local group = MiscPage:group("Rollback manual")
@@ -9165,11 +9243,13 @@ local function needSelected()
     return true
 end
 local profileConfirmation
-local function confirmProfile(action, name)
+local function confirmProfile(action, name, row)
     if profileConfirmation and profileConfirmation.action == action and profileConfirmation.name == name and os.clock() <= profileConfirmation.untilTime then
-        profileConfirmation = nil; return true
+        UI.clearConfirmRow(profileConfirmation.row); profileConfirmation = nil; return true
     end
-    profileConfirmation = {action=action, name=name, untilTime=os.clock()+15}
+    if profileConfirmation then UI.clearConfirmRow(profileConfirmation.row) end
+    profileConfirmation = {action=action, name=name, row=row, untilTime=os.clock()+15}
+    UI.confirmRow(row, 15)
     notify("Config", "Clique novamente para confirmar: " .. name)
     return false
 end
@@ -9241,8 +9321,8 @@ gExport:button({
     end,
 })
 gExport:button({
-    Title = "Importar", Desc = "Cria e carrega uma config usando o JSON abaixo e o nome acima.", Hotkey = false,
-    Callback = function()
+    Title = "Importar", Desc = "Cria e carrega uma config usando o JSON abaixo e o nome acima.", Hotkey = false, PassRow = true,
+    Callback = function(row)
         local name = cleanName(cfgNameInput:Get())
         if name == "" then notify("Config", "Digite um nome para a config importada."); return end
         if cfgExists(name) then notify("Config", "Já existe uma config com esse nome."); return end
@@ -9257,10 +9337,13 @@ gExport:button({
         if not encoded then notify("Config", "Não consegui preparar a importação."); return end
         local count = 0; for _ in pairs(shared.values) do count += 1 end
         if not importConfirmation or importConfirmation.raw ~= raw or importConfirmation.name ~= name or os.clock() > importConfirmation.deadline then
-            importConfirmation = {raw=raw, name=name, deadline=os.clock()+30}
+            if importConfirmation then UI.clearConfirmRow(importConfirmation.row) end
+            importConfirmation = {raw=raw, name=name, row=row, deadline=os.clock()+30}
+            UI.confirmRow(row, 30)
             notify("Config", "Prévia: " .. count .. " opções visuais. Clique em Importar novamente para confirmar.")
             return
         end
+        UI.clearConfirmRow(importConfirmation.row)
         importConfirmation = nil
         raw = clean
         if not fsReady() or type(writefile) ~= "function" then notify("Config", "Este executor não permite salvar arquivos."); return end
@@ -9295,9 +9378,9 @@ gCfg:button({
     end,
 })
 gCfg:button({
-    Title = "Sobrescrever", Desc = "Atualiza a escolhida com as opções atuais.",
-    Callback = function()
-        if needSelected() and confirmProfile("overwrite", selectedCfg) and saveConfig(selectedCfg) then
+    Title = "Sobrescrever", Desc = "Atualiza a escolhida com as opções atuais.", PassRow = true,
+    Callback = function(row)
+        if needSelected() and confirmProfile("overwrite", selectedCfg, row) and saveConfig(selectedCfg) then
             notify("Config", UI.trf("Atualizada: %s", selectedCfg))
         end
     end,
@@ -9319,11 +9402,11 @@ gCfg:button({
     end,
 })
 gCfg:button({
-    Title = "Apagar", Desc = "Remove a config escolhida.",
-    Callback = function()
+    Title = "Apagar", Desc = "Remove a config escolhida.", PassRow = true,
+    Callback = function(row)
         if not needSelected() then return end
         local name = selectedCfg
-        if not confirmProfile("delete", name) then return end
+        if not confirmProfile("delete", name, row) then return end
         local ok = delfile and pcall(delfile, cfgPath(name))
         if ok then
             if readAutoload() == name then writeAutoload("") end
@@ -9567,7 +9650,7 @@ do
         UI._v2Bridge.close()
         if UI.closeWeightPalette then UI.closeWeightPalette() end
         shell.closeSearch()
-        shell.root.Visible=visible
+        shell.setVisible(visible)
         shell.restore.Visible=false
     end
     shell.setVisibilityHandler(setShellVisible)
