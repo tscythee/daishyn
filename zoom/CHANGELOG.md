@@ -1,5 +1,15 @@
 # Alterações do Daishyn Zoom
 
+## Ajustes de desempenho, tilt e Shift Lock
+
+- Impede que o carregamento automático de um perfil ative o Anti-Lag; corrige a migração de perfis que tinham a opção antiga de cenário e o Anti-Lag explicitamente desligado.
+- Substitui o indicador de estado não confirmado do Ultra Fast Mode por ações explícitas de ativar e desativar; o jogo precisa confirmar o resultado.
+- Apresenta a prévia de tilt em linhas e permite incluir o próprio jogador. Azul representa vetor recebido do jogo; amarelo representa uma aproximação baseada na câmera local ou no movimento de outros jogadores.
+- Exibe o indicador azul do Auto Shift durante a atuação no salto, restaura a cor anterior ao terminar e deixa o controle nativo livre fora desse período.
+
+Os comportamentos no jogo, o significado do atributo de tilt e a interação com o Shift Lock nativo precisam de validação prática.
+
+
 ## Controles, tilt e otimização
 
 - Exibe o vetor `Gameplay_TiltDirection` dos outros jogadores quando disponível; caso contrário, mostra a estimativa de movimento identificada como tal.

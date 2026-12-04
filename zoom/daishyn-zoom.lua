@@ -7456,60 +7456,56 @@ local function lnSet()
 end
 STATE.onCleanup(function() LN.face = false; LN.move = false; lnSet() end)
 
--- O cliente não recebe as teclas dos outros jogadores: direção estimada
--- a partir da velocidade horizontal em relação à orientação do corpo.
-local Tilt = {on = false, conn = nil, records = {}, elapsed = 0}
+-- Prévia local: o atributo é usado quando disponível; câmera e movimento são aproximações.
+local Tilt = {on=false, showSelf=false, conn=nil, records={}, elapsed=0}
 local function tiltClear(player)
-    local record = Tilt.records[player]
-    if record then if record.gui then record.gui:Destroy() end; Tilt.records[player] = nil end
+    local record=Tilt.records[player]
+    if record then if record.part then record.part:Destroy() end;Tilt.records[player]=nil end
 end
 local function tiltSet(on)
-    Tilt.on = on == true
-    if Tilt.conn then Tilt.conn:Disconnect(); Tilt.conn = nil end
+    Tilt.on=on==true
+    if Tilt.conn then Tilt.conn:Disconnect();Tilt.conn=nil end
     if not Tilt.on then
         for player in pairs(Tilt.records) do tiltClear(player) end
         return
     end
-    Tilt.conn = RunService.Heartbeat:Connect(function(dt)
-        Tilt.elapsed += dt
-        if Tilt.elapsed < 0.1 then return end
-        Tilt.elapsed = 0
-        for player in pairs(Tilt.records) do if not player.Parent then tiltClear(player) end end
-        for _, player in ipairs(Players:GetPlayers()) do
-            if player ~= LP then
-                local character = player.Character
-                local root = character and character:FindFirstChild("HumanoidRootPart")
-                local head = character and (character:FindFirstChild("Head") or root)
-                local humanoid = character and character:FindFirstChildOfClass("Humanoid")
-                if root and head and humanoid and humanoid.Health > 0 then
-                    local record = Tilt.records[player]
-                    if record and record.head ~= head then tiltClear(player); record = nil end
-                    if not record then
-                        local gui = Instance.new("BillboardGui")
-                        gui.Name = "DaishynTiltEstimate"; gui.Size = UDim2.fromOffset(230, 30)
-                        gui.StudsOffsetWorldSpace = Vector3.new(0, 4.5, 0); gui.AlwaysOnTop = true; gui.Adornee = head; gui.Parent = head
-                        local label = Instance.new("TextLabel")
-                        label.Size = UDim2.fromScale(1,1); label.BackgroundColor3 = Color3.fromRGB(13, 26, 32)
-                        label.BackgroundTransparency = 0.16; label.TextColor3 = Color3.fromRGB(225, 248, 250)
-                        label.Font = Enum.Font.SourceSansBold; label.TextSize = 14; label.Parent = gui
-                        local corner = Instance.new("UICorner"); corner.CornerRadius = UDim.new(0,6); corner.Parent = label
-                        record = {gui=gui, label=label, head=head}; Tilt.records[player] = record
+    Tilt.conn=RunService.Heartbeat:Connect(function(dt)
+        Tilt.elapsed+=dt;if Tilt.elapsed<0.1 then return end;Tilt.elapsed=0
+        for player in pairs(Tilt.records) do if not player.Parent or (player==LP and not Tilt.showSelf) then tiltClear(player) end end
+        for _,player in ipairs(Players:GetPlayers()) do
+            if player~=LP or Tilt.showSelf then
+                local character=player.Character
+                local root=character and character:FindFirstChild("HumanoidRootPart")
+                local hum=character and character:FindFirstChildOfClass("Humanoid")
+                local camera=workspace.CurrentCamera
+                if root and hum and hum.Health>0 and camera then
+                    local record=Tilt.records[player]
+                    if not record or record.root~=root or not record.part.Parent or record.part.Parent~=camera then
+                        tiltClear(player)
+                        local part=Instance.new("Part");part.Name="DaishynTiltLine";part.Anchored=true;part.CanCollide=false;part.CanTouch=false;part.CanQuery=false;part.CastShadow=false;part.Material=Enum.Material.Neon;part.Transparency=.15;part.Parent=camera
+                        record={root=root,part=part,last=nil,unchangedAt=os.clock()};Tilt.records[player]=record
                     end
-                    local direction=player:GetAttribute("Gameplay_TiltDirection")
-                    if typeof(direction)=="Vector3" then
-                        record.label.Text=string.format("Tilt: X %.2f  Y %.2f  Z %.2f",direction.X,direction.Y,direction.Z)
-                    else
-                    local v = root.AssemblyLinearVelocity
-                    local localV = root.CFrame:VectorToObjectSpace(Vector3.new(v.X,0,v.Z))
-                    local horizontal = math.sqrt(localV.X*localV.X + localV.Z*localV.Z)
-                    if horizontal < 1.5 then record.label.Text = "Movimento (estimado): parado"
-                    else
-                        local leftRight = localV.X > 1.5 and "Direita" or (localV.X < -1.5 and "Esquerda" or "")
-                        local forwardBack = localV.Z < -1.5 and "Frente" or (localV.Z > 1.5 and "Trás" or "")
-                        local direction = forwardBack ~= "" and leftRight ~= "" and (forwardBack .. " + " .. leftRight) or (forwardBack ~= "" and forwardBack or leftRight)
-                        record.label.Text = "Movimento (estimado): " .. (direction ~= "" and direction or "Sem movimento")
+                    local value=player:GetAttribute("Gameplay_TiltDirection")
+                    local valid=typeof(value)=="Vector3" and value.Magnitude>.001
+                    if valid and (not record.last or (value-record.last).Magnitude>.001) then record.last=value;record.unchangedAt=os.clock() end
+                    -- (0,1,0) é o único valor fixo observado até agora; não presume que
+                    -- outros vetores estáticos sejam inválidos.
+                    local defaultValue=valid and (value-Vector3.new(0,1,0)).Magnitude<.001
+                    local direction=valid and not defaultValue and value or nil
+                    local direct=direction~=nil
+                    if not direction and player==LP then direction=camera.CFrame.LookVector end
+                    if not direction and player~=LP then
+                        local velocity=root.AssemblyLinearVelocity
+                        if Vector3.new(velocity.X,0,velocity.Z).Magnitude>1.5 then direction=Vector3.new(velocity.X,0,velocity.Z) end
                     end
-                    end
+                    if direction and direction.Magnitude>.001 then
+                        local origin=root.Position+Vector3.new(0,1,0)
+                        local target=origin+direction.Unit*9
+                        record.part.Size=Vector3.new(.12,.12,(target-origin).Magnitude)
+                        record.part.CFrame=CFrame.lookAt((origin+target)/2,target)
+                        record.part.Color=direct and Color3.fromRGB(90,180,255) or Color3.fromRGB(234,181,79)
+                        record.part.Transparency=.15
+                    else record.part.Transparency=1 end
                 else tiltClear(player) end
             end
         end
@@ -7524,8 +7520,7 @@ local function slIndicatorClear()
         if record.connection then record.connection:Disconnect() end
         pcall(function()
             if button.Parent and button.ImageColor3==record.applied then
-                local native=game:GetService("UserInputService").MouseBehavior==Enum.MouseBehavior.LockCenter
-                button.ImageColor3=native and record.applied or record.original
+                button.ImageColor3=record.original
             end
         end)
         SL.indicators[button]=nil
@@ -7563,7 +7558,6 @@ local function slSet(on)
     SL.on = on
     SL.generation += 1
     slIndicatorClear()
-    if on then slIndicatorStart() end
     local hum = slHumanoid()
     if on then
         if hum and SL.orig == nil then SL.orig = hum.AutoRotate end
@@ -7577,6 +7571,10 @@ local function slBind(char)
     local root = char:WaitForChild("HumanoidRootPart", 10)
     if not hum or not root then return end
     if SL.conn then SL.conn:Disconnect() SL.conn = nil end
+    if SL.stateConn then SL.stateConn:Disconnect();SL.stateConn=nil end
+    SL.stateConn=hum.StateChanged:Connect(function(_,state)
+        if state==Enum.HumanoidStateType.Landed or state==Enum.HumanoidStateType.Running or state==Enum.HumanoidStateType.Dead or state==Enum.HumanoidStateType.Swimming or state==Enum.HumanoidStateType.Climbing then slIndicatorClear() end
+    end)
     SL.conn = hum:GetPropertyChangedSignal("Jump"):Connect(function()
         if not SL.on then return end
         if hum.Jump then
@@ -7589,6 +7587,8 @@ local function slBind(char)
                 if facing.Magnitude > 0 then
                     root.CFrame = CFrame.lookAt(root.Position, root.Position + facing.Unit)
                     hum.AutoRotate = false
+                    local state=hum:GetState()
+                    if state==Enum.HumanoidStateType.Jumping or state==Enum.HumanoidStateType.Freefall then slIndicatorClear();slIndicatorStart() else slIndicatorClear() end
                 end
             end)
         else
@@ -7604,6 +7604,7 @@ end)
 if LP.Character then task.spawn(slBind, LP.Character) end
 STATE.onCleanup(function()
     if SL.conn then SL.conn:Disconnect() SL.conn = nil end
+    if SL.stateConn then SL.stateConn:Disconnect();SL.stateConn=nil end
     slSet(false)
 end)
 
@@ -8221,7 +8222,7 @@ local function loadConfig(name, silent)
         return false
     end
     -- Migra a antiga opção duplicada de cenário para o controle único.
-    if data.hide_volleyball_lobby == true then data.antilag = true end
+    if data.antilag == nil and data.hide_volleyball_lobby ~= nil then data.antilag = data.hide_volleyball_lobby == true end
     -- Preserva atalhos de versões anteriores quando uma aba muda de posição.
     local migrated = {}
     for oldId, value in pairs(data) do
@@ -8244,6 +8245,7 @@ local function loadConfig(name, silent)
     -- Desativa primeiro, carrega números/textos/seleções e só então ativa.
     -- Os callbacks dos componentes usam task.spawn; a espera permite que os
     -- valores de identidade sejam aplicados antes dos toggles dependentes.
+    if silent then data.antilag=false end
     local groups = {{}, {}, {}}
     for id, value in pairs(data) do
         if type(id) == "string" and UI.controls[id] and not string.find(id, "#fav", 1, true) then
@@ -8798,21 +8800,23 @@ end})
 for _,item in ipairs({{"chars","Personagens"},{"ball","Bola"},{"court","Quadra"},{"fx","Efeitos"},{"light","Iluminação e sombras"},{"quality","Qualidade gráfica"}}) do
     gPerf:toggle({Title=item[2],Id="al_"..item[1],Value=true,Callback=function(v) AL.opts[item[1]]=v;alRefresh() end})
 end
--- A API nativa não informa necessariamente o estado atual; solicita apenas por ação explícita.
+-- A API não fornece leitura confiável do estado: ações explícitas não fingem sincronização.
 do
-    local control,pending
-    local status=gPerf:note("Ultra Fast Mode: confirme o estado nas configurações do jogo.")
-    control=gPerf:toggle({Title="Ultra Fast Mode",Desc="Envia a alteração à configuração nativa do jogo.",KeepOnUnload=true,Callback=function(v)
-        if pending then control:Set(not v,true);return end
+    local pending=false
+    local status=gPerf:note("Ultra Fast Mode: estado nativo não confirmado.")
+    local function setUltra(value)
+        if pending then status:SetText("Ultra Fast Mode: solicitação em andamento.");return end
         local remote=path(RS,"Packages","_Index","sleitnick_knit@1.7.0","knit","Services","SettingsService","RF","ChangeSetting")
-        if not remote or not remote:IsA("RemoteFunction") then control:Set(not v,true);status:SetText("Ultra Fast Mode: configuração nativa indisponível.");return end
+        if not remote or not remote:IsA("RemoteFunction") then status:SetText("Ultra Fast Mode: configuração nativa indisponível.");return end
         pending=true
-        local ok,response=pcall(remote.InvokeServer,remote,"UltraFastMode",v)
+        local ok,result=pcall(remote.InvokeServer,remote,"UltraFastMode",value)
         pending=false
         if not mine() then return end
-        if not ok or response==false then control:Set(not v,true);status:SetText("Ultra Fast Mode: solicitação falhou ou foi recusada.")
+        if not ok or result==false then status:SetText("Ultra Fast Mode: solicitação falhou ou foi recusada; ajuste no jogo.")
         else status:SetText("Ultra Fast Mode: solicitação enviada; confirme no jogo.") end
-    end})
+    end
+    gPerf:button({Title="Ativar Ultra Fast Mode",Callback=function() setUltra(true) end})
+    gPerf:button({Title="Desativar Ultra Fast Mode",Callback=function() setUltra(false) end})
 end
 
 local PersonagemPage = UI.tab("Character")
@@ -9051,9 +9055,10 @@ gPred:slider({
 })
 
 local gTilt = BallPage:group("Detector de tilt")
-gTilt:toggle({Title = "Detector de tilt", Desc = "Mostra o vetor de tilt disponível; caso contrário, estima o movimento.", Id = "tilt_estimate",
+gTilt:toggle({Title = "Detector de tilt", Desc = "Mostra uma linha a partir do vetor disponível.", Id = "tilt_estimate",
     Callback = function(v) tiltSet(v) end})
-gTilt:note("O vetor é mostrado como recebido. Quando indisponível, é exibida uma estimativa de movimento.")
+gTilt:toggle({Title="Mostrar meu personagem",Desc="Permite observar a própria linha.",Id="tilt_self",Callback=function(v) Tilt.showSelf=v;if not v then tiltClear(LP) end end})
+gTilt:note("Azul: vetor do jogo. Amarelo: câmera (você) ou movimento (outros); aproximações, não confirmação de tilt.")
 
 local gBall = Visuais.Cosmeticos:group("Skin da bola")
 local ballDropdown = gBall:dropdown({
