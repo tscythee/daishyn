@@ -16,8 +16,7 @@ end
 bootstrapEnv.__DaishynBootstrap=bootstrap
 -- GUI nova carregada antes do sistema de acesso; controles reais só são ligados após autorização.
     local function buildV2Shell()
--- Daishyn Zoom | Laboratório de interface independente
--- Demonstração visual para execução no cliente. Dados demonstrativos.
+-- Daishyn Zoom | Janela principal e ciclo de vida da interface.
 local Players = game:GetService('Players')
 local UIS = game:GetService('UserInputService')
 local HttpService = game:GetService('HttpService')
@@ -32,7 +31,6 @@ if existing then existing:Destroy() end
 local theme = {bg=Color3.fromRGB(12,12,14), side=Color3.fromRGB(17,17,19), panel=Color3.fromRGB(22,22,24), field=Color3.fromRGB(32,32,35), selected=Color3.fromRGB(43,43,48), text=Color3.fromRGB(241,241,243), muted=Color3.fromRGB(160,160,169), accent=Color3.fromRGB(230,230,235)}
 local semantic={discord=Color3.fromRGB(88,101,242),discordHover=Color3.fromRGB(111,123,250),error=Color3.fromRGB(239,83,80),warning=Color3.fromRGB(234,181,79),success=Color3.fromRGB(70,201,139),accent=Color3.fromRGB(232,232,237),muted=Color3.fromRGB(128,128,135)}
 local connections, bindings, index, pages, navs = {}, {}, {}, {}, {}
-local descriptions = {}
 local state = {descriptions=true, compact=false, animations=true, scale=100, color='Graphite', sessionOverlay=false, homeTheme=true, showFPS=true, showPing=true, showPlayers=true, showTime=true, notifyEnabled=true}
 local refreshControls = {}
 local shellAnimations = true
@@ -287,85 +285,9 @@ connect(discord.Activated,function()
  local result=discordResult;task.delay(2,function() if not destroyed and discordResult==result then discordResult=nil;paintDiscord() end end)
 end)
 
-local vb,vh=section(visual,'Aparência da interface');toggle(vb,'Visuals','Aparência da interface','Mostrar descrições','descriptions',vh);toggle(vb,'Visuals','Aparência da interface','Reduzir animações','animations',vh)
-local function note(parent,text)
- local n=label(parent,text,12,'muted',{Size=UDim2.new(1,0,0,0),AutomaticSize=Enum.AutomaticSize.Y,TextWrapped=true});table.insert(descriptions,n);return n
-end
-local function demoField(parent,placeholder)
- local input=create('TextBox',{Text='',PlaceholderText=placeholder,ClearTextOnFocus=false,TextXAlignment=Enum.TextXAlignment.Left,TextSize=13,Font=Enum.Font.BuilderSans,Size=UDim2.new(1,0,0,34),BorderSizePixel=0},parent);bind(input,'BackgroundColor3','field');bind(input,'TextColor3','text');bind(input,'PlaceholderColor3','muted');padding(input,10,0,8,0);round(input,6);return input
-end
-local function demoAction(parent,text)
- local a=button(parent,text,'field',{Size=UDim2.new(1,0,0,34)});round(a,6);return a
-end
-local function selector(parent,name,values)
- local row=frame(parent,'panel',{Size=UDim2.new(1,0,0,38)});label(row,name,14,'text',{Size=UDim2.new(.48,0,1,0)})
- local b=button(row,values[1]..'  ▾','field',{AnchorPoint=Vector2.new(1,.5),Position=UDim2.new(1,0,.5,0),Size=UDim2.new(.48,0,0,30),TextTruncate=Enum.TextTruncate.AtEnd});round(b,6)
- local i=1;connect(b.Activated,function() i=i%#values+1;b.Text=values[i]..'  ▾' end)
-end
-local function demoSlider(parent,name,initial)
- local row=frame(parent,'panel',{Size=UDim2.new(1,0,0,55)});label(row,name,14,'text',{Size=UDim2.new(1,-45,0,24)});local val=label(row,tostring(initial)..'%',12,'muted',{Position=UDim2.new(1,-42,0,0),Size=UDim2.fromOffset(42,24),TextXAlignment=Enum.TextXAlignment.Right})
- local track=button(row,'','field',{Position=UDim2.fromOffset(0,34),Size=UDim2.new(1,0,0,7)});round(track,4);local fill=frame(track,'text',{Size=UDim2.fromScale(initial/100,1)});round(fill,4)
- local function move(x) local n=math.clamp((x-track.AbsolutePosition.X)/math.max(track.AbsoluteSize.X,1),0,1);fill.Size=UDim2.fromScale(n,1);val.Text=tostring(math.floor(n*100+.5))..'%' end
- connect(track.InputBegan,function(i) if i.UserInputType==Enum.UserInputType.MouseButton1 or i.UserInputType==Enum.UserInputType.Touch then move(i.Position.X) end end)
-end
-local mains=section(mainPage,'Visão geral');note(mains,'Controles desta página serão conectados em uma etapa futura.')
-local chars=section(character,'Personagem');selector(chars,'Aparência',{'Padrão','Personalizado'});note(chars,'Prévia visual: nenhuma alteração é aplicada ao jogo.')
-local bs,bh=section(visual,'Bola');selector(bs,'Visual',{'Padrão','Personalizado'});demoSlider(bs,'Tamanho',50);note(bs,'Controles de demonstração.')
-local skins=section(skin,'Aparência');local preview=frame(skins,'field',{Size=UDim2.new(1,0,0,150)});round(preview,8);label(preview,'Prévia indisponível',14,'muted',{Size=UDim2.fromScale(1,1),TextXAlignment=Enum.TextXAlignment.Center});selector(skins,'Preset',{'Padrão','Nenhum'});note(skins,'Presets visuais estarão disponíveis após conectar o sistema de configurações.')
-local tb=section(tools,'Ferramentas da interface');note(tb,'Preferências visuais e utilitários serão conectados posteriormente.')
-local ps=section(protect,'Personalização');demoField(ps,'Texto de demonstração');selector(ps,'Estilo',{'Padrão','Alternativo'});note(ps,'Prévia local, sem ligação com funções do jogo.')
-local ks=section(keys,'Atalhos da interface');note(ks,'A captura de atalhos será disponibilizada após integração.')
-local cb,ch=section(config,'Interface');toggle(cb,'Config','Interface','Modo compacto','compact',ch)
-local themeButton=button(cb,'Tema: Graphite','field',{Size=UDim2.new(1,0,0,34),TextXAlignment=Enum.TextXAlignment.Left});round(themeButton,6);padding(themeButton,10,0,10,0)
-local themes={
- Graphite={bg=Color3.fromRGB(12,12,14),side=Color3.fromRGB(17,17,19),panel=Color3.fromRGB(22,22,24),field=Color3.fromRGB(32,32,35),selected=Color3.fromRGB(43,43,48),text=Color3.fromRGB(241,241,243),muted=Color3.fromRGB(160,160,169),accent=Color3.fromRGB(230,230,235)},
- Light={bg=Color3.fromRGB(237,237,239),side=Color3.fromRGB(226,226,229),panel=Color3.fromRGB(248,248,249),field=Color3.fromRGB(218,218,222),selected=Color3.fromRGB(198,198,204),text=Color3.fromRGB(26,26,30),muted=Color3.fromRGB(85,85,92),accent=Color3.fromRGB(38,38,44)}}
-local currentTheme='Graphite'
-local function setTheme(name)
- if not themes[name] then return end
- currentTheme=name;state.color=name;theme=themes[name];themeButton.Text='Tema: '..name
- for _,binding in ipairs(bindings) do local object=binding[1];if object.Parent then object[binding[2]]=theme[binding[3]] end end
- for _,refresh in ipairs(refreshControls) do refresh() end
-end
-connect(themeButton.Activated,function() setTheme(if currentTheme=='Graphite' then 'Light' else 'Graphite') end)
-local colors=section(config,'Cores')
-local colorText=label(colors,'Cor de destaque',14,'text',{Size=UDim2.new(1,0,0,26)})
-local palette=frame(colors,'panel',{Size=UDim2.new(1,0,0,38)})
-create('UIListLayout',{FillDirection=Enum.FillDirection.Horizontal,Padding=UDim.new(0,10)},palette)
-for _,c in ipairs({Color3.fromRGB(230,230,235),Color3.fromRGB(95,165,130),Color3.fromRGB(101,139,224),Color3.fromRGB(191,135,215),Color3.fromRGB(226,178,95)}) do
- local swatch=button(palette,'',nil,{Size=UDim2.fromOffset(32,32),BackgroundTransparency=0,BackgroundColor3=c});round(swatch,16)
- connect(swatch.Activated,function() theme.accent=c;for _,binding in ipairs(bindings) do if binding[3]=='accent' and binding[1].Parent then binding[1][binding[2]]=c end end end)
-end
-local accentPreview=frame(cb,'accent',{Size=UDim2.new(1,0,0,3)});round(accentPreview,2)
-local accessibility=section(config,'Acessibilidade')
-local scaleLabel=label(accessibility,'Tamanho da janela',14,'text',{Size=UDim2.new(1,0,0,25)})
-local scaleButton=demoAction(accessibility,'Escala: 100%')
+-- Escala compartilhada da janela principal.
 local uiScale=create('UIScale',{Scale=1},root)
-local scaleValues={.75,1,1.25};local scaleIndex=2
-connect(scaleButton.Activated,function() scaleIndex=scaleIndex%#scaleValues+1;uiScale.Scale=scaleValues[scaleIndex];state.scale=scaleValues[scaleIndex]*100;scaleButton.Text='Escala: '..state.scale..'%' end)
-local descButton=demoAction(accessibility,'Descrições: visíveis')
-local function refreshDescriptions() for _,obj in ipairs(descriptions) do if obj.Parent then obj.Visible=state.descriptions end end;descButton.Text=if state.descriptions then 'Descrições: visíveis' else 'Descrições: ocultas' end
-connect(descButton.Activated,function() state.descriptions=not state.descriptions;refreshDescriptions();for _,refresh in ipairs(refreshControls) do refresh() end end)
-table.insert(refreshControls,refreshDescriptions)
-
-local exportSection=section(config,'Export & Import')
-local box=create('TextBox',{Name='JSON',Text='',PlaceholderText='Cole as preferências JSON aqui',ClearTextOnFocus=false,TextXAlignment=Enum.TextXAlignment.Left,TextSize=13,Font=Enum.Font.Code,Size=UDim2.new(1,0,0,36),BorderSizePixel=0},exportSection);bind(box,'BackgroundColor3','field');bind(box,'TextColor3','text');bind(box,'PlaceholderColor3','muted');round(box,6);padding(box,8,0,8,0)
-local export=button(exportSection,'→ Exportar JSON','field',{Size=UDim2.new(1,0,0,34)});round(export,6)
-local import=button(exportSection,'Importar JSON','field',{Size=UDim2.new(1,0,0,34)});round(import,6)
-local feedback=label(exportSection,'Preferências apenas nesta sessão.',12,'muted',{Size=UDim2.new(1,0,0,24)})
-connect(export.Activated,function() box.Text=HttpService:JSONEncode({version=1,preferences=state});local copy=setclipboard or toclipboard;if type(copy)=='function' and pcall(copy,box.Text) then feedback.Text='JSON copiado para a área de transferência.' else feedback.Text='JSON gerado; selecione e copie o texto.' end end)
-connect(import.Activated,function()
- if #box.Text>4096 then feedback.Text='JSON excede o tamanho permitido.';return end
- local ok,data=pcall(function() return HttpService:JSONDecode(box.Text) end)
- if not ok or type(data)~='table' or data.version~=1 or type(data.preferences)~='table' then feedback.Text='JSON inválido ou versão incompatível.';return end
- local validated={};for k,v in pairs(data.preferences) do if state[k]==nil or type(v)~=type(state[k]) or (k=='scale' and v~=75 and v~=100 and v~=125) or (k=='color' and not themes[v]) then feedback.Text='Preferência inválida: '..tostring(k);return end;validated[k]=v end
- for k,v in pairs(validated) do state[k]=v end
- setTheme(state.color);uiScale.Scale=state.scale/100;scaleButton.Text='Escala: '..state.scale..'%'
- for _,refresh in ipairs(refreshControls) do refresh() end
- feedback.Text='Preferências importadas nesta sessão.'
-end)
 local changes=section(home,'Atualizações');label(changes,'Interface reorganizada • temas e pesquisa',13,'muted',{Size=UDim2.new(1,0,0,26)})
-local cr=section(credits,'Daishyn Zoom');label(cr,'Protótipo independente de interface.',14,'muted',{Size=UDim2.new(1,0,0,30)})
 selectPage('Home')
 local search=frame(root,'panel',{Name='Search',AnchorPoint=Vector2.new(.5,0),Position=UDim2.new(.5,0,0,56),Size=UDim2.new(1,-32,0,250),Visible=false,ZIndex=10});create('UISizeConstraint',{MaxSize=Vector2.new(400,250)},search);round(search,10)
 local input=create('TextBox',{Text='',PlaceholderText='Pesquisar opções...',ClearTextOnFocus=false,Position=UDim2.fromOffset(12,12),Size=UDim2.new(1,-24,0,36),Font=Enum.Font.BuilderSans,TextSize=14,TextXAlignment=Enum.TextXAlignment.Left,BorderSizePixel=0,ZIndex=11},search);bind(input,'BackgroundColor3','field');bind(input,'TextColor3','text');bind(input,'PlaceholderColor3','muted');round(input,6);padding(input,10,0,10,0)
@@ -942,23 +864,8 @@ local function tlabel(props, parent, key)
     return reg(l, key)
 end
 
-local gui = new("ScreenGui", {
-    Name = "DaishynGUI", ResetOnSpawn = false, IgnoreGuiInset = true,
-    ZIndexBehavior = Enum.ZIndexBehavior.Sibling, DisplayOrder = 999,
-})
-do
-    pcall(function()
-        if syn and syn.protect_gui then syn.protect_gui(gui) end
-    end)
-    local ok = pcall(function()
-        local host = (gethui and gethui()) or game:GetService("CoreGui")
-        gui.Parent = host
-    end)
-    if not ok or not gui.Parent then
-        gui.Parent = LP:WaitForChild("PlayerGui")
-    end
-end
-STATE.onCleanup(function() gui:Destroy() end)
+-- Todos os componentes compartilham a ScreenGui da janela atual.
+local gui = v2Shell.gui
 
 -- camada única por cima de tudo: aqui dropdowns abrem sem vazar pra dentro de outros cards
 local overlayLayer = new("Frame", {
@@ -991,7 +898,7 @@ end
 overlayCatcher.Activated:Connect(closeDropdowns)
 
 local surfaces, lineStrokes, styleHooks = {}, {}, {}
-local opacityGroup
+local opacityGroup = v2Shell.root
 
 local function track(frame)
     return frame
@@ -1038,7 +945,7 @@ function UI.setTransparency(percent)
     -- Composição única da janela evita acumular transparência nas superfícies aninhadas.
     local amount = math.clamp((tonumber(percent) or 0) / 100, 0, 0.9)
     -- Frame evita o redimensionamento de textura do CanvasGroup que borrava o texto.
-    if opacityGroup then opacityGroup.BackgroundTransparency = amount end
+    if opacityGroup then opacityGroup.GroupTransparency = amount end
     -- Os menus flutuantes ficam em uma camada nítida, independente da janela.
 end
 local function applyPalette()
@@ -1163,255 +1070,16 @@ local function makeDraggable(target, handle, onTap)
     end
 end
 
-local SIDE_W = 170
-local win = new("Frame", {
-    Name = "Window", Visible = false, AnchorPoint = Vector2.new(0.5, 0.5),
-    Position = UDim2.fromScale(0.5, 0.5), Size = UDim2.fromScale(0.82, 0.84),
-    BackgroundColor3 = THEME.bg, BorderSizePixel = 0,
-}, gui)
-opacityGroup = win
-round(win, 14)
-local winStroke = outline(win, THEME.accent, 2)
-skin(win, "bg")
--- O fundo permanece sólido: um UIGradient no CanvasGroup colore também
--- os elementos filhos e escurece texto, botões e imagens da janela inteira.
-local winGlow = new("UIGradient", {
-    Color = ColorSequence.new({
-        ColorSequenceKeypoint.new(0, THEME.accent),
-        ColorSequenceKeypoint.new(0.5, glow2),
-        ColorSequenceKeypoint.new(1, THEME.accent),
-    }),
-}, winStroke)
-local glowRings = {}
-for _, cfg in ipairs({ { 5, 0.78 }, { 10, 0.88 }, { 16, 0.94 } }) do
-    local ring = new("Frame", { Size = UDim2.new(1, 0, 1, 0), BackgroundTransparency = 1 }, win)
-    round(ring, 14)
-    outline(ring, THEME.accent, cfg[1]).Transparency = cfg[2]
-    table.insert(glowRings, ring)
-end
-onStyle(function(sf)
-    local c = custom.border or THEME.accent
-    winStroke.Color = c
-    winGlow.Color = ColorSequence.new({
-        ColorSequenceKeypoint.new(0, c),
-        ColorSequenceKeypoint.new(0.5, custom.border and c or glow2),
-        ColorSequenceKeypoint.new(1, c),
-    })
-    winGlow.Enabled = sf
-    for _, ring in ipairs(glowRings) do ring.Visible = sf end
-end)
-local glowClock = 0
-STATE.connect(RunService.Heartbeat, function(dt)
-    glowClock += dt
-    if glowClock < 0.04 then return end
-    glowClock = 0
-    if animLevel == 2 and isSoft and win.Visible then winGlow.Rotation = (os.clock() * 40) % 360 end
-end)
-new("UISizeConstraint", { MinSize = Vector2.new(460, 280), MaxSize = Vector2.new(1220, 760) }, win)
-local winScale = new("UIScale", { Scale = 1 }, win)
-local uiScaleValue, requestedScale = 1, 1
+local requestedScale = 1
 local function fitWindowToViewport()
-    local camera = workspace.CurrentCamera
-    local viewport = camera and camera.ViewportSize
-    if not viewport or viewport.X <= 0 or viewport.Y <= 0 then return end
-    local baseWidth = math.clamp(viewport.X * 0.82, 460, 1220)
-    local baseHeight = math.clamp(viewport.Y * 0.84, 280, 760)
-    local maxFit = math.min((viewport.X - 20) / baseWidth, (viewport.Y - 20) / baseHeight)
-    uiScaleValue = math.max(0.2, math.min(requestedScale, maxFit))
-    winScale.Scale = uiScaleValue
+    v2Shell.setScale(requestedScale)
 end
-local cameraSizeConnection
-local function watchViewport()
-    if cameraSizeConnection then cameraSizeConnection:Disconnect(); cameraSizeConnection = nil end
-    local camera = workspace.CurrentCamera
-    if camera then cameraSizeConnection = camera:GetPropertyChangedSignal("ViewportSize"):Connect(fitWindowToViewport) end
-    fitWindowToViewport()
-end
-STATE.connect(workspace:GetPropertyChangedSignal("CurrentCamera"), watchViewport)
-STATE.onCleanup(function() if cameraSizeConnection then cameraSizeConnection:Disconnect() end end)
-watchViewport()
-local winOpen = true
 local function showWindow(on)
-    if not on then
-        closeDropdowns()
-        if UI.closeWeightPalette then UI.closeWeightPalette() end
-    end
-    winOpen = on
-    if animLevel == 0 then
-        win.Visible = on
-        winScale.Scale = uiScaleValue
-        return
-    end
-    if on then
-        winScale.Scale = uiScaleValue * 0.9
-        win.Visible = true
-        TweenService:Create(winScale, TweenInfo.new(0.22, Enum.EasingStyle.Back, Enum.EasingDirection.Out),
-            { Scale = uiScaleValue }):Play()
-    else
-        TweenService:Create(winScale, TweenInfo.new(0.14), { Scale = uiScaleValue * 0.92 }):Play()
-        task.delay(0.15, function()
-            if not winOpen then
-                win.Visible = false
-                winScale.Scale = uiScaleValue
-            end
-        end)
-    end
+    if not on then closeDropdowns();if UI.closeWeightPalette then UI.closeWeightPalette() end end
+    v2Shell.setVisible(on)
 end
-function UI.toggle() showWindow(not winOpen) end
-function UI.isOpen() return winOpen end
-
-local side = new("Frame", {
-    Size = UDim2.new(0, SIDE_W, 1, 0), BackgroundColor3 = THEME.side, BorderSizePixel = 0,
-}, win)
-round(side, 14)
-skin(side, "side")
-gradient(side, rgb(255, 255, 255), "side", 90)
-local sideCover = new("Frame", {
-    Size = UDim2.new(0, 14, 1, 0), Position = UDim2.new(1, -14, 0, 0),
-    BackgroundColor3 = THEME.side, BorderSizePixel = 0,
-}, side)
-skin(sideCover, "side")
-gradient(sideCover, rgb(255, 255, 255), "side", 90)
-local sideEdge = new("Frame", {
-    Size = UDim2.new(0, 1, 1, -30), Position = UDim2.new(1, -1, 0, 15),
-    BackgroundColor3 = THEME.accent, BorderSizePixel = 0,
-}, side)
-new("UIGradient", {
-    Rotation = 90,
-    Transparency = NumberSequence.new({
-        NumberSequenceKeypoint.new(0, 1), NumberSequenceKeypoint.new(0.5, 0.15), NumberSequenceKeypoint.new(1, 1),
-    }),
-}, sideEdge)
-onStyle(function(s) sideEdge.Visible = s end)
-local hint = label({
-    Text = "", TextSize = 9, TextColor3 = THEME.sub, TextWrapped = true, Visible = false,
-    Position = UDim2.new(0, 12, 1, -14), Size = UDim2.new(1, -16, 0, 1),
-}, side)
-
-local brandLogo = new("ImageLabel", {
-    Image = "rbxassetid://72958300093031", BackgroundTransparency = 1,
-    Position = UDim2.fromOffset(12, 8), Size = UDim2.fromOffset(47, 47), ScaleType = Enum.ScaleType.Fit,
-}, side)
-label({Text = "DAISHYN", Font = FONT.bold, TextSize = 19, TextColor3 = THEME.text,
-    Position = UDim2.fromOffset(62, 9), Size = UDim2.fromOffset(118, 21)}, side)
-label({Text = "ZOOM", Font = FONT.bold, TextSize = 19, TextColor3 = THEME.accent,
-    Position = UDim2.fromOffset(62, 29), Size = UDim2.fromOffset(118, 21)}, side)
-
-local nav = new("ScrollingFrame", {
-    Position = UDim2.new(0, 14, 0, 66), Size = UDim2.new(1, -28, 1, -76), BackgroundTransparency = 1,
-    BorderSizePixel = 0, ScrollBarThickness = 0, CanvasSize = UDim2.new(0, 0, 0, 0),
-    AutomaticCanvasSize = Enum.AutomaticSize.Y,
-}, side)
-new("UIListLayout", { Padding = UDim.new(0, 7), SortOrder = Enum.SortOrder.LayoutOrder }, nav)
-
-local main = new("Frame", {
-    Position = UDim2.new(0, SIDE_W, 0, 0), Size = UDim2.new(1, -SIDE_W, 1, 0), BackgroundTransparency = 1,
-}, win)
-
-local header = new("Frame", {
-    Size = UDim2.new(1, 0, 0, 72), BackgroundTransparency = 1, Active = true,
-}, main)
-lineStroke(new("Frame", { Size = UDim2.new(1, 0, 0, 1), Position = UDim2.new(0, 0, 1, 0), BackgroundTransparency = 1 }, header))
-
-local logoBadge = new("Frame", {
-    Visible = false, Size = UDim2.fromOffset(50, 50), Position = UDim2.new(0, 14, 0.5, -25),
-    BackgroundColor3 = Color3.fromRGB(12, 15, 22), BorderSizePixel = 0, ClipsDescendants = true,
-}, header)
-round(logoBadge, 10)
-local logoImage = new("ImageLabel", {
-    Name = "DaishynLogo", AnchorPoint = Vector2.new(0.5, 0.5),
-    Size = UDim2.fromScale(1, 1), Position = UDim2.fromScale(0.5, 0.5), BackgroundTransparency = 1,
-    Image = "rbxassetid://72958300093031", ScaleType = Enum.ScaleType.Fit, ZIndex = 3,
-}, logoBadge)
-round(logoImage, 10)
-new("UIAspectRatioConstraint", {AspectRatio = 1, AspectType = Enum.AspectType.FitWithinMaxSize}, logoImage)
-local titleKey = ""
-local titleLabel = label({
-    Text = "DAISHYN ZOOM", Font = FONT.bold, TextSize = 22, TextTruncate = Enum.TextTruncate.AtEnd,
-    Position = UDim2.new(0, 16, 0.5, -12), Size = UDim2.new(1, -250, 0, 24),
-}, header)
-local headerSubtitle = label({
-    Visible = false, Text = "", TextSize = 10, TextColor3 = THEME.sub,
-    Position = UDim2.new(0, 82, 0, 38), Size = UDim2.new(0, 190, 0, 16),
-}, header)
-
-local function headerButton(text, fromRight, y)
-    local b = new("TextButton", {
-        Text = text, Font = FONT.bold, TextSize = 14, TextColor3 = THEME.sub,
-        Size = UDim2.new(0, 30, 0, 30), Position = UDim2.new(1, fromRight, 0.5, -15),
-        BackgroundColor3 = THEME.btn, AutoButtonColor = false,
-    }, header)
-    round(b, 8)
-    skin(b, "btn")
-    return b
-end
-local closeBtn = headerButton("X", -36, 8)
-local minBtn = headerButton("-", -72, 8)
-closeBtn.Activated:Connect(function() showWindow(false) end)
-
-local discordBtn = new("TextButton", {
-    Text = "", Size = UDim2.new(0, 104, 0, 34), Position = UDim2.new(1, -226, 0.5, -17),
-    BackgroundColor3 = rgb(255, 255, 255), AutoButtonColor = false,
-}, header)
-round(discordBtn, 8)
-new("UIGradient", { Color = ColorSequence.new(rgb(90, 115, 200), rgb(54, 65, 130)) }, discordBtn)
-outline(discordBtn, THEME.accent, 1)
-local discordIconFrame = new("Frame", {BackgroundTransparency=1, ClipsDescendants=true,
-    Position=UDim2.new(0,12,0.5,-10), Size=UDim2.fromOffset(20,20), ZIndex=2}, discordBtn)
-round(discordIconFrame,10)
-new("ImageLabel", {Image=DISCORD_ICON, BackgroundTransparency=1, Size=UDim2.fromScale(1,1),
-    ScaleType=Enum.ScaleType.Fit, ZIndex=2}, discordIconFrame)
-label({
-    Text = "Discord", Font = FONT.bold, TextSize = 13, TextColor3 = rgb(255, 255, 255),
-    Position = UDim2.new(0, 39, 0, 0), Size = UDim2.new(1, -43, 1, 0),
-}, discordBtn)
-discordBtn.Activated:Connect(function()
-    UI.call(function()
-        local copied = discordJoin()
-        UI.notify("Discord", string.format(tr(copied and "Convite copiado: %s" or "Não consegui copiar. Convite: %s"), DISCORD_URL))
-    end)
-end)
-
--- O cabeçalho desta versão não exibe apelido, usuário ou avatar.
-
-local searchBox = new("TextBox", {
-    Text = "", PlaceholderColor3 = THEME.sub, TextColor3 = THEME.text,
-    Font = FONT.reg, TextSize = 12, TextXAlignment = Enum.TextXAlignment.Left,
-    ClearTextOnFocus = false, Position = UDim2.new(0, 56, 0, 44), Size = UDim2.new(0, 240, 0, 1),
-    BackgroundTransparency = 1, Visible = false,
-}, header)
-searchBox.PlaceholderText = "Pesquisar opções..."
-local searchButton = headerButton("", -108, 8)
--- Lupa vetorial: círculo e haste utilizam a mesma espessura dos ícones laterais.
-local searchLens = new("Frame", {BackgroundTransparency=1, Position=UDim2.fromOffset(7,6), Size=UDim2.fromOffset(13,13)}, searchButton)
-round(searchLens, 7)
-local searchOutline = outline(searchLens, rgb(235,235,239), 1.7)
-local searchHandle = new("Frame", {BackgroundColor3=rgb(235,235,239), BorderSizePixel=0,
-    AnchorPoint=Vector2.new(.5,.5), Position=UDim2.fromOffset(21,21), Size=UDim2.fromOffset(7,1.7), Rotation=45}, searchButton)
-round(searchHandle, 1)
-searchBox.Position = UDim2.new(0, 14, 0.5, -15)
-searchBox.Size = UDim2.new(1, -132, 0, 30)
-searchBox.BackgroundTransparency = 0
-searchBox.BackgroundColor3 = THEME.field
-round(searchBox, 6); pad(searchBox, 10, 0, 10, 0)
-local searchOpen = false
-searchButton.Activated:Connect(function()
-    searchOpen = not searchOpen
-    searchBox.Visible = searchOpen
-    titleLabel.Visible = not searchOpen
-    discordBtn.Visible = not searchOpen
-    if searchOpen then searchBox:CaptureFocus() else searchBox.Text = ""; searchBox:ReleaseFocus() end
-end)
-
-local pages = new("Frame", {
-    Position = UDim2.new(0, 0, 0, 72), Size = UDim2.new(1, 0, 1, -72),
-    BackgroundTransparency = 1, ClipsDescendants = true,
-}, main)
-
-minBtn.Text = "-"
-minBtn.Activated:Connect(function() UI.minimizeToBubble() end)
-
-makeDraggable(win, header, nil)
+function UI.toggle() showWindow(not v2Shell.root.Visible) end
+function UI.isOpen() return v2Shell.root.Visible end
 
 local pill = new("TextButton", {
     Text = "Daishyn Zoom", Font = FONT.bold, TextSize = 13, TextColor3 = THEME.text,
@@ -1497,8 +1165,6 @@ function UI.setBubbleTransparency(percent)
     bubbleFallback.TextTransparency = t
     bubbleStroke.Transparency = t * 0.6
 end
-win.Visible = false
-winOpen = false
 pill.Visible = false
 
 local modalQueue, modalActive = {}, false
@@ -1806,126 +1472,22 @@ end
 
 local tabs = {}
 local tabCount = 0
-local currentTab = nil
 local rowsReg = {}
-UI._v2Bridge = {tabs=tabs, rows=rowsReg, window=win, legacyGui=gui, close=closeDropdowns, palette=THEME, font=FONT, getScale=function() return requestedScale end, getTransparency=function() return opacityGroup and opacityGroup.BackgroundTransparency or 0 end, getAppearance=function() return isSoft,gradMode,radiusExtra+8 end, getAnimations=function() return animLevel>0 end}
-local searching = false
-
-local searchPage = new("ScrollingFrame", {
-    Size = UDim2.new(1, 0, 1, 0), BackgroundTransparency = 1, BorderSizePixel = 0,
-    ScrollBarThickness = 3, ScrollBarImageColor3 = THEME.accent,
-    CanvasSize = UDim2.new(0, 0, 0, 0), AutomaticCanvasSize = Enum.AutomaticSize.Y, Visible = false,
-}, pages)
-local searchHolder = new("Frame", {
-    Position = UDim2.new(0, 10, 0, 4), Size = UDim2.new(1, -22, 0, 0),
-    AutomaticSize = Enum.AutomaticSize.Y, BackgroundTransparency = 1,
-}, searchPage)
-new("UIListLayout", { Padding = UDim.new(0, 6), SortOrder = Enum.SortOrder.LayoutOrder }, searchHolder)
-pad(searchHolder, 0, 0, 0, 12)
-local emptyLabel = label({
-    TextSize = 12, TextColor3 = THEME.sub, Size = UDim2.new(1, 0, 0, 24), LayoutOrder = -1, Visible = false,
-}, searchHolder)
-reg(emptyLabel, "Nenhuma opção encontrada.")
-
-local function setTitle(key)
-    titleKey = key
-    titleLabel.Text = tr(key)
-end
-
+-- Registro único das páginas e controles construídos para a janela atual.
+UI.views = {tabs=tabs, rows=rowsReg, close=closeDropdowns, palette=THEME, font=FONT,
+    getScale=function() return requestedScale end,
+    getTransparency=function() return opacityGroup and opacityGroup.GroupTransparency or 0 end,
+    getAppearance=function() return isSoft,gradMode,radiusExtra+8 end,
+    getAnimations=function() return animLevel>0 end}
+local pageNames={Main="Main",Character="Character",Visuals="Visuals",Skin="Skin",Misc="Tools",Protect="Protect",Keybinds="Keybinds",Config="Config",["Créditos"]="Credits"}
 function UI.select(name)
-    closeDropdowns()
-    if not tabs[name] then
-        name = "Main"
-        if not tabs[name] then
-            for n in pairs(tabs) do name = n break end
-        end
-    end
-    currentTab = name
-    if not searching then
-        searchPage.Visible = false
-        for _, row in ipairs(rowsReg) do
-            if row.row.Parent and row.page.Parent and row.row.Parent ~= row.page then
-                row.row.Parent = row.page
-            end
-        end
-    end
-    for n, t in pairs(tabs) do
-      local ok, failure = pcall(function()
-        local on = (n == name)
-        local show = on and not searching
-        if show and not t.page.Visible and animLevel >= 1 then
-            t.page.Position = UDim2.new(0, 0, 0, 12)
-            TweenService:Create(t.page, TweenInfo.new(0.2, Enum.EasingStyle.Quad, Enum.EasingDirection.Out),
-                { Position = UDim2.new(0, 0, 0, 0) }):Play()
-        elseif show then
-            t.page.Position = UDim2.new(0, 0, 0, 0)
-        end
-        t.page.Visible = show
-        t.btn.BackgroundTransparency = on and 0 or 1
-        t.btn.TextColor3 = on and THEME.text or THEME.sub
-        if t.caption then t.caption.TextColor3 = on and THEME.text or THEME.sub end
-        if t.iconParts then for _, part in ipairs(t.iconParts) do
-            if part:IsA("UIStroke") then part.Color = on and rgb(247,247,250) or rgb(205,205,213)
-            else part.BackgroundColor3 = on and rgb(247,247,250) or rgb(205,205,213) end
-        end end
-        if t.border then t.border.Transparency = 1 end
-        if t.glow then t.glow.Visible = false end
-        if t.activeGradient then t.activeGradient.Enabled = false end
-        t.btn.BackgroundColor3 = on and rgb(49,43,69) or THEME.side
-        t.bar.BackgroundColor3 = rgb(156,135,230)
-        t.bar.Visible = on
-      end)
-      if not ok then warn("[Daishyn UI] Falha ao atualizar aba " .. tostring(n) .. ": " .. tostring(failure)) end
-    end
-    if not searching then setTitle(name) end
+    local target=pageNames[name]
+    if target and v2Shell.pages[target] then v2Shell.select(target) end
 end
-function UI.refreshNav()
-    if currentTab then UI.select(currentTab) end
-end
-
-local function normalizeSearch(value)
-    value = string.lower(tostring(value or ""))
-    for accented, plain in pairs({["á"]="a",["à"]="a",["â"]="a",["ã"]="a",["é"]="e",["ê"]="e",["í"]="i",["ó"]="o",["ô"]="o",["õ"]="o",["ú"]="u",["ç"]="c",["Á"]="a",["É"]="e",["Ç"]="c"}) do
-        value = value:gsub(accented, plain)
-    end
-    return value
-end
-local function applySearch()
-    local q = normalizeSearch((searchBox.Text:gsub("^%s+", ""):gsub("%s+$", "")))
-    if q == "" then
-        if searching then
-            searching = false
-            for _, r in ipairs(rowsReg) do r.row.Parent = r.page end
-            searchPage.Visible = false
-            emptyLabel.Visible = false
-            if currentTab then UI.select(currentTab) end
-        end
-        return
-    end
-    searching = true
-    for _, t in pairs(tabs) do t.page.Visible = false end
-    searchPage.Visible = true
-    setTitle("Resultados")
-    local count = 0
-    for _, r in ipairs(rowsReg) do
-        if string.find(normalizeSearch(r.text), q, 1, true) then
-            r.row.Parent = searchHolder
-            count += 1
-        else
-            r.row.Parent = r.page
-        end
-    end
-    emptyLabel.Visible = (count == 0)
-end
-searchBox:GetPropertyChangedSignal("Text"):Connect(applySearch)
-
+function UI.refreshNav() end
 function UI.setLang(lang)
     UI.lang = (lang == "English") and "English" or "Português"
-    for _, e in ipairs(langLabels) do
-        if e.inst.Parent then e.inst.Text = tr(e.key) end
-    end
-    searchBox.PlaceholderText = tr("Pesquisar opções...")
-    titleLabel.Text = tr(titleKey)
+    for _, e in ipairs(langLabels) do if e.inst.Parent then e.inst.Text = tr(e.key) end end
     for _, h in ipairs(langHooks) do pcall(h) end
 end
 
@@ -1941,7 +1503,13 @@ function UI.tab(name, category, color)
         ScrollBarThickness = 3, ScrollBarImageColor3 = THEME.accent,
         CanvasSize = UDim2.new(0, 0, 0, 0), AutomaticCanvasSize = Enum.AutomaticSize.Y,
         Visible = false,
-    }, pages)
+    }, v2Shell.content)
+    local shellName=pageNames[name]
+    if shellName then
+        local placeholder=v2Shell.pages[shellName]
+        if placeholder then placeholder:Destroy() end
+        v2Shell.pages[shellName]=page
+    end
     local holder = new("Frame", {
         Position = UDim2.new(0, 10, 0, 4), Size = UDim2.new(1, -22, 0, 0),
         AutomaticSize = Enum.AutomaticSize.Y, BackgroundTransparency = 1,
@@ -1972,100 +1540,7 @@ function UI.tab(name, category, color)
     end
     STATE.connect(holder:GetPropertyChangedSignal("AbsoluteSize"), function() tabData:reflow() end)
 
-    -- As categorias mantêm as abas relacionadas juntas na barra lateral.
-    local order = {Main=11, Character=12, Visuals=21, Ball=22, Skin=23, Misc=31, Protect=32,
-        Keybinds=33, Config=41, ["Créditos"]=42}
-    local heading = {Main={"JOGABILIDADE",10}, Visuals={"VISUAIS",20}, Misc={"FERRAMENTAS",30}, Config={"INTERFACE",40}}
-    local section = heading[name]
-    if section then
-        local groupHeader = tlabel({TextSize=10, Font=FONT.bold, TextColor3=THEME.sub,
-            Size=UDim2.new(1,0,0,23), LayoutOrder=section[2],
-            Position=UDim2.new(), TextXAlignment=Enum.TextXAlignment.Left}, nav, section[1])
-        pad(groupHeader, 5, 0, 0, 0)
-        local divider = new("Frame", {BackgroundColor3=THEME.line, BackgroundTransparency=.45, BorderSizePixel=0,
-            Position=UDim2.new(.68,0,.5,0), Size=UDim2.new(.32,-5,0,1)}, groupHeader)
-        skin(divider, "line")
-    end
-    local btn = new("TextButton", {
-        Text = "", Font = FONT.reg, TextSize = 13, TextColor3 = THEME.sub,
-        TextXAlignment = Enum.TextXAlignment.Left, Size = UDim2.new(1, 0, 0, 40),
-        BackgroundColor3 = THEME.btn, BackgroundTransparency = 1, AutoButtonColor = false,
-        LayoutOrder = order[name] or (50 + tabCount),
-    }, nav)
-    -- Ícones desenhados com formas simples: não dependem de caracteres de fonte.
-    local icon = new("Frame", {BackgroundTransparency = 1, Position = UDim2.new(0, 13, 0.5, -11), Size = UDim2.fromOffset(22, 22)}, btn)
-    local iconParts = {}
-    local function segment(x1, y1, x2, y2)
-        local dx, dy = x2-x1, y2-y1
-        local line = new("Frame", {AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromOffset((x1+x2)/2, (y1+y2)/2),
-            Size = UDim2.fromOffset(math.sqrt(dx*dx+dy*dy), 1.7), Rotation = math.deg(math.atan2(dy, dx)),
-            BackgroundColor3 = THEME.sub, BorderSizePixel = 0}, icon)
-        round(line, 1); table.insert(iconParts, line)
-    end
-    local function path(points)
-        for i = 1, #points - 1 do segment(points[i][1], points[i][2], points[i+1][1], points[i+1][2]) end
-    end
-    local function ring(x, y, w, h)
-        local frame = new("Frame", {Position=UDim2.fromOffset(x,y), Size=UDim2.fromOffset(w,h), BackgroundTransparency=1}, icon)
-        round(frame, math.min(w,h)/2)
-        local stroke = outline(frame, THEME.sub, 1.7); table.insert(iconParts, stroke)
-    end
-    if name == "Skin" then
-        path({{3,6},{7,3},{9,4},{13,4},{15,3},{19,6},{17,10},{15,9},{15,19},{7,19},{7,9},{5,10},{3,6}})
-        path({{9,4},{10,6},{12,6},{13,4}})
-    elseif name == "Main" then
-        path({{2,10},{11,3},{20,10}}); path({{5,9},{5,19},{17,19},{17,9}}); path({{9,19},{9,13},{13,13},{13,19}})
-    elseif name == "Character" then
-        ring(8,2,6,6); path({{4,19},{4,17},{6,13},{9,12},{13,12},{16,13},{18,17},{18,19},{4,19}})
-    elseif name == "Visuals" then
-        path({{3,16},{5,12},{15,3},{19,5},{10,14},{6,16},{3,16}}); path({{13,5},{17,9}}); path({{3,16},{2,20},{6,19},{7,16}})
-    elseif name == "Ball" then
-        ring(2,2,18,18); path({{4,8},{11,11},{17,4}}); path({{11,11},{10,19}}); path({{11,11},{19,14}})
-    elseif name == "Misc" then
-        for _, xy in ipairs({{3,3},{12,3},{3,12},{12,12}}) do
-            path({{xy[1],xy[2]},{xy[1]+6,xy[2]},{xy[1]+6,xy[2]+6},{xy[1],xy[2]+6},{xy[1],xy[2]}})
-        end
-    elseif name == "Protect" then
-        path({{11,2},{19,5},{18,13},{15,17},{11,20},{7,17},{4,13},{3,5},{11,2}}); path({{7,11},{10,14},{15,8}})
-    elseif name == "Keybinds" then
-        path({{2,5},{20,5},{20,17},{2,17},{2,5}})
-        for x=5,17,4 do segment(x,8,x+1,8); segment(x,11,x+1,11) end; segment(7,14,15,14)
-    elseif name == "Config" then
-        ring(7,7,8,8); ring(3,3,16,16)
-        for _, l in ipairs({{11,1,11,4},{11,18,11,21},{1,11,4,11},{18,11,21,11},{4,4,6,6},{16,16,18,18},{16,6,18,4},{4,18,6,16}}) do segment(l[1],l[2],l[3],l[4]) end
-    else
-        path({{11,2},{13,8},{20,8},{15,12},{17,19},{11,15},{5,19},{7,12},{2,8},{9,8},{11,2}})
-    end
-    local caption = tlabel({Font = FONT.bold, TextSize = 15, TextColor3 = THEME.text,
-        Position = UDim2.fromOffset(48, 0), Size = UDim2.new(1, -56, 1, 0)}, btn, name)
-    round(btn, 8)
-    surface(btn, "btn")
-    local tabBorder = lineStroke(btn)
-    tabBorder.Transparency = 1
-    btn.MouseEnter:Connect(function()
-        if currentTab ~= name then tween(btn, {BackgroundTransparency=0.45}, 0.12) end
-    end)
-    btn.MouseLeave:Connect(function()
-        if currentTab ~= name then tween(btn, {BackgroundTransparency=1}, 0.12) end
-    end)
-    local activeGlow = new("Frame", {Name = "SelectedGlow", BackgroundTransparency = 1,
-        Size = UDim2.new(1, 0, 1, 0), ZIndex = btn.ZIndex, Visible = false}, btn)
-    round(activeGlow, 8)
-    local glowStroke = outline(activeGlow, THEME.accent, 5)
-    glowStroke.Transparency = 0.7
-    local activeGradient = new("UIGradient", {Rotation = 90, Enabled = false,
-        Color = ColorSequence.new(rgb(210, 210, 216), rgb(130, 130, 136))}, btn)
-    local bar = new("Frame", {
-        Size = UDim2.new(0, 3, 0, 16), Position = UDim2.new(0, 2, 0.5, -8),
-        BackgroundColor3 = color or THEME.accent, BorderSizePixel = 0, Visible = false,
-    }, btn)
-    round(bar, 2)
-    btn.Activated:Connect(function()
-        if searching then searchBox.Text = "" end
-        UI.select(name)
-    end)
-
-    tabs[name] = { page = page, btn = btn, bar = bar, border = tabBorder, caption = caption, iconParts = iconParts, glow = activeGlow, activeGradient = activeGradient }
+    tabs[name]={page=page}
     setmetatable(tabData, Tab)
     tabData:reflow()
     return tabData
@@ -3043,8 +2518,8 @@ function G:avatarPreview()
     return obj
 end
 
-function UI.setHint(text) hint.Text = text end
-UI.win = win
+function UI.setHint(text) end
+UI.win = v2Shell.root
 
 end
 
@@ -10017,37 +9492,33 @@ if isfile and readfile then
         if UI.controls.lang then UI.controls.lang.set(remembered) end
     end
 end
--- A janela antiga permanece oculta.
--- V2 usa exatamente a janela do laboratório; páginas originais continuam donas dos controles.
+-- Finalização da janela única e indexação dos seus controles.
 do
     print("[Daishyn V2] Construindo interface nova...")
     local shell = v2Shell
-    local tabs, rowsReg, win = UI._v2Bridge.tabs, UI._v2Bridge.rows, UI._v2Bridge.window
-    shell.setBeforeAction(function() UI._v2Bridge.close();if UI.closeWeightPalette then UI.closeWeightPalette() end end)
-    shell.syncPalette(UI._v2Bridge.palette)
-    shell.scale.Scale=math.clamp(UI._v2Bridge.getScale(),0.5,1.25)
-    shell.root.GroupTransparency=UI._v2Bridge.getTransparency()
+    local tabs, rowsReg = UI.views.tabs, UI.views.rows
+    shell.setBeforeAction(function() UI.views.close();if UI.closeWeightPalette then UI.closeWeightPalette() end end)
+    shell.syncPalette(UI.views.palette)
+    shell.scale.Scale=math.clamp(UI.views.getScale(),0.5,1.25)
+    shell.root.GroupTransparency=UI.views.getTransparency()
     local interfaceHidden = false
-    local savedTransparency, savedShellEnabled, savedLegacyEnabled
+    local savedTransparency, savedShellEnabled
     UI.toggleHiddenInterface = function()
         if not interfaceHidden then
-            UI._v2Bridge.close()
+            UI.views.close()
             if UI.closeWeightPalette then UI.closeWeightPalette() end
             shell.closeSearch()
             local focused = game:GetService("UserInputService"):GetFocusedTextBox()
             if focused then focused:ReleaseFocus() end
             savedTransparency = shell.root.GroupTransparency
             savedShellEnabled = shell.gui.Enabled
-            savedLegacyEnabled = UI._v2Bridge.legacyGui.Enabled
             interfaceHidden = true
             shell.root.GroupTransparency = 1
             shell.gui.Enabled = false
-            UI._v2Bridge.legacyGui.Enabled = false
         else
             interfaceHidden = false
             shell.root.GroupTransparency = savedTransparency
             shell.gui.Enabled = savedShellEnabled
-            UI._v2Bridge.legacyGui.Enabled = savedLegacyEnabled
         end
     end
     do
@@ -10059,7 +9530,7 @@ do
             local amount=math.clamp((tonumber(value) or 0)/100,0,0.9)
             if interfaceHidden then savedTransparency=amount else shell.root.GroupTransparency=amount end
         end
-        local function sync() shell.syncPalette(UI._v2Bridge.palette);shell.setAppearance(UI._v2Bridge.getAppearance()) end
+        local function sync() shell.syncPalette(UI.views.palette);shell.setAppearance(UI.views.getAppearance()) end
         UI.setTheme=function(v) oldTheme(v);sync() end
         UI.setStyle=function(v) oldStyle(v);sync() end
         UI.setBackground=function(v) oldBackground(v);sync() end
@@ -10068,9 +9539,9 @@ do
         UI.setGradient=function(v) oldGradient(v);sync() end
         UI.setRadius=function(v) oldRadius(v);sync() end
         UI.setAnim=function(v) oldAnim(v);shell.setAnimations(v~="Desligadas") end
-        shell.setAnimations(UI._v2Bridge.getAnimations())
+        shell.setAnimations(UI.views.getAnimations())
         sync()
-        UI.setFont=function(v) oldFont(v);for _,d in ipairs(shell.gui:GetDescendants()) do if d:IsA('TextLabel') or d:IsA('TextButton') or d:IsA('TextBox') then d.Font=d:GetAttribute('sfb') and UI._v2Bridge.font.bold or UI._v2Bridge.font.reg end end end
+        UI.setFont=function(v) oldFont(v);for _,d in ipairs(shell.gui:GetDescendants()) do if d:IsA('TextLabel') or d:IsA('TextButton') or d:IsA('TextBox') then d.Font=d:GetAttribute('sfb') and UI.views.font.bold or UI.views.font.reg end end end
         local fontControl=UI.controls.ui_font
         if fontControl then local ok,value=pcall(fontControl.get);if ok then UI.setFont(value) end end
     end
@@ -10079,18 +9550,7 @@ do
     table.clear(BallPage.groups);VisuaisPage.needsReflow=true;VisuaisPage:reflow()
     local mapping={Main="Main",Character="Character",Visuals="Visuals",Skin="Skin",Tools="Misc",Protect="Protect",Keybinds="Keybinds",Config="Config",Credits="Créditos"}
     table.clear(shell.index)
-    for newName, oldName in pairs(mapping) do
-        local oldTab=tabs[oldName]
-        if oldTab then
-            local placeholder=shell.pages[newName]
-            if placeholder then placeholder:Destroy() end
-            shell.pages[newName]=oldTab.page
-            oldTab.page.Parent=shell.content
-            oldTab.page.Position=UDim2.fromOffset(0,0)
-            oldTab.page.Size=UDim2.fromScale(1,1)
-            oldTab.page.Visible=false
-        end
-    end
+    if BallPage.page then BallPage.page:Destroy() end
     for _, entry in ipairs(rowsReg) do
         for newName, oldName in pairs(mapping) do
             local oldTab=tabs[oldName]
@@ -10103,13 +9563,12 @@ do
             end
         end
     end
-    win.Visible=false
     local originalSetLang=UI.setLang
     UI.setLang=function(lang) originalSetLang(lang);shell.setLanguage(UI.lang,UI.tr);updateShiftWarning(SL.delayMs) end
     shell.setLanguage(UI.lang,UI.tr)
     local revealOpener = UI.reveal
     local function setShellVisible(visible)
-        UI._v2Bridge.close()
+        UI.views.close()
         if UI.closeWeightPalette then UI.closeWeightPalette() end
         shell.closeSearch()
         shell.setVisible(visible)
