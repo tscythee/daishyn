@@ -1,3 +1,19 @@
+-- Ciclo de vida inicia antes da escolha de idioma e da autenticação.
+local bootstrapEnv = getgenv()
+local previousBootstrap = bootstrapEnv.__DaishynBootstrap
+if previousBootstrap and type(previousBootstrap.cancel)=="function" then pcall(previousBootstrap.cancel) end
+local previousState = bootstrapEnv.__DaishynState
+if previousState and type(previousState.teardown)=="function" then pcall(previousState.teardown) end
+local bootstrap = {cancelled=false, shell=nil}
+function bootstrap.cancel()
+    if bootstrap.cancelled then return end
+    bootstrap.cancelled=true
+    local state=bootstrapEnv.__DaishynState
+    if state and type(state.teardown)=="function" then pcall(state.teardown) end
+    if bootstrap.shell then pcall(function() bootstrap.shell:Destroy() end);bootstrap.shell=nil end
+    if bootstrapEnv.__DaishynBootstrap==bootstrap then bootstrapEnv.__DaishynBootstrap=nil end
+end
+bootstrapEnv.__DaishynBootstrap=bootstrap
 -- GUI nova carregada antes do sistema de acesso; controles reais só são ligados após autorização.
     local function buildV2Shell()
 -- Daishyn Zoom | Laboratório de interface independente
@@ -141,13 +157,27 @@ local function metric(name,order)
 end
 local fpsValue=metric('FPS',1);local pingValue=metric('Ping',2);local playersValue=metric('Jogadores',3);local timeValue=metric('Sessão',4)
 toggle(session,'Home','Sessão','Mostrar sessão no topo','sessionOverlay',sessionHeading)
-local sessionHud=frame(gui,'panel',{Name='SessionOverlay',AnchorPoint=Vector2.new(.5,0),Position=UDim2.new(.5,0,0,8),Size=UDim2.new(1,-20,0,28),BackgroundTransparency=.35,Visible=false})
-create('UISizeConstraint',{MaxSize=Vector2.new(450,28)},sessionHud);round(sessionHud,8)
-local hudLayout=create('UIListLayout',{FillDirection=Enum.FillDirection.Horizontal,HorizontalAlignment=Enum.HorizontalAlignment.Center,VerticalAlignment=Enum.VerticalAlignment.Center,Padding=UDim.new(0,8),SortOrder=Enum.SortOrder.LayoutOrder},sessionHud)
-local hudValues={}
-for index,entry in ipairs({{'FPS','showFPS'},{'Ping','showPing'},{'Jogadores','showPlayers'},{'Sessão','showTime'}}) do
- local text=label(sessionHud,entry[1]..' —',12,'text',{Size=UDim2.new(0,0,1,0),AutomaticSize=Enum.AutomaticSize.X,LayoutOrder=index,TextTruncate=Enum.TextTruncate.AtEnd})
- hudValues[entry[2]]=text
+local sessionHud=create('Frame',{Name='SessionOverlay',AnchorPoint=Vector2.new(.5,0),Position=UDim2.new(.5,0,0,8),Size=UDim2.fromOffset(0,30),AutomaticSize=Enum.AutomaticSize.X,BackgroundTransparency=1,Visible=false},gui)
+local hudScale=create('UIScale',{Scale=1},sessionHud)
+create('UIListLayout',{FillDirection=Enum.FillDirection.Horizontal,HorizontalAlignment=Enum.HorizontalAlignment.Center,VerticalAlignment=Enum.VerticalAlignment.Center,Padding=UDim.new(0,5),SortOrder=Enum.SortOrder.LayoutOrder},sessionHud)
+local hudValues,hudCells,hudIcons={},{},{}
+for index,entry in ipairs({{'FPS','showFPS','◉'},{'Ping','showPing','⌁'},{'Jogadores','showPlayers','●'},{'Sessão','showTime','◷'}}) do
+ local cell=frame(sessionHud,'panel',{Size=UDim2.new(0,0,0,30),AutomaticSize=Enum.AutomaticSize.X,BackgroundTransparency=.3,LayoutOrder=index})
+ round(cell,7);padding(cell,8,0,8,0)
+ create('UIListLayout',{FillDirection=Enum.FillDirection.Horizontal,VerticalAlignment=Enum.VerticalAlignment.Center,Padding=UDim.new(0,5),SortOrder=Enum.SortOrder.LayoutOrder},cell)
+ local icon=label(cell,entry[3],14,'muted',{Size=UDim2.fromOffset(15,30),TextXAlignment=Enum.TextXAlignment.Center,LayoutOrder=1})
+ local text=label(cell,entry[1]..' —',14,'text',{Size=UDim2.new(0,0,1,0),AutomaticSize=Enum.AutomaticSize.X,LayoutOrder=2,Font=Enum.Font.BuilderSansMedium})
+ hudValues[entry[2]]=text;hudCells[entry[2]]=cell;hudIcons[entry[2]]=icon
+end
+local function setHudPreference(key,value)
+ if key=='size' then hudScale.Scale=math.clamp((tonumber(value) or 100)/100,.7,1.5)
+ elseif key=='transparency' then for _,cell in pairs(hudCells) do cell.BackgroundTransparency=math.clamp((tonumber(value) or 30)/100,0,.85) end
+ elseif key=='icons' then for _,icon in pairs(hudIcons) do icon.Visible=value==true end
+ elseif key=='position' then
+  if value=='Esquerda' then sessionHud.AnchorPoint=Vector2.new(0,0);sessionHud.Position=UDim2.fromOffset(10,8)
+  elseif value=='Direita' then sessionHud.AnchorPoint=Vector2.new(1,0);sessionHud.Position=UDim2.new(1,-10,0,8)
+  else sessionHud.AnchorPoint=Vector2.new(.5,0);sessionHud.Position=UDim2.new(.5,0,0,8) end
+ end
 end
 local options=frame(session,'panel',{Size=UDim2.new(1,0,0,0),AutomaticSize=Enum.AutomaticSize.Y,Visible=false})
 create('UIListLayout',{Padding=UDim.new(0,2),SortOrder=Enum.SortOrder.LayoutOrder},options)
@@ -155,7 +185,7 @@ for index,entry in ipairs({{'FPS','showFPS'},{'Ping','showPing'},{'Jogadores','s
  local row=frame(options,'panel',{Size=UDim2.new(1,0,0,29),LayoutOrder=index})
  local check=button(row,'','field',{Position=UDim2.fromOffset(2,4),Size=UDim2.fromOffset(20,20)});round(check,4)
  label(row,entry[1],13,'text',{Position=UDim2.fromOffset(30,0),Size=UDim2.new(1,-30,1,0)})
- local function refreshCheck() check.Text=if state[entry[2]] then '✓' else '';check.BackgroundColor3=if state[entry[2]] then theme.selected else theme.field;hudValues[entry[2]].Visible=state[entry[2]] end
+ local function refreshCheck() check.Text=if state[entry[2]] then '✓' else '';check.BackgroundColor3=if state[entry[2]] then theme.selected else theme.field;hudCells[entry[2]].Visible=state[entry[2]] end
  table.insert(refreshControls,refreshCheck)
  connect(check.Activated,function() state[entry[2]]=not state[entry[2]];refreshCheck() end);refreshCheck()
 end
@@ -166,20 +196,47 @@ local function metricsFit()
 end
 connect(metrics:GetPropertyChangedSignal('AbsoluteSize'),metricsFit);metricsFit()
 local sessionStart=os.clock();local samples=0;local elapsed=0;local fps=0
-local pingHighSamples,lastPingNotice=0,-math.huge
-local pingNotice=label(gui,'',13,'text',{AnchorPoint=Vector2.new(.5,0),Position=UDim2.new(.5,0,0,42),Size=UDim2.new(1,-20,0,32),TextXAlignment=Enum.TextXAlignment.Center,Visible=false,BackgroundTransparency=.2,BackgroundColor3=Color3.fromRGB(100,36,36),TextWrapped=true})
--- label() usa fundo transparente por padrão; o alerta precisa de fundo legível.
-pingNotice.BackgroundTransparency=.2;round(pingNotice,7)
-create('UISizeConstraint',{MaxSize=Vector2.new(350,32)},pingNotice)
+local pingHighSamples,pingNormalSamples,lastPingNotice=0,0,-math.huge
+local pingNotice=create('CanvasGroup',{Name='LatencyNotice',AnchorPoint=Vector2.new(1,0),Position=UDim2.new(1,-12,0,72),Size=UDim2.new(1,-24,0,94),BackgroundColor3=Color3.fromRGB(42,36,22),BackgroundTransparency=.12,BorderSizePixel=0,GroupTransparency=1,Visible=false,ZIndex=80},gui)
+round(pingNotice,8);create('UISizeConstraint',{MaxSize=Vector2.new(310,94)},pingNotice)
+local pingBorder=create('UIStroke',{Color=semantic.warning,Transparency=.4,Thickness=1},pingNotice)
+local pingTitle=label(pingNotice,'Latência elevada',15,'text',{Position=UDim2.fromOffset(12,5),Size=UDim2.new(1,-50,0,22),Font=Enum.Font.BuilderSansBold,ZIndex=81});pingTitle.TextColor3=semantic.warning
+local pingBody=label(pingNotice,'',12,'text',{Position=UDim2.fromOffset(12,30),Size=UDim2.new(1,-24,0,55),TextWrapped=true,TextYAlignment=Enum.TextYAlignment.Top,ZIndex=81})
+local pingClose=button(pingNotice,'×',nil,{Position=UDim2.new(1,-35,0,5),Size=UDim2.fromOffset(28,28),TextSize=20,ZIndex=82})
+local noticeGeneration,noticeOpened=0,0
+local function hidePingNotice()
+ if not pingNotice.Visible then return end
+ noticeGeneration+=1;local generation=noticeGeneration
+ local animation=TweenService:Create(pingNotice,TweenInfo.new(.15),{GroupTransparency=1});animation:Play()
+ task.delay(.16,function() if not destroyed and generation==noticeGeneration then pingNotice.Visible=false end end)
+end
+local function showPingNotice(ms)
+ noticeGeneration+=1;local generation=noticeGeneration;noticeOpened=os.clock()
+ local english=pageTitles==pageTitlesEN
+ pingTitle.Text=english and 'High latency' or 'Latência elevada'
+ pingBody.Text=english and ('High latency detected: '..ms..' ms. Your connection to the server may be unstable.') or ('Latência elevada detectada: '..ms..' ms. Sua conexão com o servidor pode apresentar instabilidade.')
+ pingNotice.Visible=true;pingNotice.GroupTransparency=1
+ TweenService:Create(pingNotice,TweenInfo.new(.16),{GroupTransparency=0}):Play()
+ task.delay(5,function() if not destroyed and generation==noticeGeneration then hidePingNotice() end end)
+end
+connect(pingClose.Activated,hidePingNotice)
+connect(UIS.InputBegan,function(input)
+ if not pingNotice.Visible or os.clock()-noticeOpened<.25 then return end
+ if input.UserInputType~=Enum.UserInputType.MouseButton1 and input.UserInputType~=Enum.UserInputType.Touch then return end
+ local pos,size=pingNotice.AbsolutePosition,pingNotice.AbsoluteSize;local p=input.Position
+ if p.X<pos.X or p.Y<pos.Y or p.X>pos.X+size.X or p.Y>pos.Y+size.Y then hidePingNotice() end
+end)
 connect(RunService.RenderStepped,function(dt) if not sessionHud.Visible and not (root.Visible and currentPage=='Home') then samples=0;elapsed=0;return end;samples+=1;elapsed+=dt;if elapsed>=1 then fps=math.floor(samples/elapsed+.5);elapsed=0;samples=0 end end)
 task.spawn(function() while not destroyed do
  local ok,ping=false,nil
  ok,ping=pcall(function() return player:GetNetworkPing() end)
  local minutes=math.floor((os.clock()-sessionStart)/60)
- if ok and type(ping)=='number' and ping>=.3 then pingHighSamples+=1 else pingHighSamples=0 end
- if state.notifyEnabled and pingHighSamples>=3 and os.clock()-lastPingNotice>=120 then
-  lastPingNotice=os.clock();pingNotice.Text='Ping alto: '..tostring(math.floor(ping*1000+.5))..' ms';pingNotice.Visible=true
-  local noticeTime=lastPingNotice;task.delay(5,function() if not destroyed and noticeTime==lastPingNotice then pingNotice.Visible=false end end)
+ if ok and type(ping)=='number' then
+  if ping>.1 then pingHighSamples+=1;pingNormalSamples=0
+  elseif ping<.09 then pingNormalSamples+=1;if pingNormalSamples>=3 then pingHighSamples=0 end end
+ end
+ if state.notifyEnabled and ok and type(ping)=='number' and ping>.1 and pingHighSamples>=3 and os.clock()-lastPingNotice>=120 then
+  lastPingNotice=os.clock();showPingNotice(tostring(math.floor(ping*1000+.5)))
  end
  if sessionHud.Visible or (root.Visible and currentPage=='Home') then
   local fpsText=if fps>0 then tostring(fps) else '—'
@@ -205,8 +262,15 @@ task.spawn(function() while not destroyed do
  task.wait(1)
  end end)
 local community=section(home,'Comunidade');label(community,'Entre no Discord da comunidade',14,'muted',{Size=UDim2.new(1,0,0,25)})
-local discord=button(community,'Copiar convite',nil,{Size=UDim2.fromOffset(145,32),BackgroundTransparency=0,BackgroundColor3=Color3.fromRGB(34,91,62),TextColor3=Color3.new(1,1,1)});discord.TextColor3=Color3.new(1,1,1);round(discord,6)
-connect(discord.MouseEnter,function() discord.BackgroundColor3=Color3.fromRGB(44,114,77) end);connect(discord.MouseLeave,function() discord.BackgroundColor3=Color3.fromRGB(34,91,62) end)
+local discord=button(community,'Copiar convite',nil,{Size=UDim2.fromOffset(170,34),BackgroundTransparency=0,BackgroundColor3=semantic.discord,TextColor3=Color3.new(1,1,1)});discord.BackgroundTransparency=0;discord.TextColor3=Color3.new(1,1,1);round(discord,7)
+local discordIcon=create('ImageLabel',{Name='DiscordIcon',BackgroundTransparency=1,Position=UDim2.fromOffset(10,8),Size=UDim2.fromOffset(18,18),Image='rbxthumb://type=Asset&id=18505728250&w=150&h=150'},discord)
+discord.Text='    Copiar convite'
+local discordHovered,discordResult=false,nil
+local function paintDiscord()
+ local color=discordResult or (discordHovered and semantic.discordHover or semantic.discord)
+ TweenService:Create(discord,TweenInfo.new(.12),{BackgroundColor3=color}):Play()
+end
+connect(discord.MouseEnter,function() discordHovered=true;paintDiscord() end);connect(discord.MouseLeave,function() discordHovered=false;paintDiscord() end)
 local discordInfo=label(community,'',12,'muted',{Size=UDim2.new(1,0,0,20)})
 local inviteBox=create('TextBox',{Text='https://discord.gg/VCqxYy6e6',ClearTextOnFocus=false,TextEditable=false,Visible=false,Size=UDim2.new(1,0,0,30),Font=Enum.Font.BuilderSans,TextSize=13,TextXAlignment=Enum.TextXAlignment.Left,BorderSizePixel=0},community);bind(inviteBox,'BackgroundColor3','field');bind(inviteBox,'TextColor3','text');padding(inviteBox,8,0,8,0);round(inviteBox,6)
 local function refreshHomeTheme()
@@ -218,8 +282,10 @@ table.insert(refreshControls,refreshHomeTheme);refreshHomeTheme()
 connect(discord.Activated,function()
  local copier=setclipboard or toclipboard
  local ok=type(copier)=='function' and pcall(copier,inviteBox.Text)
+ discordResult=ok and Color3.fromRGB(35,115,75) or Color3.fromRGB(130,46,46);paintDiscord()
  if ok then discordInfo.Text='✓ Convite copiado.';discordInfo.TextColor3=semantic.success;inviteBox.Visible=false
- else discordInfo.Text='Copie o link abaixo:';discordInfo.TextColor3=semantic.warning;inviteBox.Visible=true end
+ else discordInfo.Text='Não foi possível copiar. Use o link abaixo:';discordInfo.TextColor3=semantic.error;inviteBox.Visible=true end
+ local result=discordResult;task.delay(2,function() if not destroyed and discordResult==result then discordResult=nil;paintDiscord() end end)
 end)
 
 local vb,vh=section(visual,'Aparência da interface');toggle(vb,'Visuals','Aparência da interface','Mostrar descrições','descriptions',vh);toggle(vb,'Visuals','Aparência da interface','Reduzir animações','animations',vh)
@@ -391,7 +457,8 @@ return {gui=gui,root=root,restore=restore,content=content,pages=pages,index=inde
   input.PlaceholderText=shellTranslate('Pesquisar opções...')
   if search.Visible then updateSearch() end
  end,
- setNotifications=function(enabled) state.notifyEnabled=enabled;if not enabled then pingNotice.Visible=false end end,
+ setNotifications=function(enabled) state.notifyEnabled=enabled;if not enabled then hidePingNotice() end end,
+ setHudPreference=setHudPreference,
  setAnimations=function(enabled)
   shellAnimations=enabled
   if not enabled and openingTween then local previous=openingTween;local target=openingTarget;openingTween=nil;openingTarget=nil;previous:Cancel();if target then uiScale.Scale=target end end
@@ -414,7 +481,9 @@ return {gui=gui,root=root,restore=restore,content=content,pages=pages,index=inde
     end
 
 local shellOk, v2Shell = pcall(buildV2Shell)
-if not shellOk then warn('[Daishyn V2] Falha ao abrir GUI: '..tostring(v2Shell)); return end
+if not shellOk then bootstrap.cancel();warn('[Daishyn V2] Falha ao abrir GUI: '..tostring(v2Shell)); return end
+bootstrap.shell=v2Shell.gui
+if bootstrap.cancelled then v2Shell.gui:Destroy();return end
 task.delay(25,function() if v2Shell.gate and v2Shell.gate.Parent then v2Shell.gateText.Text='Ainda carregando. Verifique a conexão e o console do executor.' end end)
 -- A escolha de idioma ocorre antes da tela de verificação.
 local introLanguage = nil
@@ -476,7 +545,8 @@ local function chooseIntroLanguage()
  if result and type(writefile)=="function" and type(isfolder)=="function" and type(makefolder)=="function" then pcall(function() if not isfolder("Daishyn") then makefolder("Daishyn") end;writefile("Daishyn/language.txt",result) end) end
  introLanguage=result;return result
 end
-if not chooseIntroLanguage() then if v2Shell.gui.Parent then v2Shell.gui:Destroy() end;return end
+if not chooseIntroLanguage() then bootstrap.cancel();return end
+if bootstrap.cancelled then return end
 
 -- Zoom Access conserva a verificação e utiliza a janela principal como apresentação.
 local function zoomAccessCheck()
@@ -579,8 +649,9 @@ end
 
 print("[Daishyn V2] Verificando acesso...")
 local okAccess, authorized = xpcall(zoomAccessCheck, function(e) return tostring(e) end)
+if bootstrap.cancelled then return end
 if not okAccess then v2Shell.gateText.Text="Falha ao iniciar a verificação de acesso. Veja o console."; warn("[Daishyn V2] Erro ao iniciar acesso: " .. tostring(authorized)); return end
-if not authorized then v2Shell.gui:Destroy(); warn("[Daishyn V2] Acesso não autorizado ou verificação cancelada."); return end
+if not authorized then bootstrap.cancel(); warn("[Daishyn V2] Acesso não autorizado ou verificação cancelada."); return end
 print("[Daishyn V2] Acesso autorizado; iniciando...")
 
 -- DAISHYN ZOOM | Interface inspirada
@@ -592,17 +663,6 @@ print("[Daishyn V2] Acesso autorizado; iniciando...")
      Hub com recursos locais e integrações existentes. Pílula ou tecla do painel abre/fecha. Erros: console (F9), prefixo [Daishyn]. ]]
 
 print("[Daishyn Zoom] 1.0.0-beta.1 iniciando...")
-pcall(function()
-    local g = Instance.new("ScreenGui")
-    g.Name = "DaishynBoot"; g.ResetOnSpawn = false; g.IgnoreGuiInset = true; g.DisplayOrder = 1001
-    g.Parent = (gethui and gethui()) or game:GetService("CoreGui")
-    local l = Instance.new("TextLabel")
-    l.Size = UDim2.new(0, 220, 0, 26); l.Position = UDim2.new(0.5, -110, 0, 6)
-    l.BackgroundColor3 = Color3.fromRGB(20, 20, 24); l.TextColor3 = Color3.new(1, 1, 1)
-    l.TextSize = 13; l.Font = Enum.Font.GothamBold; l.Text = "Daishyn: iniciando..."
-    l.Parent = g
-    task.delay(6, function() g:Destroy() end)
-end)
 
 local TweenService = game:GetService("TweenService")
 local HttpService = game:GetService("HttpService")
@@ -742,7 +802,7 @@ do
     }
     getgenv().__DaishynState = STATE
     _G.__DaishynState = STATE
-    STATE.onCleanup(function() if v2Shell.gui.Parent then v2Shell.gui:Destroy() end end)
+    STATE.onCleanup(function() if v2Shell.gui.Parent then v2Shell.gui:Destroy() end;if bootstrapEnv.__DaishynBootstrap==bootstrap then bootstrap.cancelled=true;bootstrapEnv.__DaishynBootstrap=nil end end)
     STATE.onCleanup(function() if _G.__DaishynState == STATE then _G.__DaishynState = nil end end)
 end
 
@@ -1654,6 +1714,12 @@ local function makeHotkey(row, id, defaultKey, fn, rightOffset, alwaysShown, onR
     }
 end
 
+function UI.findKeyConflict(name)
+    for id,binding in pairs(binds) do
+        if binding.key and binding.key.Name==name then return bindTitles[id] or id end
+    end
+    return nil
+end
 STATE.connect(UIS.InputBegan, function(input, processed)
     if UIS:GetFocusedTextBox() then return end
     if UI.captureGameKey and UI.captureGameKey(input) then return end
@@ -2251,6 +2317,7 @@ function G:button(o)
     local row = self:_row(o.Desc and 54 or 38, o.Title, o.Desc)
     if o.Tone == "success" then row:SetAttribute("SuccessTone", true);row.BackgroundColor3 = Color3.fromRGB(27, 63, 43) end
     local tlab, dlab = rowText(row, o.Title, o.Desc, 56)
+    if o.Emphasize then tlab.TextSize=17;tlab.Font=FONT.bold;tlab.Size=UDim2.new(1,-56,0,19) end
     label({
         Text = ">", TextSize = 16, TextColor3 = THEME.accent, TextXAlignment = Enum.TextXAlignment.Center,
         Position = UDim2.new(1, -18, 0, 0), Size = UDim2.new(0, 18, 1, 0),
@@ -2279,6 +2346,7 @@ function G:button(o)
             if dlab then dlab.Size = UDim2.new(1, -padding, 0, 24) end
         end)
     end
+    return {Row=row}
 end
 
 function G:keybind(o)
@@ -2448,7 +2516,7 @@ function G:slider(o)
         if dragging and isMove(input) then fromInput(input.Position) end
     end)
 
-    local obj = {}
+    local obj = {Row=row}
     function obj:Set(v) setValue(v, true) end
     register(o, function() return value end, function(v) setValue(tonumber(v) or min, true, typeStep) end, self)
     return obj
@@ -8106,6 +8174,8 @@ local function loadConfig(name, silent)
         if not silent then notify("Config", "Arquivo de config inválido.") end
         return false
     end
+    -- Migra a antiga opção duplicada de cenário para o controle único.
+    if data.hide_volleyball_lobby == true then data.antilag = true end
     -- Preserva atalhos de versões anteriores quando uma aba muda de posição.
     local migrated = {}
     for oldId, value in pairs(data) do
@@ -8382,6 +8452,8 @@ local extraTranslations = {
     ["Na visão de outros, você pode ficar atrasado."] = "Other players may see you lag behind.",
     ["Clique novamente para confirmar."] = "Click again to confirm.",
     ["Efeito RGB"] = "RGB effect", ["Alterna as cores dos efeitos durante a emissão."] = "Cycles effect colors during emission.",
+    ["HUD de sessão"] = "Session HUD", ["Tamanho dos indicadores"] = "Indicator size", ["Transparência do HUD"] = "HUD transparency",
+    ["Posição do HUD"] = "HUD position", ["Esquerda"] = "Left", ["Centro"] = "Center", ["Direita"] = "Right", ["Exibir ícones no HUD"] = "Show HUD icons",
     ["Gradiente"] = "Gradient", ["Transição contínua entre duas cores."] = "Continuous transition between two colors.",
     ["Velocidade do gradiente"] = "Gradient speed", ["Cor 1 do gradiente"] = "Gradient color 1", ["Cor 2 do gradiente"] = "Gradient color 2",
     ["Escolher cor"] = "Choose color", ["RGB da Bola / VFX"] = "Ball / VFX RGB", ["Anima as cores da bola e efeitos compatíveis."] = "Animates the ball and compatible effects.",
@@ -8576,14 +8648,13 @@ gLines:slider({Title = "Movimento: distância máxima", Id = "lines_move_dist", 
 
 local gPerf = Jogo.Desempenho:group("Otimização e desempenho")
 local setSceneAntiLag
-local sceneManual = false
 gPerf:toggle({
     Title = "Anti-Lag", Desc = "Oculta o cenário e as sombras, preservando a quadra e os efeitos.",
     Id = "antilag", Hotkey = true,
     Callback = function(v)
         Cfg.AntiLag = v
         if not v then alRestore() end
-        if setSceneAntiLag then setSceneAntiLag(Cfg.AntiLag or sceneManual) end
+        if setSceneAntiLag then setSceneAntiLag(Cfg.AntiLag) end
     end,
 })
 -- Anti-lag de cenário local: preserva as áreas da quadra identificadas no Explorer.
@@ -8628,7 +8699,7 @@ do
         for root, conn in pairs(scene.conns) do conn:Disconnect(); scene.conns[root] = nil end
         for inst, record in pairs(scene.values) do
             pcall(function()
-                if inst.Parent then inst[record.field] = record.original end
+                if inst.Parent and inst[record.field] == 1 then inst[record.field] = record.original end
             end)
             scene.values[inst] = nil
         end
@@ -8672,69 +8743,9 @@ do
     setSceneAntiLag = function(on)
         if scene.enabled ~= on then setEnabled(on) end
     end
-    gPerf:toggle({Title = "Anti-lag: cenário e sombras", Id = "hide_volleyball_lobby",
-        Desc = "Oculta cenário local e sombras, preservando áreas identificadas da quadra.", Callback = function(on)
-            sceneManual = on
-            setSceneAntiLag(Cfg.AntiLag or sceneManual)
-        end})
 end
--- Performance nativa | preferências locais, estado real não confirmado.
-do
-    local native = gPerf
-    local status = native:note("Estado real não sincronizado. As opções indicam a última preferência salva.")
-    local prefs, controls, pending = {}, {}, {}
-    local storage = FOLDER.."/native_performance.json"
-    if fsReady() and isfile and isfile(storage) then
-        local ok, data = pcall(function() return HttpService:JSONDecode(readfile(storage)) end)
-        if ok and type(data)=="table" then
-            for _, name in ipairs({"FastMode","UltraFastMode"}) do if type(data[name])=="boolean" then prefs[name]=data[name] end end
-        end
-    end
-    local function apply(name, value)
-        if not mine() then return end
-        if name == "FastMode" and not value then
-            controls[name]:Set(prefs[name] == true,true); status:SetText("Desative Fast Mode pelo jogo: comando de desativação não confirmado."); return
-        end
-        if pending[name] then controls[name]:Set(pending[name].desired,true); status:SetText("Solicitação já em andamento."); return end
-        local previous = prefs[name] == true
-        local remote = path(RS,"Packages","_Index","sleitnick_knit@1.7.0","knit","Services","SettingsService","RF","ChangeSetting")
-        if not remote or not remote:IsA("RemoteFunction") then controls[name]:Set(previous,true); status:SetText("Configuração nativa indisponível."); return end
-        pending[name] = {desired=value}
-        local ok, response = pcall(remote.InvokeServer,remote,name,value)
-        pending[name] = nil
-        if not mine() then return end
-        if not ok or response == false then
-            controls[name]:Set(previous,true); status:SetText(name..(ok and ": recusado" or ": erro ao solicitar")); return
-        end
-        prefs[name] = value; controls[name]:Set(value,true)
-        if fsReady() then pcall(function() writefile(storage,HttpService:JSONEncode(prefs)) end) end
-        status:SetText(name..(response == true and ": solicitação aceita; confirme no jogo" or ": enviado, sem confirmação de estado"))
-    end
-    controls.FastMode=native:toggle({Title="Fast Mode", KeepOnUnload=true, Desc="Configuração original do jogo.", Value=prefs.FastMode==true, Callback=function(v) apply("FastMode",v) end})
-    controls.UltraFastMode=native:toggle({Title="Ultra Fast Mode", KeepOnUnload=true, Desc="Configuração original; pode ocultar efeitos.", Value=prefs.UltraFastMode==true, Callback=function(v) apply("UltraFastMode",v) end})
-    native:button({Title="Aplicar preferências salvas", Callback=function()
-        for _, name in ipairs({"FastMode","UltraFastMode"}) do if mine() and prefs[name]~=nil then apply(name,prefs[name]) end end
-    end})
-
-end
-local gAL = gPerf
-gAL:note("O novo Anti-Lag oculta o cenário e preserva jogadores e efeitos; os ajustes abaixo não alteram esse modo.")
-for _, item in ipairs({
-    { "chars", "Personagens", "Skins e roupas dos outros jogadores (avatar do Roblox)." },
-    { "ball", "Bola", "Texturas e materiais da bola." },
-    { "court", "Quadra", "Cenário, materiais e texturas da quadra." },
-    { "fx", "Efeitos", "Partículas, rastros e luzes (score effects e outros)." },
-    { "light", "Iluminação e sombras", "Sombras, névoa e pós-processamento." },
-    { "quality", "Qualidade gráfica", "Nível de qualidade do Roblox." },
-}) do
-    gAL:toggle({
-        Title = item[2], Desc = item[3], Id = "al_" .. item[1], Value = true,
-        Callback = function(v)
-            AL.opts[item[1]] = v
-            alRefresh()
-        end,
-    })
-end
+-- Fast Mode e Ultra Fast Mode foram retirados enquanto não houver confirmação
+-- confiável da leitura e da alteração do estado nativo.
 
 local PersonagemPage = UI.tab("Character")
 local Personagem = { Movimento = PersonagemPage, Camera = PersonagemPage }
@@ -8869,22 +8880,35 @@ gList:toggle({
     end,
 })
 local rgbControl, gradientControl
+local rgbRows, gradientRows = {}, {}
+local function updateColorRows()
+    local function show(row,visible)
+        if row.Visible==visible then return end
+        row.Visible=visible
+        if visible and animLevel>0 then row.BackgroundTransparency=1;tween(row,{BackgroundTransparency=0},.15) end
+    end
+    for _,row in ipairs(rgbRows) do show(row,FXPalette.rgbEnabled) end
+    for _,row in ipairs(gradientRows) do show(row,FXPalette.gradientEnabled) end
+end
 rgbControl=gList:toggle({Title="Efeito RGB", Desc="Alterna as cores dos efeitos durante a emissão.", Id="fx_rgb", Callback=function(v)
     FXPalette.rgbEnabled=v
     if v then FXPalette.gradientEnabled=false;if gradientControl then gradientControl:Set(false,true) end end
+    updateColorRows()
 end})
 gradientControl=gList:toggle({Title="Gradiente", Desc="Transição contínua entre duas cores.", Id="fx_gradient", Callback=function(v)
     FXPalette.gradientEnabled=v
     if v then FXPalette.rgbEnabled=false;rgbControl:Set(false,true) end
+    updateColorRows()
 end})
-gList:slider({Title="Velocidade do gradiente", Id="fx_gradient_speed", Min=0.25, Max=3, Step=0.25, Value=1, Callback=function(v) FXPalette.gradientSpeed=math.clamp(tonumber(v) or 1,0.25,3) end})
+gradientRows[#gradientRows+1]=gList:slider({Title="Velocidade do gradiente", Id="fx_gradient_speed", Min=0.25, Max=3, Step=0.25, Value=1, Callback=function(v) FXPalette.gradientSpeed=math.clamp(tonumber(v) or 1,0.25,3) end}).Row
 for _,item in ipairs({{"Cor 1 do gradiente","gradientA",Color3.fromRGB(255,100,190)},{"Cor 2 do gradiente","gradientB",Color3.fromRGB(65,120,255)}}) do
-    gList:button({Title=item[1], Desc="Escolher cor", Callback=function()
+    gradientRows[#gradientRows+1]=gList:button({Title=item[1], Desc="Escolher cor", Callback=function()
         if UI.openCustomPalette then UI.openCustomPalette(item[1],function() return FXPalette[item[2]] end,function(c) FXPalette[item[2]]=c or item[3] end)
         else notify("Paleta","A paleta ainda está carregando.") end
-    end})
+    end}).Row
 end
-gList:slider({Title="Velocidade RGB", Desc="Velocidade de variação das cores.", Id="fx_rgb_speed", Min=0.25, Max=3, Step=0.25, Value=1, Callback=function(v) FXPalette.rgbSpeed=math.clamp(tonumber(v) or 1,0.25,3) end})
+rgbRows[#rgbRows+1]=gList:slider({Title="Velocidade RGB", Desc="Velocidade de variação das cores.", Id="fx_rgb_speed", Min=0.25, Max=3, Step=0.25, Value=1, Callback=function(v) FXPalette.rgbSpeed=math.clamp(tonumber(v) or 1,0.25,3) end}).Row
+updateColorRows()
 local addKey = "Adicionar efeito..."
 local addDD
 addDD = gList:dropdown({
@@ -9100,7 +9124,7 @@ Visuais.Cosmeticos:group("Catálogo"):button({
 
 local MiscPage = UI.tab("Misc")
 local rejoinGroup = MiscPage:group("Sessão")
-rejoinGroup:button({Title = "Rollback e reentrar", Desc = "Tenta reverter ações recentes e entrar novamente.", Confirm = true, Destructive = true, ConfirmMessage = "Deseja tentar o rollback e reentrar?", Callback = function()
+rejoinGroup:button({Title = "Rollback", Desc = "Tenta reverter ações recentes e entrar novamente.", Emphasize = true, Confirm = true, Destructive = true, ConfirmMessage = "Deseja tentar o rollback e reentrar?", Callback = function()
         local remote = path(RS, "Packages", "_Index", "sleitnick_knit@1.7.0", "knit", "Services", "SettingsService", "RF", "UpdateKeybind")
         if not remote or not remote:IsA("RemoteFunction") then notify("Rollback", "Remote indisponível."); return end
         local ok, result = pcall(remote.InvokeServer, remote, "MouseButton1", true, "Spike\226\128\139\143")
@@ -9110,7 +9134,7 @@ rejoinGroup:button({Title = "Rollback e reentrar", Desc = "Tenta reverter açõe
         local joined, err = pcall(function() game:GetService("TeleportService"):Teleport(game.PlaceId, LP) end)
         if not joined then notify("Rollback", "Não foi possível reentrar: " .. tostring(err)) end
     end})
-rejoinGroup:button({Title = "Reentrar no servidor", Desc = "Abre uma confirmação antes de reentrar no servidor.", Confirm = true, Tone = "success", ConfirmMessage = "Deseja entrar novamente no servidor?", Callback = function()
+rejoinGroup:button({Title = "Rejoin", Desc = "Abre uma confirmação antes de reentrar no servidor.", Emphasize = true, Confirm = true, ConfirmMessage = "Deseja entrar novamente no servidor?", Callback = function()
     local service = game:GetService("TeleportService")
     local ok, err = pcall(function()
         if game.JobId ~= "" then service:TeleportToPlaceInstance(game.PlaceId, game.JobId, LP)
@@ -9204,6 +9228,7 @@ do
     local draftFile = FOLDER .. "/keybind-draft.json"
     local function validKey(value)
         local text = tostring(value or ""):gsub("^%s+", ""):gsub("%s+$", "")
+        if text:match("^[a-zA-Z]$") then text=text:upper() end
         if text == "MouseButton1" or text == "MouseButton2" or text == "MouseButton3" then return text end
         local ok, key = pcall(function() return Enum.KeyCode[text] end)
         if ok and key and key ~= Enum.KeyCode.Unknown and key ~= Enum.KeyCode.Escape then return key.Name end
@@ -9263,6 +9288,8 @@ do
                 local key = validKey(raw)
                 if not key then return false, "Tecla inválida em " .. action end
                 if used[key] then return false, "Tecla repetida: " .. key end
+                local conflict=UI.findKeyConflict and UI.findKeyConflict(key)
+                if conflict then return false, "Conflito com atalho do Zoom: " .. tostring(conflict) .. " (" .. key .. ")" end
                 used[key] = true
                 count += 1
             end
@@ -9303,7 +9330,7 @@ do
     for _, action in ipairs(keys.actions) do
         keys.draft[action] = validKey(restoredDraft[action]) or ""
         keys.boxes[action] = group:input({Title = action, Placeholder = "E ou MouseButton1", Value = keys.draft[action],
-            Callback = function(value) keys.draft[action] = tostring(value or ""); saveDraft() end})
+            Callback = function(value) local raw=tostring(value or "");local normalized=validKey(raw);keys.draft[action]=normalized or raw;if normalized and normalized~=raw then keys.boxes[action]:Set(normalized) end;saveDraft() end})
     end
     -- Captura compartilhada com os hotkeys da interface, com expiração e cancelamento.
     local capture, captureAt
@@ -9498,6 +9525,11 @@ MiscPage.needsReflow = true; MiscPage:reflow()
 ConfigPage.groups[#ConfigPage.groups+1] = gLang.card
 ConfigPage.needsReflow = true; ConfigPage:reflow()
 local Config = { Aparencia = ConfigPage, Menu = ConfigPage, Salvas = ConfigPage }
+local hudGroup=ConfigPage:group("HUD de sessão")
+hudGroup:slider({Title="Tamanho dos indicadores",Id="hud_scale",Min=70,Max=150,Step=5,Value=100,Callback=function(v) v2Shell.setHudPreference('size',v) end})
+hudGroup:slider({Title="Transparência do HUD",Id="hud_transparency",Min=0,Max=85,Step=5,Value=30,Callback=function(v) v2Shell.setHudPreference('transparency',v) end})
+hudGroup:dropdown({Title="Posição do HUD",Id="hud_position",Options={"Esquerda","Centro","Direita"},Value="Centro",Callback=function(v) v2Shell.setHudPreference('position',v) end})
+hudGroup:toggle({Title="Exibir ícones no HUD",Id="hud_icons",Value=true,Callback=function(v) v2Shell.setHudPreference('icons',v) end})
 local floatPanels = UI.createStatusPanels()
 local floatGroup = ConfigPage:group("Janelas flutuantes")
 floatGroup:toggle({Title = "Mostrar opções ativas", Id = "float_active_options", Callback = function(v) floatPanels.active.Visible = v end})

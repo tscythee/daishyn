@@ -1,5 +1,17 @@
 # Alterações do Daishyn Zoom
 
+## Revisão de interface — teste
+
+- Reorganiza o HUD de sessão em indicadores individuais e adiciona ajustes essenciais.
+- Acrescenta aviso de latência persistente com tolerância a oscilações e intervalo entre alertas.
+- Antecipada a limpeza da execução anterior e removido o painel de inicialização separado.
+- Compacta o Anti-Lag de cenário; remove controles sem efeito e suspende Fast Mode e Ultra Fast Mode enquanto seus estados não forem confirmados.
+- Ajusta a apresentação de Rejoin, Rollback, Discord e das opções dependentes de RGB e gradiente.
+- Normaliza letras e identifica conflitos entre os atalhos configurados e atalhos do Zoom.
+
+Esta versão ainda exige teste no jogo; Shift Lock nativo, controles adicionais e a remoção integral da arquitetura híbrida permanecem pendentes. Consulte REVISAO_INTERFACE_TESTE.md.
+
+
 ## Gradiente, RGB da bola e verificação
 
 - Adiciona gradiente de duas cores aos Score Effects, com seletores circulares e velocidade ajustável. RGB e gradiente são modos alternativos no mesmo efeito.
