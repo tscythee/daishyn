@@ -1,4 +1,6 @@
-# Revisão de interface — versão para testes
+# Revisão de interface — histórico
+
+**Atualização posterior:** as categorias de Anti-Lag, Ultra Fast Mode, o indicador de Auto Shift e os controles Bump, Special e Ultimate foram reintegrados. O detector agora lê o vetor Gameplay_TiltDirection quando disponível. Os trechos abaixo descrevem a revisão anterior e suas observações continuam úteis para validação.
 
 A revisão parte do código atual, sem acesso ao cliente em execução ou à hierarquia de interface do jogo. Ela precisa de validação no executor e em computador e dispositivo móvel antes de substituir a versão estável.
 

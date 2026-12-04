@@ -1,5 +1,14 @@
 # Alterações do Daishyn Zoom
 
+## Controles, tilt e otimização
+
+- Exibe o vetor `Gameplay_TiltDirection` dos outros jogadores quando disponível; caso contrário, mostra a estimativa de movimento identificada como tal.
+- Sincroniza a cor dos indicadores MouseLock e MouseLockComputer com o Auto Shift, preservando o último valor observado e respeitando o estado nativo quando identificável.
+- Acrescenta Bump, Special e Ability / Ultimate aos controles, apresenta Rec / Set, normaliza letras e remove os botões Capturar.
+- Reativa as categorias de Anti-Lag e devolve o Ultra Fast Mode como uma solicitação explícita à configuração nativa do jogo. A restauração das categorias preserva alterações feitas por outros sistemas depois da aplicação.
+- Necessita de validação em jogo para os vetores, a sincronização nativa, os atalhos e a configuração Ultra Fast Mode.
+
+
 ## Revisão de interface — teste
 
 - Reorganiza o HUD de sessão em indicadores individuais e adiciona ajustes essenciais.

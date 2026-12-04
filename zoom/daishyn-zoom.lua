@@ -1722,7 +1722,6 @@ function UI.findKeyConflict(name)
 end
 STATE.connect(UIS.InputBegan, function(input, processed)
     if UIS:GetFocusedTextBox() then return end
-    if UI.captureGameKey and UI.captureGameKey(input) then return end
     if input.UserInputType ~= Enum.UserInputType.Keyboard then return end
     if capturing then
         local cap = capturing
@@ -7058,7 +7057,7 @@ end)
 
 local AL = {
     saved = {}, conn = nil, hb = nil, queue = {}, qi = 1, ql = nil, sql = nil, token = 0,
-    opts = { chars = true, ball = true, court = true, fx = true, light = true, quality = true },
+    opts = { scene = true, chars = true, ball = true, court = true, fx = true, light = true, quality = true },
 }
 -- As duas opções compartilham sombras; preserva o valor anterior até ambas desligarem.
 local shadowState = {original = nil, antiLag = false, scene = false}
@@ -7088,8 +7087,9 @@ local function alSet(inst, prop, val)
         saved = {}
         AL.saved[inst] = saved
     end
-    if saved[prop] == nil then saved[prop] = cur end
-    pcall(function() inst[prop] = val end)
+    if saved[prop] == nil then saved[prop] = {original=cur,applied=val} end
+    local changed=pcall(function() inst[prop] = val end)
+    if changed then saved[prop].applied=val end
 end
 
 local function alCharacterOf(inst)
@@ -7124,6 +7124,8 @@ local function alInst(i)
     end
     local cat = alCategory(i)
     if not cat or not AL.opts[cat] then return end
+    local sceneRecord = getgenv().__DaishynSceneRecovery
+    if type(sceneRecord)=="table" and sceneRecord[i] then return end
     if particle then
         alSet(i, "Enabled", false)
         return
@@ -7238,8 +7240,8 @@ local function alRestore(sync)
     local function run()
         local n = 0
         for inst, props in pairs(saved) do
-            for prop, val in pairs(props) do
-                pcall(function() inst[prop] = val end)
+            for prop, record in pairs(props) do
+                pcall(function() if inst[prop]==record.applied then inst[prop]=record.original end end)
             end
             n += 1
         end
@@ -7260,7 +7262,7 @@ end
 
 local alBusy, alDirty = false, false
 local function alRefresh()
-    if not Cfg.AntiLag or not AL.hb then return end
+    if not Cfg.AntiLag then return end
     if alBusy then
         alDirty = true
         return
@@ -7484,7 +7486,7 @@ local function tiltSet(on)
                     if record and record.head ~= head then tiltClear(player); record = nil end
                     if not record then
                         local gui = Instance.new("BillboardGui")
-                        gui.Name = "DaishynTiltEstimate"; gui.Size = UDim2.fromOffset(148, 30)
+                        gui.Name = "DaishynTiltEstimate"; gui.Size = UDim2.fromOffset(230, 30)
                         gui.StudsOffsetWorldSpace = Vector3.new(0, 4.5, 0); gui.AlwaysOnTop = true; gui.Adornee = head; gui.Parent = head
                         local label = Instance.new("TextLabel")
                         label.Size = UDim2.fromScale(1,1); label.BackgroundColor3 = Color3.fromRGB(13, 26, 32)
@@ -7493,15 +7495,20 @@ local function tiltSet(on)
                         local corner = Instance.new("UICorner"); corner.CornerRadius = UDim.new(0,6); corner.Parent = label
                         record = {gui=gui, label=label, head=head}; Tilt.records[player] = record
                     end
+                    local direction=player:GetAttribute("Gameplay_TiltDirection")
+                    if typeof(direction)=="Vector3" then
+                        record.label.Text=string.format("Tilt: X %.2f  Y %.2f  Z %.2f",direction.X,direction.Y,direction.Z)
+                    else
                     local v = root.AssemblyLinearVelocity
                     local localV = root.CFrame:VectorToObjectSpace(Vector3.new(v.X,0,v.Z))
                     local horizontal = math.sqrt(localV.X*localV.X + localV.Z*localV.Z)
-                    if horizontal < 1.5 then record.label.Text = "Tilt: Sem movimento"
+                    if horizontal < 1.5 then record.label.Text = "Movimento (estimado): parado"
                     else
                         local leftRight = localV.X > 1.5 and "Direita" or (localV.X < -1.5 and "Esquerda" or "")
                         local forwardBack = localV.Z < -1.5 and "Frente" or (localV.Z > 1.5 and "Trás" or "")
                         local direction = forwardBack ~= "" and leftRight ~= "" and (forwardBack .. " + " .. leftRight) or (forwardBack ~= "" and forwardBack or leftRight)
-                        record.label.Text = "Tilt: " .. (direction ~= "" and direction or "Sem movimento")
+                        record.label.Text = "Movimento (estimado): " .. (direction ~= "" and direction or "Sem movimento")
+                    end
                     end
                 else tiltClear(player) end
             end
@@ -7511,6 +7518,43 @@ end
 STATE.onCleanup(function() tiltSet(false) end)
 
 local SL = { on = false, conn = nil, orig = nil, delayMs = 30, generation = 0 }
+SL.indicators={}
+local function slIndicatorClear()
+    for button,record in pairs(SL.indicators) do
+        if record.connection then record.connection:Disconnect() end
+        pcall(function()
+            if button.Parent and button.ImageColor3==record.applied then
+                local native=game:GetService("UserInputService").MouseBehavior==Enum.MouseBehavior.LockCenter
+                button.ImageColor3=native and record.applied or record.original
+            end
+        end)
+        SL.indicators[button]=nil
+    end
+    if SL.guiConnection then SL.guiConnection:Disconnect();SL.guiConnection=nil end
+end
+local function slIndicatorTrack(button)
+    if not SL.on or SL.indicators[button] or not button:IsA("ImageButton") then return end
+    local current=button.ImageColor3
+    local record={original=current,applied=Color3.fromRGB(0,166,255),writing=false}
+    SL.indicators[button]=record
+    record.connection=button:GetPropertyChangedSignal("ImageColor3"):Connect(function()
+        if record.writing or not SL.on or button.ImageColor3==record.applied then return end
+        record.original=button.ImageColor3
+        record.writing=true;button.ImageColor3=record.applied;record.writing=false
+    end)
+    record.writing=true;button.ImageColor3=record.applied;record.writing=false
+end
+local function slIndicatorStart()
+    local playerGui=LP:FindFirstChildOfClass("PlayerGui")
+    if not playerGui then return end
+    local function check(obj)
+        if obj.Name~="MouseLock" and obj.Name~="MouseLockComputer" then return end
+        local gameFrame=obj.Parent
+        if gameFrame and gameFrame.Name=="Game" and gameFrame.Parent and gameFrame.Parent.Name=="Interface" and gameFrame.Parent.Parent==playerGui then slIndicatorTrack(obj) end
+    end
+    for _,node in ipairs(playerGui:GetDescendants()) do check(node) end
+    SL.guiConnection=playerGui.DescendantAdded:Connect(function(node) task.defer(function() if SL.on and node.Parent then check(node) end end) end)
+end
 local function slHumanoid()
     local char = LP.Character
     return char and char:FindFirstChildOfClass("Humanoid")
@@ -7518,6 +7562,8 @@ end
 local function slSet(on)
     SL.on = on
     SL.generation += 1
+    slIndicatorClear()
+    if on then slIndicatorStart() end
     local hum = slHumanoid()
     if on then
         if hum and SL.orig == nil then SL.orig = hum.AutoRotate end
@@ -8649,12 +8695,13 @@ gLines:slider({Title = "Movimento: distância máxima", Id = "lines_move_dist", 
 local gPerf = Jogo.Desempenho:group("Otimização e desempenho")
 local setSceneAntiLag
 gPerf:toggle({
-    Title = "Anti-Lag", Desc = "Oculta o cenário e as sombras, preservando a quadra e os efeitos.",
+    Title = "Anti-Lag", Desc = "Aplica as categorias selecionadas abaixo.",
     Id = "antilag", Hotkey = true,
     Callback = function(v)
         Cfg.AntiLag = v
         if not v then alRestore() end
-        if setSceneAntiLag then setSceneAntiLag(Cfg.AntiLag) end
+        if setSceneAntiLag then setSceneAntiLag(Cfg.AntiLag and AL.opts.scene) end
+        if v then alRefresh() end
     end,
 })
 -- Anti-lag de cenário local: preserva as áreas da quadra identificadas no Explorer.
@@ -8744,8 +8791,29 @@ do
         if scene.enabled ~= on then setEnabled(on) end
     end
 end
--- Fast Mode e Ultra Fast Mode foram retirados enquanto não houver confirmação
--- confiável da leitura e da alteração do estado nativo.
+gPerf:toggle({Title="Cenário",Id="al_scene",Value=true,Desc="Oculta o cenário fora da quadra e suas sombras.",Callback=function(v)
+    AL.opts.scene=v
+    if Cfg.AntiLag then alRestore();setSceneAntiLag(v);alRefresh() end
+end})
+for _,item in ipairs({{"chars","Personagens"},{"ball","Bola"},{"court","Quadra"},{"fx","Efeitos"},{"light","Iluminação e sombras"},{"quality","Qualidade gráfica"}}) do
+    gPerf:toggle({Title=item[2],Id="al_"..item[1],Value=true,Callback=function(v) AL.opts[item[1]]=v;alRefresh() end})
+end
+-- A API nativa não informa necessariamente o estado atual; solicita apenas por ação explícita.
+do
+    local control,pending
+    local status=gPerf:note("Ultra Fast Mode: confirme o estado nas configurações do jogo.")
+    control=gPerf:toggle({Title="Ultra Fast Mode",Desc="Envia a alteração à configuração nativa do jogo.",KeepOnUnload=true,Callback=function(v)
+        if pending then control:Set(not v,true);return end
+        local remote=path(RS,"Packages","_Index","sleitnick_knit@1.7.0","knit","Services","SettingsService","RF","ChangeSetting")
+        if not remote or not remote:IsA("RemoteFunction") then control:Set(not v,true);status:SetText("Ultra Fast Mode: configuração nativa indisponível.");return end
+        pending=true
+        local ok,response=pcall(remote.InvokeServer,remote,"UltraFastMode",v)
+        pending=false
+        if not mine() then return end
+        if not ok or response==false then control:Set(not v,true);status:SetText("Ultra Fast Mode: solicitação falhou ou foi recusada.")
+        else status:SetText("Ultra Fast Mode: solicitação enviada; confirme no jogo.") end
+    end})
+end
 
 local PersonagemPage = UI.tab("Character")
 local Personagem = { Movimento = PersonagemPage, Camera = PersonagemPage }
@@ -8983,9 +9051,9 @@ gPred:slider({
 })
 
 local gTilt = BallPage:group("Detector de tilt")
-gTilt:toggle({Title = "Detector de tilt (estimado)", Desc = "Estima a direção pelo movimento dos outros jogadores em relação ao corpo.", Id = "tilt_estimate",
+gTilt:toggle({Title = "Detector de tilt", Desc = "Mostra o vetor de tilt disponível; caso contrário, estima o movimento.", Id = "tilt_estimate",
     Callback = function(v) tiltSet(v) end})
-gTilt:note("As teclas e a direção da câmera dos outros jogadores não são transmitidas; a indicação pode divergir do tilt real.")
+gTilt:note("O vetor é mostrado como recebido. Quando indisponível, é exibida uma estimativa de movimento.")
 
 local gBall = Visuais.Cosmeticos:group("Skin da bola")
 local ballDropdown = gBall:dropdown({
@@ -9223,7 +9291,7 @@ gIdentity:toggle({Title = "Personalizar nível", Id = "identity_level_on",
 
 -- Controles nativos: somente ações confirmadas nas referências fornecidas.
 do
-    local keys = { actions = { "Block", "Dive", "Set", "JumpSet" }, draft = {}, boxes = {}, presets = {}, confirmed = {}, presetName = "", renameTo = "" }
+    local keys = { actions = { "Block", "Dive", "Set", "JumpSet", "Bump", "Special", "Ultimate" }, draft = {}, boxes = {}, presets = {}, confirmed = {}, presetName = "", renameTo = "" }
     local presetFile = FOLDER .. "/keybind-presets.json"
     local draftFile = FOLDER .. "/keybind-draft.json"
     local function validKey(value)
@@ -9329,40 +9397,8 @@ do
     local group = page:group("Controles do jogo")
     for _, action in ipairs(keys.actions) do
         keys.draft[action] = validKey(restoredDraft[action]) or ""
-        keys.boxes[action] = group:input({Title = action, Placeholder = "E ou MouseButton1", Value = keys.draft[action],
+        keys.boxes[action] = group:input({Title = action == "Set" and "Rec / Set" or (action == "Ultimate" and "Ability / Ultimate" or action), Placeholder = "E ou MouseButton1", Value = keys.draft[action],
             Callback = function(value) local raw=tostring(value or "");local normalized=validKey(raw);keys.draft[action]=normalized or raw;if normalized and normalized~=raw then keys.boxes[action]:Set(normalized) end;saveDraft() end})
-    end
-    -- Captura compartilhada com os hotkeys da interface, com expiração e cancelamento.
-    local capture, captureAt
-    local function stopCapture() capture, captureAt = nil, nil end
-    UI.captureGameKey = function(input)
-        if not capture then return false end
-        if os.clock() < captureAt then return true end
-        local key
-        if input.UserInputType == Enum.UserInputType.Keyboard then key = input.KeyCode.Name
-        elseif input.UserInputType == Enum.UserInputType.MouseButton1 or input.UserInputType == Enum.UserInputType.MouseButton2 or input.UserInputType == Enum.UserInputType.MouseButton3 then key = input.UserInputType.Name end
-        if not key then return true end
-        local action = capture
-        stopCapture()
-        if key == "Escape" then notify("Keybinds", "Captura cancelada."); return true end
-        local candidate = validKey(key)
-        if candidate then
-            keys.draft[action] = candidate
-            keys.boxes[action]:Set(candidate)
-            saveDraft()
-            notify("Keybinds", action .. ": " .. candidate .. " (use Aplicar)")
-        end
-        return true
-    end
-    local function beginCapture(action)
-        capture, captureAt = action, os.clock() + 0.18
-        local stamp = captureAt
-        notify("Keybinds", "Pressione uma tecla para " .. action .. "; ESC cancela.")
-        task.delay(10, function() if mine() and captureAt == stamp then stopCapture(); notify("Keybinds", "Captura expirada.") end end)
-    end
-    STATE.onCleanup(function() stopCapture(); UI.captureGameKey = nil end)
-    for _, action in ipairs(keys.actions) do
-        group:button({Title = "Capturar " .. action, Callback = function() beginCapture(action) end})
     end
     group:button({Title = "Aplicar", Desc = "Envia somente as teclas preenchidas.", Callback = applyDraft})
     group:button({Title = "Limpar campos", Desc = "Não altera controles do jogo.", Callback = function() setDraft({}) end})
