@@ -495,10 +495,12 @@ local hidden={}
 for _,page in pairs(v2Shell.pages) do hidden[page]=page.Visible;page.Visible=false end
 for _,child in ipairs(sidebar:GetChildren()) do if child:IsA("GuiObject") then hidden[child]=child.Visible;child.Visible=false end end
 for _,child in ipairs({v2Shell.searchButton,v2Shell.collapse,v2Shell.minimize}) do hidden[child]=child.Visible;child.Visible=false end
-v2Shell.title.Text=L("Verificação","Verification");v2Shell.gate.Visible=false
+v2Shell.title.Text=L("Verificação","Verification");v2Shell.gate.Visible=true
+v2Shell.gateText.Text=L("Verificando acesso...","Checking access...")
 local tab=Instance.new("TextButton");tab.Text=L("Verificação","Verification");tab.Font=Enum.Font.BuilderSansMedium;tab.TextSize=14;tab.TextColor3=Color3.new(1,1,1);tab.BackgroundColor3=Color3.fromRGB(43,43,48);tab.BorderSizePixel=0;tab.Size=UDim2.new(1,-2,0,34);tab.LayoutOrder=-1;tab.Parent=sidebar
 local tabRound=Instance.new("UICorner");tabRound.CornerRadius=UDim.new(0,6);tabRound.Parent=tab
-local frame=Instance.new("Frame");frame.Name="AccessPanel";frame.AnchorPoint=Vector2.new(.5,.5);frame.Position=UDim2.fromScale(.5,.5);frame.Size=UDim2.new(1,-20,1,-20);frame.BackgroundColor3=Color3.fromRGB(31,31,35);frame.BorderSizePixel=0;frame.Parent=v2Shell.content
+tab.Visible=false
+local frame=Instance.new("Frame");frame.Visible=false;frame.Name="AccessPanel";frame.AnchorPoint=Vector2.new(.5,.5);frame.Position=UDim2.fromScale(.5,.5);frame.Size=UDim2.new(1,-20,1,-20);frame.BackgroundColor3=Color3.fromRGB(31,31,35);frame.BorderSizePixel=0;frame.Parent=v2Shell.content
 local constraint=Instance.new("UISizeConstraint");constraint.MaxSize=Vector2.new(500,400);constraint.Parent=frame
 local corner=Instance.new("UICorner");corner.CornerRadius=UDim.new(0,10);corner.Parent=frame
 local function text(value,y,height,fontSize,color)
@@ -532,28 +534,34 @@ copy.Activated:Connect(function()
 end)
 copyNick.Activated:Connect(function() status.Text=copyText(player.Name) and L("Nick copiado.","Username copied.") or L("Não foi possível copiar o nick.","Could not copy username.") end)
 eye.Activated:Connect(function() showing=not showing;updateAccount() end)
+local function showVerification()
+ v2Shell.gate.Visible=false;tab.Visible=true;frame.Visible=true
+end
 local sequence=0
+local pending=false
 local finished = Instance.new("BindableEvent")
 local screenClosed=gui.Destroying:Connect(function() sequence+=1;finished:Fire(false) end)
 local function verify()
+ if pending then return end
+ pending=true
  sequence+=1;local current=sequence;status.Text=L("Verificando acesso...","Checking access...")
- task.delay(3,function() if current==sequence and gui.Parent then frame.Visible=true end end)
  task.delay(75,function()
-  if current==sequence and gui.Parent then sequence+=1;frame.Visible=true;status.Text=L("A API demorou a responder. Tente novamente.","The API timed out. Please try again.") end
+  if current==sequence and pending and gui.Parent then pending=false;sequence+=1;showVerification();status.Text=L("A API demorou a responder. Tente novamente.","The API timed out. Please try again.") end
  end)
  task.spawn(function()
   local requester=request or http_request or (syn and syn.request)
-  if type(requester)~="function" then if current==sequence then frame.Visible=true; status.Text=L("Executor sem suporte a requisições HTTP.","HTTP requests are not supported.") end;return end
+  if type(requester)~="function" then if current==sequence then pending=false;showVerification(); status.Text=L("Executor sem suporte a requisições HTTP.","HTTP requests are not supported.") end;return end
   local ok,response=pcall(requester,{Url=API_URL.."/v1/access/"..tostring(player.UserId),Method="GET"})
   if current~=sequence or not gui.Parent then return end
+  pending=false
   local code=type(response)=="table" and tonumber(response.StatusCode or response.Status) or nil
-  if not ok or not code or code~=200 then frame.Visible=true; status.Text=L("API indisponível","API unavailable")..(code and " (HTTP "..code..")" or ".")..L(" Tente novamente."," Please try again.");return end
+  if not ok or not code or code~=200 then showVerification(); status.Text=L("API indisponível","API unavailable")..(code and " (HTTP "..code..")" or ".")..L(" Tente novamente."," Please try again.");return end
   local decoded,data=pcall(HttpService.JSONDecode,HttpService,response.Body or response.body or "")
-  if not decoded or type(data)~="table" or tostring(data.userId)~=tostring(player.UserId) or type(data.authorized)~="boolean" then frame.Visible=true; status.Text=L("Resposta inválida da API.","Invalid API response.");return end
+  if not decoded or type(data)~="table" or tostring(data.userId)~=tostring(player.UserId) or type(data.authorized)~="boolean" then showVerification(); status.Text=L("Resposta inválida da API.","Invalid API response.");return end
   if data.authorized then
    finished:Fire(true)
   else
-   frame.Visible=true
+   showVerification()
    status.Text=L("Conta não cadastrada. Use /access no Discord.","Account not registered. Use /access on Discord.")
   end
  end)
@@ -2731,11 +2739,11 @@ function G:weights(o)
             end
         end
     end
-    local function openPalette(name)
+    local function openPalette(name, getColor, setColor)
         if UI.closeWeightPalette then UI.closeWeightPalette() end
         UI.paletteEffectName = name
         for _, close in ipairs(openDropdowns) do close(false) end
-        local current = o.GetColor and o.GetColor(name) or Color3.fromRGB(180, 100, 255)
+        local current = (getColor and getColor()) or (o.GetColor and o.GetColor(name)) or Color3.fromRGB(180, 100, 255)
         local hue, saturation, brightness = current:ToHSV()
         local conns = {}
         local backdrop = new("TextButton", {Name="PaletteBackdrop",Text="",AutoButtonColor=false,
@@ -2814,11 +2822,11 @@ function G:weights(o)
         conns[#conns+1]=v2Shell.root:GetPropertyChangedSignal("AbsoluteSize"):Connect(placeBackdrop)
         conns[#conns+1]=UIS.InputBegan:Connect(function(input) if input.KeyCode==Enum.KeyCode.Escape then close() end end)
         closeBtn.Activated:Connect(close);cancelBtn.Activated:Connect(close);backdrop.Activated:Connect(close)
-        originalBtn.Activated:Connect(function() UI.call(o.OnSetColor,name,nil);close() end)
-        applyBtn.Activated:Connect(function() local selected=Color3.fromHSV(hue,saturation,brightness);UI.call(o.OnSetColor,name,selected);close() end)
+        originalBtn.Activated:Connect(function() if setColor then UI.call(setColor,nil) else UI.call(o.OnSetColor,name,nil) end;close() end)
+        applyBtn.Activated:Connect(function() local selected=Color3.fromHSV(hue,saturation,brightness);if setColor then UI.call(setColor,selected) else UI.call(o.OnSetColor,name,selected) end;close() end)
         redraw()
     end
-    if o.OnSetColor then UI.openEffectPalette = openPalette end
+    if o.OnSetColor then UI.openEffectPalette = openPalette; UI.openCustomPalette = openPalette end
     local function render()
         for _, f in ipairs(frames) do f:Destroy() end
         frames = {}
@@ -3183,7 +3191,39 @@ local FXPalette = {
         BlackHoleScoreEffect = {enabled = false, choice = "Roxo", custom = Color3.fromRGB(180,100,255)},
     },
     saved = {}, sharedColor = nil, rgbEnabled = false, rgbSpeed = 1,
+    gradientEnabled = false, gradientSpeed = 1,
+    gradientA = Color3.fromRGB(255,100,190), gradientB = Color3.fromRGB(65,120,255),
 }
+-- Um único relógio de cores, ativo somente enquanto houver efeitos para animar.
+local ColorAnimator = {jobs={}, connection=nil, elapsed=0}
+function ColorAnimator.add(job)
+    ColorAnimator.jobs[job]=true
+    if not ColorAnimator.connection then
+        ColorAnimator.connection=RunService.Heartbeat:Connect(function(dt)
+            ColorAnimator.elapsed+=dt
+            if ColorAnimator.elapsed<0.1 then return end
+            ColorAnimator.elapsed=0
+            local now=os.clock()
+            for fn in pairs(ColorAnimator.jobs) do
+                local ok,err=pcall(fn,now)
+                if not ok then ColorAnimator.jobs[fn]=nil;warn("[Daishyn] Animação de cor: "..tostring(err)) end
+            end
+            if not next(ColorAnimator.jobs) and ColorAnimator.connection then ColorAnimator.connection:Disconnect();ColorAnimator.connection=nil end
+        end)
+    end
+end
+function ColorAnimator.remove(job)
+    ColorAnimator.jobs[job]=nil
+    if not next(ColorAnimator.jobs) and ColorAnimator.connection then ColorAnimator.connection:Disconnect();ColorAnimator.connection=nil end
+end
+STATE.onCleanup(function() table.clear(ColorAnimator.jobs);if ColorAnimator.connection then ColorAnimator.connection:Disconnect();ColorAnimator.connection=nil end end)
+function FXPalette.dynamicColor(now)
+    if FXPalette.gradientEnabled then
+        local t=(1-math.cos(now*FXPalette.gradientSpeed*2*math.pi))/2
+        return FXPalette.gradientA:Lerp(FXPalette.gradientB,t)
+    end
+    return Color3.fromHSV((now*FXPalette.rgbSpeed)%1,1,1)
+end
 function FXPalette.restore()
     FXPalette.revision = (FXPalette.revision or 0) + 1
     for instance, old in pairs(FXPalette.saved) do
@@ -3198,8 +3238,8 @@ function FXPalette.apply(name)
     local color = (name == Cfg.Effect and FXPalette.sharedColor) or (settings and settings.enabled and (settings.choice == "Personalizada" and settings.custom or FXPalette.colors[settings.choice]))
     color = color or FXPalette.sharedColor
     local root = path(RS:FindFirstChild("Assets"), "ScoreEffect", name)
-    if not root or (not color and not FXPalette.rgbEnabled) then return end
-    if FXPalette.rgbEnabled then color=Color3.fromHSV((os.clock()*FXPalette.rgbSpeed)%1,1,1) end
+    if not root or (not color and not FXPalette.rgbEnabled and not FXPalette.gradientEnabled) then return end
+    if FXPalette.rgbEnabled or FXPalette.gradientEnabled then color=FXPalette.dynamicColor(os.clock()) end
     for _, instance in ipairs(root:GetDescendants()) do
         local sequence = instance:IsA("ParticleEmitter") or instance:IsA("Beam") or instance:IsA("Trail")
         local light = instance:IsA("PointLight") or instance:IsA("SpotLight") or instance:IsA("SurfaceLight")
@@ -3241,13 +3281,14 @@ STATE.onCleanup(FXPalette.restore)
 -- Anima somente componentes recém-criados que correspondem ao asset e estão próximos do ponto.
 FXPalette.flows = {}
 function FXPalette.startFlow(name, position)
-    if not FXPalette.rgbEnabled or type(name) ~= "string" or typeof(position) ~= "Vector3" then return end
+    if not (FXPalette.rgbEnabled or FXPalette.gradientEnabled) or type(name) ~= "string" or typeof(position) ~= "Vector3" then return end
     local asset = path(RS:FindFirstChild("Assets"), "ScoreEffect", name)
     if not asset then return end
     local signatures={}
     for _,node in ipairs(asset:GetDescendants()) do
         if node:IsA("ParticleEmitter") or node:IsA("Beam") or node:IsA("Trail") or node:IsA("PointLight") or node:IsA("SpotLight") or node:IsA("SurfaceLight") then
-            signatures[node.ClassName .. "|" .. node.Name .. "|" .. (node.Parent and node.Parent.Name or "")]=true
+            local key=node.ClassName .. "|" .. node.Name .. "|" .. (node.Parent and node.Parent.Name or "")
+            if signatures[key]==nil then signatures[key]=node.Color else signatures[key]=false end
         end
     end
     if not next(signatures) then return end
@@ -3257,6 +3298,7 @@ function FXPalette.startFlow(name, position)
     local function close()
         if flow.closed then return end;flow.closed=true
         for _,conn in ipairs(flow.connections) do conn:Disconnect() end
+        if flow.job then ColorAnimator.remove(flow.job) end
         for object,entry in pairs(flow.items) do
             pcall(function() if object.Parent and object.Color==entry.last then object.Color=entry.original end end)
         end
@@ -3279,18 +3321,21 @@ function FXPalette.startFlow(name, position)
         task.defer(function()
             if flow.closed or not node.Parent or not near(node) then return end
             local ok,original=pcall(function() return node.Color end)
-            if ok then flow.items[node]={original=original,last=original,sequence=node:IsA("ParticleEmitter") or node:IsA("Beam") or node:IsA("Trail")} end
+            if ok then flow.items[node]={original=signatures[signature] or original,last=original,sequence=node:IsA("ParticleEmitter") or node:IsA("Beam") or node:IsA("Trail")} end
         end)
     end
     flow.connections[#flow.connections+1]=workspace.DescendantAdded:Connect(inspect)
-    local elapsed=0
-    flow.connections[#flow.connections+1]=RunService.Heartbeat:Connect(function(dt)
-        elapsed+=dt;if elapsed<.1 then return end;elapsed=0
-        if not mine() or not FXPalette.rgbEnabled then close();return end
-        local phase=(os.clock()*FXPalette.rgbSpeed)%1
-        local points={}
-        for i=0,12 do local t=i/12;points[#points+1]=ColorSequenceKeypoint.new(t,Color3.fromHSV((phase+t)%1,1,1)) end
-        local sequence=ColorSequence.new(points);local color=Color3.fromHSV(phase,1,1)
+    flow.job=function(now)
+        if not mine() or not (FXPalette.rgbEnabled or FXPalette.gradientEnabled) then close();return end
+        local phase=(now*FXPalette.rgbSpeed)%1
+        local color=FXPalette.dynamicColor(now)
+        local sequence
+        if FXPalette.gradientEnabled then sequence=ColorSequence.new(color)
+        else
+            local points={}
+            for i=0,12 do local t=i/12;points[#points+1]=ColorSequenceKeypoint.new(t,Color3.fromHSV((phase+t)%1,1,1)) end
+            sequence=ColorSequence.new(points)
+        end
         for object,entry in pairs(flow.items) do
             if not object.Parent then flow.items[object]=nil else
                 local value=entry.sequence and sequence or color
@@ -3298,7 +3343,8 @@ function FXPalette.startFlow(name, position)
                 if ok then entry.last=value else flow.items[object]=nil end
             end
         end
-    end)
+    end
+    ColorAnimator.add(flow.job)
     task.delay(8,close)
 end
 STATE.onCleanup(function() for flow in pairs(FXPalette.flows) do flow.close() end end)
@@ -4540,6 +4586,61 @@ end)
 -- ============================================================
 local Ball = { clones = {}, saved = {}, follow = {}, conn = nil, folder = nil,
     touchConn = nil, touchConnecting = false, touchGeneration = 0 }
+
+-- O RGB da bola observa somente modelos de bola e suas cópias locais.
+local BallRGB = {enabled=false, speed=1, items={}, connection=nil}
+function BallRGB.belongs(node)
+    local parent=node
+    while parent and parent~=workspace do
+        if parent.Name=="DaishynLocalBalls" or (parent:IsA("Model") and parent.Name:match("^CLIENT_BALL_")) then return true end
+        parent=parent.Parent
+    end
+    return false
+end
+function BallRGB.inspect(node)
+    if not BallRGB.enabled or BallRGB.items[node] or not BallRGB.belongs(node) then return end
+    local sequence=node:IsA("ParticleEmitter") or node:IsA("Beam") or node:IsA("Trail")
+    local plain=node:IsA("BasePart") or node:IsA("PointLight") or node:IsA("SpotLight") or node:IsA("SurfaceLight")
+    if not (sequence or plain) then return end
+    local ok,color=pcall(function() return node.Color end)
+    if ok then BallRGB.items[node]={original=color,last=color,sequence=sequence};ColorAnimator.add(BallRGB.tick) end
+end
+function BallRGB.tick(now)
+    if not BallRGB.enabled or not mine() then ColorAnimator.remove(BallRGB.tick);return end
+    local color=Color3.fromHSV((now*BallRGB.speed)%1,1,1)
+    local sequence=ColorSequence.new(color)
+    for node,entry in pairs(BallRGB.items) do
+        if not node.Parent or not BallRGB.belongs(node) then BallRGB.items[node]=nil
+        else
+            local value=entry.sequence and sequence or color
+            local ok=pcall(function() node.Color=value end)
+            if ok then entry.last=value else BallRGB.items[node]=nil end
+        end
+    end
+    if not next(BallRGB.items) then ColorAnimator.remove(BallRGB.tick) end
+end
+function BallRGB.set(enabled)
+    enabled=enabled==true
+    if BallRGB.enabled==enabled then return end
+    BallRGB.enabled=enabled
+    if enabled then
+        BallRGB.connection=workspace.DescendantAdded:Connect(function(node) BallRGB.inspect(node) end)
+        for _,root in ipairs(workspace:GetChildren()) do
+            if root.Name=="DaishynLocalBalls" or (root:IsA("Model") and root.Name:match("^CLIENT_BALL_")) then
+                BallRGB.inspect(root)
+                for _,node in ipairs(root:GetDescendants()) do BallRGB.inspect(node) end
+            end
+        end
+    else
+        if BallRGB.connection then BallRGB.connection:Disconnect();BallRGB.connection=nil end
+        ColorAnimator.remove(BallRGB.tick)
+        for node,entry in pairs(BallRGB.items) do
+            pcall(function() if node.Parent and node.Color==entry.last then node.Color=entry.original end end)
+            BallRGB.items[node]=nil
+        end
+    end
+end
+STATE.onCleanup(function() BallRGB.set(false) end)
 
 local function ballStopTouch()
     Ball.touchGeneration += 1
@@ -7980,6 +8081,8 @@ local function collect()
         local c = FXPalette.sharedColor
         data.__effect_shared = {r = c.R, g = c.G, b = c.B}
     end
+    local a,b=FXPalette.gradientA,FXPalette.gradientB
+    data.__gradient_colors={{r=a.R,g=a.G,b=a.B},{r=b.R,g=b.G,b=b.B}}
     data.__skin_avatar_id = SkinCopy.currentId or 0
     return data
 end
@@ -8049,6 +8152,16 @@ local function loadConfig(name, silent)
         FXPalette.sharedColor = r and g and b and Color3.new(math.clamp(r,0,1),math.clamp(g,0,1),math.clamp(b,0,1)) or nil
     else
         FXPalette.sharedColor = nil
+    end
+    if type(data.__gradient_colors)=="table" then
+        local function readGradient(c, fallback)
+            if type(c)~="table" then return fallback end
+            local r,g,b=tonumber(c.r),tonumber(c.g),tonumber(c.b)
+            if not (r and g and b) then return fallback end
+            return Color3.new(math.clamp(r,0,1),math.clamp(g,0,1),math.clamp(b,0,1))
+        end
+        FXPalette.gradientA=readGradient(data.__gradient_colors[1],FXPalette.gradientA)
+        FXPalette.gradientB=readGradient(data.__gradient_colors[2],FXPalette.gradientB)
     end
     if FXPalette.persist then FXPalette.persist() end
     if refreshFxColorSummary then refreshFxColorSummary() end
@@ -8269,6 +8382,9 @@ local extraTranslations = {
     ["Na visão de outros, você pode ficar atrasado."] = "Other players may see you lag behind.",
     ["Clique novamente para confirmar."] = "Click again to confirm.",
     ["Efeito RGB"] = "RGB effect", ["Alterna as cores dos efeitos durante a emissão."] = "Cycles effect colors during emission.",
+    ["Gradiente"] = "Gradient", ["Transição contínua entre duas cores."] = "Continuous transition between two colors.",
+    ["Velocidade do gradiente"] = "Gradient speed", ["Cor 1 do gradiente"] = "Gradient color 1", ["Cor 2 do gradiente"] = "Gradient color 2",
+    ["Escolher cor"] = "Choose color", ["RGB da Bola / VFX"] = "Ball / VFX RGB", ["Anima as cores da bola e efeitos compatíveis."] = "Animates the ball and compatible effects.",
     ["Velocidade RGB"] = "RGB speed", ["Velocidade de variação das cores."] = "Color cycle speed.",
     ["Delay do Auto Shift (ms)"] = "Auto Shift delay (ms)",
     ["Atraso antes de virar após o pulo. Zero desativa o atraso."] = "Delay before turning after jumping. Zero disables the delay.",
@@ -8752,7 +8868,22 @@ gList:toggle({
         fxUpdate()
     end,
 })
-gList:toggle({Title="Efeito RGB", Desc="Alterna as cores dos efeitos durante a emissão.", Id="fx_rgb", Callback=function(v) FXPalette.rgbEnabled=v end})
+local rgbControl, gradientControl
+rgbControl=gList:toggle({Title="Efeito RGB", Desc="Alterna as cores dos efeitos durante a emissão.", Id="fx_rgb", Callback=function(v)
+    FXPalette.rgbEnabled=v
+    if v then FXPalette.gradientEnabled=false;if gradientControl then gradientControl:Set(false,true) end end
+end})
+gradientControl=gList:toggle({Title="Gradiente", Desc="Transição contínua entre duas cores.", Id="fx_gradient", Callback=function(v)
+    FXPalette.gradientEnabled=v
+    if v then FXPalette.rgbEnabled=false;rgbControl:Set(false,true) end
+end})
+gList:slider({Title="Velocidade do gradiente", Id="fx_gradient_speed", Min=0.25, Max=3, Step=0.25, Value=1, Callback=function(v) FXPalette.gradientSpeed=math.clamp(tonumber(v) or 1,0.25,3) end})
+for _,item in ipairs({{"Cor 1 do gradiente","gradientA",Color3.fromRGB(255,100,190)},{"Cor 2 do gradiente","gradientB",Color3.fromRGB(65,120,255)}}) do
+    gList:button({Title=item[1], Desc="Escolher cor", Callback=function()
+        if UI.openCustomPalette then UI.openCustomPalette(item[1],function() return FXPalette[item[2]] end,function(c) FXPalette[item[2]]=c or item[3] end)
+        else notify("Paleta","A paleta ainda está carregando.") end
+    end})
+end
 gList:slider({Title="Velocidade RGB", Desc="Velocidade de variação das cores.", Id="fx_rgb_speed", Min=0.25, Max=3, Step=0.25, Value=1, Callback=function(v) FXPalette.rgbSpeed=math.clamp(tonumber(v) or 1,0.25,3) end})
 local addKey = "Adicionar efeito..."
 local addDD
@@ -8859,6 +8990,8 @@ gBall:toggle({
         ballApplyAll()
     end,
 })
+
+gBall:toggle({Title="RGB da Bola / VFX", Desc="Anima as cores da bola e efeitos compatíveis.", Id="ball_rgb", Callback=function(v) BallRGB.set(v) end})
 
 local gJersey = Visuais.Cosmeticos:group("Camisa")
 local jerseyTeamDropdown

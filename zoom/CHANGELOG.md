@@ -1,5 +1,19 @@
 # Alterações do Daishyn Zoom
 
+## Gradiente, RGB da bola e verificação
+
+- Adiciona gradiente de duas cores aos Score Effects, com seletores circulares e velocidade ajustável. RGB e gradiente são modos alternativos no mesmo efeito.
+- Adiciona RGB independente para bolas e componentes visuais compatíveis, incluindo a substituição visual local. As cores são restauradas ao desativar quando a propriedade ainda corresponde à cor aplicada pelo script.
+- Compartilha o relógio das animações de cor, iniciado somente quando há componentes ativos, e salva os controles e as cores do gradiente nos perfis.
+- Mantém o painel de verificação oculto durante a consulta inicial, evita solicitações simultâneas e distingue conta não autorizada de falha de comunicação.
+- Documenta os requisitos de backend para sessões assinadas. A autenticação continua dependente da API em cada execução; não foi criado cache local de autorização.
+
+### Verificação e limitações
+
+- Sintaxe Luau e caminhos de estado, persistência e descarregamento revisados estaticamente. Ainda não testado no Roblox ou executor.
+- A animação de Score Effects depende da identificação de componentes compatíveis e dura até oito segundos; o RGB da bola acompanha componentes dentro dos modelos de bola ou de suas cópias locais. Efeitos fora dessas estruturas podem não ser detectados.
+
+
 ## Notificações e avisos da interface
 
 - Ações e atalhos, incluindo Max Charge, usam notificações laterais que não capturam cliques no jogo.
