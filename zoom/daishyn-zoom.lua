@@ -160,19 +160,18 @@ toggle(session,'Home','Sessão','Mostrar sessão no topo','sessionOverlay',sessi
 local sessionHud=create('Frame',{Name='SessionOverlay',AnchorPoint=Vector2.new(.5,0),Position=UDim2.new(.5,0,0,8),Size=UDim2.fromOffset(0,30),AutomaticSize=Enum.AutomaticSize.X,BackgroundTransparency=1,Visible=false},gui)
 local hudScale=create('UIScale',{Scale=1},sessionHud)
 create('UIListLayout',{FillDirection=Enum.FillDirection.Horizontal,HorizontalAlignment=Enum.HorizontalAlignment.Center,VerticalAlignment=Enum.VerticalAlignment.Center,Padding=UDim.new(0,5),SortOrder=Enum.SortOrder.LayoutOrder},sessionHud)
-local hudValues,hudCells,hudIcons={},{},{}
-for index,entry in ipairs({{'FPS','showFPS','◉'},{'Ping','showPing','⌁'},{'Jogadores','showPlayers','●'},{'Sessão','showTime','◷'}}) do
+local hudValues,hudCells={},{}
+for index,entry in ipairs({{'FPS','showFPS'},{'Ping','showPing'},{'Jogadores','showPlayers'},{'Sessão','showTime'}}) do
  local cell=frame(sessionHud,'panel',{Size=UDim2.new(0,0,0,30),AutomaticSize=Enum.AutomaticSize.X,BackgroundTransparency=.3,LayoutOrder=index})
  round(cell,7);padding(cell,8,0,8,0)
  create('UIListLayout',{FillDirection=Enum.FillDirection.Horizontal,VerticalAlignment=Enum.VerticalAlignment.Center,Padding=UDim.new(0,5),SortOrder=Enum.SortOrder.LayoutOrder},cell)
- local icon=label(cell,entry[3],14,'muted',{Size=UDim2.fromOffset(15,30),TextXAlignment=Enum.TextXAlignment.Center,LayoutOrder=1})
  local text=label(cell,entry[1]..' —',14,'text',{Size=UDim2.new(0,0,1,0),AutomaticSize=Enum.AutomaticSize.X,LayoutOrder=2,Font=Enum.Font.BuilderSansMedium})
- hudValues[entry[2]]=text;hudCells[entry[2]]=cell;hudIcons[entry[2]]=icon
+ hudValues[entry[2]]=text;hudCells[entry[2]]=cell
 end
 local function setHudPreference(key,value)
  if key=='size' then hudScale.Scale=math.clamp((tonumber(value) or 100)/100,.7,1.5)
  elseif key=='transparency' then for _,cell in pairs(hudCells) do cell.BackgroundTransparency=math.clamp((tonumber(value) or 30)/100,0,.85) end
- elseif key=='icons' then for _,icon in pairs(hudIcons) do icon.Visible=value==true end
+
  elseif key=='position' then
   if value=='Esquerda' then sessionHud.AnchorPoint=Vector2.new(0,0);sessionHud.Position=UDim2.fromOffset(10,8)
   elseif value=='Direita' then sessionHud.AnchorPoint=Vector2.new(1,0);sessionHud.Position=UDim2.new(1,-10,0,8)
@@ -185,7 +184,7 @@ for index,entry in ipairs({{'FPS','showFPS'},{'Ping','showPing'},{'Jogadores','s
  local row=frame(options,'panel',{Size=UDim2.new(1,0,0,29),LayoutOrder=index})
  local check=button(row,'','field',{Position=UDim2.fromOffset(2,4),Size=UDim2.fromOffset(20,20)});round(check,4)
  label(row,entry[1],13,'text',{Position=UDim2.fromOffset(30,0),Size=UDim2.new(1,-30,1,0)})
- local function refreshCheck() check.Text=if state[entry[2]] then '✓' else '';check.BackgroundColor3=if state[entry[2]] then theme.selected else theme.field;hudCells[entry[2]].Visible=state[entry[2]] end
+ local function refreshCheck() check.Text=if state[entry[2]] then 'X' else '';check.BackgroundColor3=if state[entry[2]] then theme.selected else theme.field;hudCells[entry[2]].Visible=state[entry[2]] end
  table.insert(refreshControls,refreshCheck)
  connect(check.Activated,function() state[entry[2]]=not state[entry[2]];refreshCheck() end);refreshCheck()
 end
@@ -283,7 +282,7 @@ connect(discord.Activated,function()
  local copier=setclipboard or toclipboard
  local ok=type(copier)=='function' and pcall(copier,inviteBox.Text)
  discordResult=ok and Color3.fromRGB(35,115,75) or Color3.fromRGB(130,46,46);paintDiscord()
- if ok then discordInfo.Text='✓ Convite copiado.';discordInfo.TextColor3=semantic.success;inviteBox.Visible=false
+ if ok then discordInfo.Text='Convite copiado.';discordInfo.TextColor3=semantic.success;inviteBox.Visible=false
  else discordInfo.Text='Não foi possível copiar. Use o link abaixo:';discordInfo.TextColor3=semantic.error;inviteBox.Visible=true end
  local result=discordResult;task.delay(2,function() if not destroyed and discordResult==result then discordResult=nil;paintDiscord() end end)
 end)
@@ -3291,6 +3290,22 @@ function FXPalette.dynamicColor(now)
     end
     return Color3.fromHSV((now*FXPalette.rgbSpeed)%1,1,1)
 end
+function FXPalette.gradientSequence(now)
+    local phase=(now*FXPalette.gradientSpeed*.2)%1
+    local positions={0,1}
+    for _,offset in ipairs({0,.5}) do
+        local position=(offset-phase)%1
+        if position>0.00001 and position<0.99999 then positions[#positions+1]=position end
+    end
+    table.sort(positions)
+    local points={}
+    for _,position in ipairs(positions) do
+        local t=(position+phase)%1
+        local blend=1-math.abs(2*t-1)
+        points[#points+1]=ColorSequenceKeypoint.new(position,FXPalette.gradientA:Lerp(FXPalette.gradientB,blend))
+    end
+    return ColorSequence.new(points)
+end
 function FXPalette.restore()
     FXPalette.revision = (FXPalette.revision or 0) + 1
     for instance, old in pairs(FXPalette.saved) do
@@ -3331,7 +3346,7 @@ function FXPalette.apply(name)
                             points[#points+1]=ColorSequenceKeypoint.new(t,Color3.fromHSV((phase+t*FXPalette.rgbSpeed)%1,1,1))
                         end
                     end
-                    replacement = ColorSequence.new(points)
+                    replacement = FXPalette.gradientEnabled and FXPalette.gradientSequence(os.clock()) or ColorSequence.new(points)
                 end
                 pcall(function() instance.Color = replacement end)
             end
@@ -3397,7 +3412,7 @@ function FXPalette.startFlow(name, position)
         local phase=(now*FXPalette.rgbSpeed)%1
         local color=FXPalette.dynamicColor(now)
         local sequence
-        if FXPalette.gradientEnabled then sequence=ColorSequence.new(color)
+        if FXPalette.gradientEnabled then sequence=FXPalette.gradientSequence(now)
         else
             local points={}
             for i=0,12 do local t=i/12;points[#points+1]=ColorSequenceKeypoint.new(t,Color3.fromHSV((phase+t)%1,1,1)) end
@@ -7456,56 +7471,55 @@ local function lnSet()
 end
 STATE.onCleanup(function() LN.face = false; LN.move = false; lnSet() end)
 
--- Prévia local: o atributo é usado quando disponível; câmera e movimento são aproximações.
-local Tilt = {on=false, showSelf=false, conn=nil, records={}, elapsed=0}
+-- O cliente não recebe as teclas dos outros jogadores: direção estimada
+-- a partir da velocidade horizontal em relação à orientação do corpo.
+local Tilt = {on = false, conn = nil, records = {}, elapsed = 0}
 local function tiltClear(player)
-    local record=Tilt.records[player]
-    if record then if record.part then record.part:Destroy() end;Tilt.records[player]=nil end
+    local record = Tilt.records[player]
+    if record then if record.gui then record.gui:Destroy() end; Tilt.records[player] = nil end
 end
 local function tiltSet(on)
-    Tilt.on=on==true
-    if Tilt.conn then Tilt.conn:Disconnect();Tilt.conn=nil end
+    Tilt.on = on == true
+    if Tilt.conn then Tilt.conn:Disconnect(); Tilt.conn = nil end
     if not Tilt.on then
         for player in pairs(Tilt.records) do tiltClear(player) end
         return
     end
-    Tilt.conn=RunService.Heartbeat:Connect(function(dt)
-        Tilt.elapsed+=dt;if Tilt.elapsed<0.1 then return end;Tilt.elapsed=0
-        for player in pairs(Tilt.records) do if not player.Parent or (player==LP and not Tilt.showSelf) then tiltClear(player) end end
-        for _,player in ipairs(Players:GetPlayers()) do
-            if player~=LP or Tilt.showSelf then
-                local character=player.Character
-                local root=character and character:FindFirstChild("HumanoidRootPart")
-                local hum=character and character:FindFirstChildOfClass("Humanoid")
-                local camera=workspace.CurrentCamera
-                if root and hum and hum.Health>0 and camera then
-                    local record=Tilt.records[player]
-                    if not record or record.root~=root or not record.part.Parent or record.part.Parent~=camera then
-                        tiltClear(player)
-                        local part=Instance.new("Part");part.Name="DaishynTiltLine";part.Anchored=true;part.CanCollide=false;part.CanTouch=false;part.CanQuery=false;part.CastShadow=false;part.Material=Enum.Material.Neon;part.Transparency=.15;part.Parent=camera
-                        record={root=root,part=part,last=nil,unchangedAt=os.clock()};Tilt.records[player]=record
+    Tilt.conn = RunService.Heartbeat:Connect(function(dt)
+        Tilt.elapsed += dt
+        if Tilt.elapsed < 0.1 then return end
+        Tilt.elapsed = 0
+        for player in pairs(Tilt.records) do if not player.Parent then tiltClear(player) end end
+        for _, player in ipairs(Players:GetPlayers()) do
+            if player ~= LP then
+                local character = player.Character
+                local root = character and character:FindFirstChild("HumanoidRootPart")
+                local head = character and (character:FindFirstChild("Head") or root)
+                local humanoid = character and character:FindFirstChildOfClass("Humanoid")
+                if root and head and humanoid and humanoid.Health > 0 then
+                    local record = Tilt.records[player]
+                    if record and record.head ~= head then tiltClear(player); record = nil end
+                    if not record then
+                        local gui = Instance.new("BillboardGui")
+                        gui.Name = "DaishynTiltEstimate"; gui.Size = UDim2.fromOffset(148, 30)
+                        gui.StudsOffsetWorldSpace = Vector3.new(0, 4.5, 0); gui.AlwaysOnTop = true; gui.Adornee = head; gui.Parent = head
+                        local label = Instance.new("TextLabel")
+                        label.Size = UDim2.fromScale(1,1); label.BackgroundColor3 = Color3.fromRGB(13, 26, 32)
+                        label.BackgroundTransparency = 0.16; label.TextColor3 = Color3.fromRGB(225, 248, 250)
+                        label.Font = Enum.Font.SourceSansBold; label.TextSize = 14; label.Parent = gui
+                        local corner = Instance.new("UICorner"); corner.CornerRadius = UDim.new(0,6); corner.Parent = label
+                        record = {gui=gui, label=label, head=head}; Tilt.records[player] = record
                     end
-                    local value=player:GetAttribute("Gameplay_TiltDirection")
-                    local valid=typeof(value)=="Vector3" and value.Magnitude>.001
-                    if valid and (not record.last or (value-record.last).Magnitude>.001) then record.last=value;record.unchangedAt=os.clock() end
-                    -- (0,1,0) é o único valor fixo observado até agora; não presume que
-                    -- outros vetores estáticos sejam inválidos.
-                    local defaultValue=valid and (value-Vector3.new(0,1,0)).Magnitude<.001
-                    local direction=valid and not defaultValue and value or nil
-                    local direct=direction~=nil
-                    if not direction and player==LP then direction=camera.CFrame.LookVector end
-                    if not direction and player~=LP then
-                        local velocity=root.AssemblyLinearVelocity
-                        if Vector3.new(velocity.X,0,velocity.Z).Magnitude>1.5 then direction=Vector3.new(velocity.X,0,velocity.Z) end
+                    local v = root.AssemblyLinearVelocity
+                    local localV = root.CFrame:VectorToObjectSpace(Vector3.new(v.X,0,v.Z))
+                    local horizontal = math.sqrt(localV.X*localV.X + localV.Z*localV.Z)
+                    if horizontal < 1.5 then record.label.Text = "Tilt: Sem movimento"
+                    else
+                        local leftRight = localV.X > 1.5 and "Direita" or (localV.X < -1.5 and "Esquerda" or "")
+                        local forwardBack = localV.Z < -1.5 and "Frente" or (localV.Z > 1.5 and "Trás" or "")
+                        local direction = forwardBack ~= "" and leftRight ~= "" and (forwardBack .. " + " .. leftRight) or (forwardBack ~= "" and forwardBack or leftRight)
+                        record.label.Text = "Tilt: " .. (direction ~= "" and direction or "Sem movimento")
                     end
-                    if direction and direction.Magnitude>.001 then
-                        local origin=root.Position+Vector3.new(0,1,0)
-                        local target=origin+direction.Unit*9
-                        record.part.Size=Vector3.new(.12,.12,(target-origin).Magnitude)
-                        record.part.CFrame=CFrame.lookAt((origin+target)/2,target)
-                        record.part.Color=direct and Color3.fromRGB(90,180,255) or Color3.fromRGB(234,181,79)
-                        record.part.Transparency=.15
-                    else record.part.Transparency=1 end
                 else tiltClear(player) end
             end
         end
@@ -8955,9 +8969,8 @@ local rgbControl, gradientControl
 local rgbRows, gradientRows = {}, {}
 local function updateColorRows()
     local function show(row,visible)
-        if row.Visible==visible then return end
         row.Visible=visible
-        if visible and animLevel>0 then row.BackgroundTransparency=1;tween(row,{BackgroundTransparency=0},.15) end
+        row.BackgroundTransparency=0
     end
     for _,row in ipairs(rgbRows) do show(row,FXPalette.rgbEnabled) end
     for _,row in ipairs(gradientRows) do show(row,FXPalette.gradientEnabled) end
@@ -9055,10 +9068,9 @@ gPred:slider({
 })
 
 local gTilt = BallPage:group("Detector de tilt")
-gTilt:toggle({Title = "Detector de tilt", Desc = "Mostra uma linha a partir do vetor disponível.", Id = "tilt_estimate",
+gTilt:toggle({Title = "Detector de tilt (estimado)", Desc = "Estima a direção pelo movimento dos outros jogadores em relação ao corpo.", Id = "tilt_estimate",
     Callback = function(v) tiltSet(v) end})
-gTilt:toggle({Title="Mostrar meu personagem",Desc="Permite observar a própria linha.",Id="tilt_self",Callback=function(v) Tilt.showSelf=v;if not v then tiltClear(LP) end end})
-gTilt:note("Azul: vetor do jogo. Amarelo: câmera (você) ou movimento (outros); aproximações, não confirmação de tilt.")
+gTilt:note("As teclas e a direção da câmera dos outros jogadores não são transmitidas; a indicação pode divergir do tilt real.")
 
 local gBall = Visuais.Cosmeticos:group("Skin da bola")
 local ballDropdown = gBall:dropdown({
@@ -9570,7 +9582,6 @@ local hudGroup=ConfigPage:group("HUD de sessão")
 hudGroup:slider({Title="Tamanho dos indicadores",Id="hud_scale",Min=70,Max=150,Step=5,Value=100,Callback=function(v) v2Shell.setHudPreference('size',v) end})
 hudGroup:slider({Title="Transparência do HUD",Id="hud_transparency",Min=0,Max=85,Step=5,Value=30,Callback=function(v) v2Shell.setHudPreference('transparency',v) end})
 hudGroup:dropdown({Title="Posição do HUD",Id="hud_position",Options={"Esquerda","Centro","Direita"},Value="Centro",Callback=function(v) v2Shell.setHudPreference('position',v) end})
-hudGroup:toggle({Title="Exibir ícones no HUD",Id="hud_icons",Value=true,Callback=function(v) v2Shell.setHudPreference('icons',v) end})
 local floatPanels = UI.createStatusPanels()
 local floatGroup = ConfigPage:group("Janelas flutuantes")
 floatGroup:toggle({Title = "Mostrar opções ativas", Id = "float_active_options", Callback = function(v) floatPanels.active.Visible = v end})

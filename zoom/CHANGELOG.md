@@ -1,35 +1,18 @@
 # Alterações do Daishyn Zoom
 
-## Ajustes de desempenho, tilt e Shift Lock
+## Interface, gradiente e controles
 
-- Impede que o carregamento automático de um perfil ative o Anti-Lag; corrige a migração de perfis que tinham a opção antiga de cenário e o Anti-Lag explicitamente desligado.
-- Substitui o indicador de estado não confirmado do Ultra Fast Mode por ações explícitas de ativar e desativar; o jogo precisa confirmar o resultado.
-- Apresenta a prévia de tilt em linhas e permite incluir o próprio jogador. Azul representa vetor recebido do jogo; amarelo representa uma aproximação baseada na câmera local ou no movimento de outros jogadores.
-- Exibe o indicador azul do Auto Shift durante a atuação no salto, restaura a cor anterior ao terminar e deixa o controle nativo livre fora desse período.
+- Corrige a exibição das duas cores do gradiente e anima as duas cores simultaneamente nas sequências compatíveis dos Score Effects.
+- Reorganiza o HUD de sessão em indicadores individuais, sem símbolos, e acrescenta aviso de latência persistente.
+- Ajusta a inicialização e a limpeza da execução anterior, o visual dos botões de sessão e o botão da comunidade.
+- Atualiza os controles de Bump, Special, Rec / Set e Ability / Ultimate e normaliza letras digitadas em minúsculas.
+- Reativa as categorias de Anti-Lag, mantém o Anti-Lag desativado ao carregar automaticamente um perfil e oferece ações explícitas para o Ultra Fast Mode.
+- Ajusta a indicação do Auto Shift Lock durante o salto. O detector de tilt permanece igual ao da versão anterior.
 
-Os comportamentos no jogo, o significado do atributo de tilt e a interação com o Shift Lock nativo precisam de validação prática.
+### Verificação e limitações
 
-
-## Controles, tilt e otimização
-
-- Exibe o vetor `Gameplay_TiltDirection` dos outros jogadores quando disponível; caso contrário, mostra a estimativa de movimento identificada como tal.
-- Sincroniza a cor dos indicadores MouseLock e MouseLockComputer com o Auto Shift, preservando o último valor observado e respeitando o estado nativo quando identificável.
-- Acrescenta Bump, Special e Ability / Ultimate aos controles, apresenta Rec / Set, normaliza letras e remove os botões Capturar.
-- Reativa as categorias de Anti-Lag e devolve o Ultra Fast Mode como uma solicitação explícita à configuração nativa do jogo. A restauração das categorias preserva alterações feitas por outros sistemas depois da aplicação.
-- Necessita de validação em jogo para os vetores, a sincronização nativa, os atalhos e a configuração Ultra Fast Mode.
-
-
-## Revisão de interface — teste
-
-- Reorganiza o HUD de sessão em indicadores individuais e adiciona ajustes essenciais.
-- Acrescenta aviso de latência persistente com tolerância a oscilações e intervalo entre alertas.
-- Antecipada a limpeza da execução anterior e removido o painel de inicialização separado.
-- Compacta o Anti-Lag de cenário; remove controles sem efeito e suspende Fast Mode e Ultra Fast Mode enquanto seus estados não forem confirmados.
-- Ajusta a apresentação de Rejoin, Rollback, Discord e das opções dependentes de RGB e gradiente.
-- Normaliza letras e identifica conflitos entre os atalhos configurados e atalhos do Zoom.
-
-Esta versão ainda exige teste no jogo; Shift Lock nativo, controles adicionais e a remoção integral da arquitetura híbrida permanecem pendentes. Consulte REVISAO_INTERFACE_TESTE.md.
-
+- Sintaxe Luau e caminhos de estado e persistência revisados estaticamente; ainda é necessário testar no Roblox e no executor.
+- A aparência e a duração do gradiente dependem do tipo e da estrutura de cada Score Effect. O estado nativo do Ultra Fast Mode não é confirmado pela interface.
 
 ## Gradiente, RGB da bola e verificação
 
