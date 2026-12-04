@@ -1041,33 +1041,30 @@ function UI.setTheme(mode)
 end
 UI.fontNames = FONT_NAMES
 
-local function makeDraggable(target, handle, onTap)
-    local dragging, moved, dragStart, startPos = false, false, nil, nil
+local activeDrag=nil
+STATE.connect(UIS.InputChanged,function(input)
+    local d=activeDrag
+    if not d or not d.target.Parent then return end
+    if input~=d.input and not (d.input.UserInputType==Enum.UserInputType.MouseButton1 and input.UserInputType==Enum.UserInputType.MouseMovement) then return end
+    local delta=input.Position-d.dragStart
+    if delta.Magnitude>6 then d.moved=true end
+    if d.moved then
+        d.target.Position=UDim2.new(d.startPos.X.Scale,d.startPos.X.Offset+delta.X,d.startPos.Y.Scale,d.startPos.Y.Offset+delta.Y)
+    end
+end)
+STATE.connect(UIS.InputEnded,function(input)
+    if activeDrag and (input==activeDrag.input or (input.UserInputType==Enum.UserInputType.MouseButton1 and activeDrag.input.UserInputType==Enum.UserInputType.MouseButton1)) then activeDrag=nil end
+end)
+STATE.onCleanup(function() activeDrag=nil end)
+local function makeDraggable(target,handle,onTap)
+    local entry={target=target,moved=false}
     handle.InputBegan:Connect(function(input)
         if isPress(input) then
-            dragging, moved = true, false
-            dragStart = input.Position
-            startPos = target.Position
-            input.Changed:Connect(function()
-                if input.UserInputState == Enum.UserInputState.End then dragging = false end
-            end)
+            entry.input=input;entry.dragStart=input.Position;entry.startPos=target.Position;entry.moved=false
+            activeDrag=entry
         end
     end)
-    STATE.connect(UIS.InputChanged, function(input)
-        if dragging and isMove(input) then
-            local d = input.Position - dragStart
-            if d.Magnitude > 6 then moved = true end
-            if moved then
-                target.Position = UDim2.new(startPos.X.Scale, startPos.X.Offset + d.X,
-                    startPos.Y.Scale, startPos.Y.Offset + d.Y)
-            end
-        end
-    end)
-    if onTap then
-        handle.Activated:Connect(function()
-            if not moved then onTap() end
-        end)
-    end
+    if onTap then handle.Activated:Connect(function() if not entry.moved then onTap() end end) end
 end
 
 local requestedScale = 1
@@ -1862,6 +1859,21 @@ function G:input(o)
     return obj
 end
 
+local activeSlider=nil
+local function endSlider()
+    local slider=activeSlider;activeSlider=nil
+    if slider and slider.scroller and slider.scroller.Parent then slider.scroller.ScrollingEnabled=slider.wasScrolling end
+end
+STATE.connect(UIS.InputChanged,function(input)
+    local slider=activeSlider
+    if not slider or not slider.row.Parent then return end
+    if input==slider.input or (slider.input.UserInputType==Enum.UserInputType.MouseButton1 and input.UserInputType==Enum.UserInputType.MouseMovement) then slider.update(input.Position) end
+end)
+STATE.connect(UIS.InputEnded,function(input)
+    if activeSlider and (input==activeSlider.input or (input.UserInputType==Enum.UserInputType.MouseButton1 and activeSlider.input.UserInputType==Enum.UserInputType.MouseButton1)) then endSlider() end
+end)
+STATE.onCleanup(endSlider)
+
 function G:slider(o)
     local innerH = o.Desc and 58 or 44
     local showLimits = o.Id == "hb_size"
@@ -1961,7 +1973,6 @@ function G:slider(o)
             sliderDescription.Visible=false; row.Size=UDim2.new(row.Size.X.Scale,row.Size.X.Offset,0,item.height-14); item.reposition(false)
         end
     end
-    local dragging = false
     local function scroller()
         local p = row.Parent
         while p and not p:IsA("ScrollingFrame") do p = p.Parent end
@@ -1969,24 +1980,18 @@ function G:slider(o)
     end
     local function fromInput(pos)
         local a = math.clamp((pos.X - track_.AbsolutePosition.X) / math.max(track_.AbsoluteSize.X, 1), 0, 1)
-        setValue(min + a * (max - min), true)
+        local nextValue=math.clamp(math.floor((min+a*(max-min))/step+0.5)*step,min,max)
+        nextValue=tonumber(string.format("%.4f",nextValue))
+        if nextValue~=value then setValue(nextValue,true) end
     end
     hit.InputBegan:Connect(function(input)
         if isPress(input) then
-            dragging = true
-            local sp = scroller()
-            if sp then sp.ScrollingEnabled = false end
+            endSlider()
+            local sp=scroller()
+            activeSlider={row=row,input=input,scroller=sp,wasScrolling=sp and sp.ScrollingEnabled,update=fromInput}
+            if sp then sp.ScrollingEnabled=false end
             fromInput(input.Position)
-            input.Changed:Connect(function()
-                if input.UserInputState == Enum.UserInputState.End then
-                    dragging = false
-                    if sp then sp.ScrollingEnabled = true end
-                end
-            end)
         end
-    end)
-    STATE.connect(UIS.InputChanged, function(input)
-        if dragging and isMove(input) then fromInput(input.Position) end
     end)
 
     local obj = {Row=row}
@@ -3046,7 +3051,6 @@ local supernovaWithoutPull = [=[-- [[ luacid.dev ]] v0.2.16 decompiled (Replicat
 local random = Random.new()
 local Debris = game:GetService("Debris")
 local LocalPlayer = game:GetService("Players").LocalPlayer
-local CurrentCamera = workspace.CurrentCamera
 local Lighting = game:GetService("Lighting")
 
 local TweenService = game:GetService("TweenService")
@@ -3145,7 +3149,8 @@ end
 
 return function(position: vector)
 	local screenShakeModule = ScreenShakeModule.new(Enum.RenderPriority.Camera.Value, function(arg1)
-		CurrentCamera.CFrame = workspace.CurrentCamera.CFrame * arg1
+        local camera=workspace.CurrentCamera
+        if camera then camera.CFrame=camera.CFrame*arg1 end
 	end)
 
 	screenShakeModule:Start()
@@ -4012,7 +4017,7 @@ local function protNametag()
     protRefresh()
 end
 local function protCandidate(node)
-    if not node:IsA("TextLabel") then return end
+    if node:IsDescendantOf(v2Shell.gui) or not node:IsA("TextLabel") then return end
     local ancestor = node.Parent
     while ancestor and ancestor ~= LP do
         if ancestor.Name == "FlashPlayerCardFrame" and node.Name == "Username" then
@@ -4054,6 +4059,7 @@ local function protStart()
     if gui then
         for _, node in ipairs(gui:GetDescendants()) do protCandidate(node) end
         protWatch(gui.DescendantAdded, function(node)
+            if node:IsDescendantOf(v2Shell.gui) then return end
             if node:IsA("TextLabel") then
                 protCandidate(node)
                 -- Em muitos cards o texto é definido depois da criação do label.
@@ -5126,7 +5132,7 @@ do
                 end
                 if not listening then
                     listening = true
-                    STATE.connect(entities.ChildAdded, function(item) task.defer(scanItem, item, items) end)
+                    STATE.connect(entities.ChildAdded, function(item) task.defer(function() if mine() then scanItem(item,items) end end) end)
                 end
             end
             if attempt < 3 then task.wait(2) end
@@ -6056,6 +6062,7 @@ do
     Prot.tabRefresh = schedule
     local pg = LP:FindFirstChild("PlayerGui") or LP:WaitForChild("PlayerGui")
     STATE.connect(pg.DescendantAdded, function(node)
+        if node:IsDescendantOf(v2Shell.gui) then return end
         if node.Name == "Leaderboard" or node.Name == "Row" or node.Name == "Username"
             or ((node:IsA("ImageLabel") or node:IsA("ImageButton")) and node:FindFirstAncestor("Row") and node.Name ~= "DaishynTabRank") then schedule() end
     end)
@@ -6356,25 +6363,29 @@ Cfg.MaxCharge, Cfg.MaxServe, Cfg.LeadFeet, Cfg.ESP, Cfg.AntiLag = false, false, 
 local Interact = path(Services, "BallService", "RF", "Interact")
 local Serve = path(Services, "GameService", "RF", "Serve")
 local Hook = { installed = false }
-STATE.onCleanup(function()
-    Cfg.MaxCharge = false; Cfg.MaxServe = false
-    if not Hook.installed or not Hook.metatable then return end
-    local mt, previous, wrapper = Hook.metatable, Hook.previous, Hook.wrapper
-    local ok, err = pcall(function()
-        -- Não sobrescrever hooks que outro script tenha instalado depois deste.
-        if mt.__namecall ~= wrapper then
-            warn("[Daishyn] Hook posterior detectado; não foi possível remover a camada anterior com segurança.")
-            return
-        end
-        setreadonly(mt, false)
-        local wrote, writeError = pcall(function() mt.__namecall = previous end)
-        local locked, lockError = pcall(setreadonly, mt, true)
+local function uninstallHook()
+    if not Hook.installed or not Hook.metatable then return true end
+    local mt,previous,wrapper=Hook.metatable,Hook.previous,Hook.wrapper
+    local ok,result=pcall(function()
+        if mt.__namecall~=wrapper then return false end
+        setreadonly(mt,false)
+        local wrote,writeError=pcall(function() mt.__namecall=previous end)
+        local locked,lockError=pcall(setreadonly,mt,true)
         if not wrote then error(writeError) end
-        if not locked then warn("[Daishyn] Não foi possível restaurar a proteção da metatable: " .. tostring(lockError)) end
+        if not locked then warn("[Daishyn] Falha ao proteger a metatable: "..tostring(lockError)) end
+        return true
     end)
-    if not ok then warn("[Daishyn] Falha ao remover o hook: " .. tostring(err)) end
-    Hook.installed = false
-    Hook.metatable, Hook.previous, Hook.wrapper = nil, nil, nil
+    if not ok then warn("[Daishyn] Falha ao remover hook: "..tostring(result));return false end
+    if not result then
+        warn("[Daishyn] Hook posterior detectado; a camada do Zoom permanece inativa para não removê-lo.")
+        return false
+    end
+    Hook.installed=false;Hook.metatable=nil;Hook.previous=nil;Hook.wrapper=nil
+    return true
+end
+STATE.onCleanup(function()
+    Cfg.MaxCharge=false;Cfg.MaxServe=false
+    uninstallHook()
 end)
 
 local function installHook()
@@ -6388,19 +6399,23 @@ local function installHook()
         local old = mt.__namecall
         local wrap = newcclosure or function(f) return f end
         local replacement = wrap(function(self, ...)
-            if not mine() then return old(self, ...) end
+            if not mine() or not (Cfg.MaxCharge or Cfg.MaxServe) then return old(self, ...) end
             local method = getnamecallmethod()
             if method == "InvokeServer" then
                 if Cfg.MaxCharge and self == Interact then
-                    local a = ...
+                    local args = table.pack(...)
+                    local a = args[1]
                     if type(a) == "table" and a.Move == "Spike" then
-                        -- Mantém a força escolhida na barra.
-                        a.SpecialCharge = 1
+                        local cloned,copy=pcall(table.clone,a)
+                        if cloned and pcall(function() copy.SpecialCharge=1 end) then
+                            args[1]=copy
+                            return old(self,table.unpack(args,1,args.n))
+                        end
                     end
                 elseif Cfg.MaxServe and self == Serve then
-                    local args = { ... }
-                    args[2] = 5
-                    return old(self, unpack(args))
+                    local args = table.pack(...)
+                    if args.n >= 2 then args[2] = 5 end
+                    return old(self, table.unpack(args,1,args.n))
                 end
             end
             return old(self, ...)
@@ -6769,42 +6784,43 @@ local function alRefresh()
 end
 STATE.onCleanup(function() alRestore() end)
 
-local LF = { conn = nil }
+local LF = { conn=nil, generation=0 }
+local function lfStop()
+    LF.generation += 1
+    if LF.conn then LF.conn:Disconnect();LF.conn=nil end
+end
 local function leadFeet()
     if not Cfg.LeadFeet then return end
-    local char = LP.Character
-    local root = char and char.PrimaryPart
-    local hum = char and char:FindFirstChildOfClass("Humanoid")
-    if not root or not hum or hum.Health <= 0 then return end
-
-    local meta = { Acceleration = -10000, TerminalVelocity = -300, Duration = 2 }
-    local gc
-    pcall(function()
-        local mod = require(RS.Content.Ability.LeadFeet)
-        if type(mod) == "table" and type(mod.Metadata) == "table" then meta = mod.Metadata end
-        gc = require(RS.Packages.Knit).GetController("GameController")
-        if gc then gc.IsBusy:set(false) end
-        require(RS.Content.Effect):Play("LeadFeetFX")({ Player = LP })
-        require(ReplicatedFirst.Controllers.GameController.Actions.Move.Jump).stop()
-        if gc then gc.IsBusy:set(true) end
-    end)
-
-    if LF.conn then LF.conn:Disconnect() LF.conn = nil end
-    local untilT = os.clock() + (meta.Duration or 2)
-    LF.conn = RunService.Heartbeat:Connect(function(dt)
-        if not root.Parent or hum.FloorMaterial ~= Enum.Material.Air or os.clock() >= untilT then
-            if gc then pcall(function() gc.IsBusy:set(false) end) end
-            if LF.conn then LF.conn:Disconnect() LF.conn = nil end
-            return
+    local char=LP.Character
+    local root=char and char.PrimaryPart
+    local hum=char and char:FindFirstChildOfClass("Humanoid")
+    if not root or not hum or hum.Health<=0 or hum.FloorMaterial~=Enum.Material.Air then return end
+    lfStop()
+    local generation=LF.generation
+    local meta={Acceleration=-10000,TerminalVelocity=-300,Duration=2}
+    -- Efeito visual e metadados não devem atrasar o início da queda.
+    task.spawn(function()
+        local ok,mod=pcall(function() return require(RS.Content.Ability.LeadFeet) end)
+        if not mine() or generation~=LF.generation then return end
+        if ok and type(mod)=="table" and type(mod.Metadata)=="table" then
+            local m=mod.Metadata
+            if type(m.Acceleration)=="number" then meta.Acceleration=m.Acceleration end
+            if type(m.TerminalVelocity)=="number" then meta.TerminalVelocity=m.TerminalVelocity end
+            if type(m.Duration)=="number" and m.Duration>0 then meta.Duration=m.Duration end
         end
-        local v = root.AssemblyLinearVelocity
-        root.AssemblyLinearVelocity = Vector3.new(
-            v.X, math.max(v.Y + (meta.Acceleration or -10000) * dt, meta.TerminalVelocity or -300), v.Z)
+        pcall(function() require(RS.Content.Effect):Play("LeadFeetFX")({Player=LP}) end)
+    end)
+    local startedAt=os.clock()
+    LF.conn=RunService.Heartbeat:Connect(function(dt)
+        if not mine() or not Cfg.LeadFeet or generation~=LF.generation or LP.Character~=char
+            or not root.Parent or not hum.Parent or hum.Health<=0
+            or hum.FloorMaterial~=Enum.Material.Air or os.clock()-startedAt>=meta.Duration then lfStop();return end
+        local v=root.AssemblyLinearVelocity
+        root.AssemblyLinearVelocity=Vector3.new(v.X,math.max(v.Y+meta.Acceleration*math.min(dt,0.1),meta.TerminalVelocity),v.Z)
     end)
 end
-STATE.onCleanup(function()
-    if LF.conn then LF.conn:Disconnect() LF.conn = nil end
-end)
+STATE.connect(LP.CharacterAdded,lfStop)
+STATE.onCleanup(lfStop)
 
 local ESP = {
     hl = {}, acc = 0, name = rnd(), color = HB_COLORS["Vermelho"][1], outlineOnly = false,
@@ -7039,30 +7055,31 @@ local function slIndicatorStart()
     for _,node in ipairs(playerGui:GetDescendants()) do check(node) end
     SL.guiConnection=playerGui.DescendantAdded:Connect(function(node) task.defer(function() if SL.on and node.Parent then check(node) end end) end)
 end
-local function slHumanoid()
-    local char = LP.Character
-    return char and char:FindFirstChildOfClass("Humanoid")
-end
-local function slSet(on)
-    SL.on = on
-    SL.generation += 1
-    slIndicatorClear()
-    local hum = slHumanoid()
-    if on then
-        if hum and SL.orig == nil then SL.orig = hum.AutoRotate end
-    else
-        if hum and SL.orig ~= nil then hum.AutoRotate = SL.orig end
-        SL.orig = nil
+local function slRestoreRotation()
+    local hum,original=SL.origHumanoid,SL.orig
+    SL.origHumanoid=nil;SL.orig=nil
+    if hum and hum.Parent and original~=nil then
+        pcall(function() if hum.AutoRotate==false then hum.AutoRotate=original end end)
     end
 end
+local function slSet(on)
+    SL.on=on==true
+    SL.generation+=1
+    slIndicatorClear()
+    slRestoreRotation()
+end
 local function slBind(char)
+    SL.bindGeneration=(SL.bindGeneration or 0)+1
+    local binding=SL.bindGeneration
     local hum = char:WaitForChild("Humanoid", 10)
     local root = char:WaitForChild("HumanoidRootPart", 10)
-    if not hum or not root then return end
+    if not mine() or binding~=SL.bindGeneration or LP.Character~=char or not hum or not root then return end
     if SL.conn then SL.conn:Disconnect() SL.conn = nil end
     if SL.stateConn then SL.stateConn:Disconnect();SL.stateConn=nil end
     SL.stateConn=hum.StateChanged:Connect(function(_,state)
-        if state==Enum.HumanoidStateType.Landed or state==Enum.HumanoidStateType.Running or state==Enum.HumanoidStateType.Dead or state==Enum.HumanoidStateType.Swimming or state==Enum.HumanoidStateType.Climbing then slIndicatorClear() end
+        if state==Enum.HumanoidStateType.Landed or state==Enum.HumanoidStateType.Running or state==Enum.HumanoidStateType.Dead or state==Enum.HumanoidStateType.Swimming or state==Enum.HumanoidStateType.Climbing then
+            SL.generation+=1;slIndicatorClear();slRestoreRotation()
+        end
     end)
     SL.conn = hum:GetPropertyChangedSignal("Jump"):Connect(function()
         if not SL.on then return end
@@ -7070,24 +7087,27 @@ local function slBind(char)
             local generation = SL.generation
             task.delay(SL.delayMs / 1000, function()
                 if not mine() or not SL.on or generation ~= SL.generation or LP.Character ~= char or not hum.Parent then return end
+                local state=hum:GetState()
+                if state~=Enum.HumanoidStateType.Jumping and state~=Enum.HumanoidStateType.Freefall and hum.FloorMaterial~=Enum.Material.Air then return end
                 local cam = workspace.CurrentCamera
                 if not cam or not root.Parent then return end
                 local facing = Vector3.new(cam.CFrame.LookVector.X, 0, cam.CFrame.LookVector.Z)
                 if facing.Magnitude > 0 then
+                    if SL.origHumanoid~=hum then
+                        slRestoreRotation();SL.origHumanoid=hum;SL.orig=hum.AutoRotate
+                    end
                     root.CFrame = CFrame.lookAt(root.Position, root.Position + facing.Unit)
                     hum.AutoRotate = false
                     local state=hum:GetState()
                     if state==Enum.HumanoidStateType.Jumping or state==Enum.HumanoidStateType.Freefall then slIndicatorClear();slIndicatorStart() else slIndicatorClear() end
                 end
             end)
-        else
-            hum.AutoRotate = false
         end
     end)
 end
 STATE.connect(LP.CharacterAdded, function(char)
     SL.generation += 1
-    SL.orig = nil
+    slIndicatorClear();slRestoreRotation()
     slBind(char)
 end)
 if LP.Character then task.spawn(slBind, LP.Character) end
@@ -7503,91 +7523,68 @@ local function redeemAll()
     notify("Códigos", UI.trf("%d código(s) enviado(s).", #codes))
 end
 
-local CS = { on = false, found = nil, patched = {}, bind = "DaishynNoShake" }
-
+local CS = {on=false, found=nil, patched={}, generation=0}
 local function makeDummy()
-    local d = {}
-    setmetatable(d, {
-        __index = function() return d end,
-        __call = function() return d end,
-    })
+    local d={}
+    setmetatable(d,{__index=function() return d end,__call=function() return d end})
     return d
 end
-
-local function csScan()
-    if CS.found then return end
-    CS.found = {}
-    local roots = { RS, ReplicatedFirst, LP:FindFirstChild("PlayerScripts") }
-    for _, root in ipairs(roots) do
-        if root then
-            for _, d in ipairs(root:GetDescendants()) do
-                if d:IsA("ModuleScript") and string.find(string.lower(d.Name), "shake", 1, true) then
-                    table.insert(CS.found, d)
+local function csPatch(generation)
+    local function active() return mine() and CS.on and CS.generation==generation end
+    local found=CS.found
+    if not found then
+        found={}
+        for _,root in ipairs({RS,ReplicatedFirst,LP:FindFirstChild("PlayerScripts")}) do
+            if root then
+                for i,node in ipairs(root:GetDescendants()) do
+                    if not active() then return end
+                    if node:IsA("ModuleScript") and string.find(string.lower(node.Name),"shake",1,true) then table.insert(found,node) end
+                    if i%250==0 then task.wait() end
                 end
             end
         end
+        if not active() then return end
+        CS.found=found
     end
-    local names = {}
-    for _, m in ipairs(CS.found) do table.insert(names, m:GetFullName()) end
-    print("[Daishyn] módulos de shake encontrados: " .. (#names > 0 and table.concat(names, ", ") or "nenhum"))
-end
-
-local function csPatch()
-    csScan()
-    for _, ms in ipairs(CS.found) do
-        local ok, mod = pcall(require, ms)
-        if ok and type(mod) == "table" then
-            pcall(function() if setreadonly then setreadonly(mod, false) end end)
-            for k, v in pairs(mod) do
-                if type(k) == "string" and type(v) == "function"
-                    and string.find(string.lower(k), "shake", 1, true) then
-                    CS.patched[mod] = CS.patched[mod] or {}
-                    if CS.patched[mod][k] == nil then CS.patched[mod][k] = v end
-                    pcall(function() mod[k] = function() return makeDummy() end end)
+    for _,module in ipairs(found) do
+        if not active() then return end
+        local ok,mod=pcall(require,module)
+        if not active() then return end
+        if ok and type(mod)=="table" then
+            local readOnly=false
+            if type(isreadonly)=="function" then local readOk,value=pcall(isreadonly,mod);readOnly=readOk and value==true end
+            if readOnly and type(setreadonly)=="function" then pcall(setreadonly,mod,false) end
+            for key,value in pairs(mod) do
+                if type(key)=="string" and type(value)=="function" and string.find(string.lower(key),"shake",1,true) then
+                    CS.patched[mod]=CS.patched[mod] or {}
+                    if not CS.patched[mod][key] then
+                        local replacement=function() return makeDummy() end
+                        local changed=pcall(function() mod[key]=replacement end)
+                        if changed then CS.patched[mod][key]={original=value,replacement=replacement} end
+                    end
                 end
             end
+            if readOnly and type(setreadonly)=="function" then pcall(setreadonly,mod,true) end
         end
     end
 end
-
 local function csRestore()
-    for mod, fns in pairs(CS.patched) do
-        for k, v in pairs(fns) do
-            pcall(function() mod[k] = v end)
+    for mod,fns in pairs(CS.patched) do
+        local readOnly=false
+        if type(isreadonly)=="function" then local ok,value=pcall(isreadonly,mod);readOnly=ok and value==true end
+        if readOnly and type(setreadonly)=="function" then pcall(setreadonly,mod,false) end
+        for key,record in pairs(fns) do
+            pcall(function() if mod[key]==record.replacement then mod[key]=record.original end end)
         end
+        if readOnly and type(setreadonly)=="function" then pcall(setreadonly,mod,true) end
     end
-    CS.patched = {}
+    CS.patched={}
 end
-
-local UserInputService = game:GetService("UserInputService")
-local function shiftLockOffset()
-    local locked = UserInputService.MouseBehavior == Enum.MouseBehavior.LockCenter
-    if not locked then
-        pcall(function()
-            locked = UserSettings():GetService("UserGameSettings").RotationType == Enum.RotationType.CameraRelative
-        end)
-    end
-    return locked and Vector3.new(1.75, 0, 0) or Vector3.zero
-end
-
 local function csSet(on)
-    CS.on = on
-    pcall(function() RunService:UnbindFromRenderStep(CS.bind) end)
-    if on then
-        task.spawn(csPatch)
-        RunService:BindToRenderStep(CS.bind, Enum.RenderPriority.Camera.Value - 1, function()
-            local char = LP.Character
-            local hum = char and char:FindFirstChildOfClass("Humanoid")
-            if not hum then return end
-            local target = shiftLockOffset()
-            if hum.CameraOffset ~= target then hum.CameraOffset = target end
-        end)
-    else
-        csRestore()
-        local char = LP.Character
-        local hum = char and char:FindFirstChildOfClass("Humanoid")
-        if hum then hum.CameraOffset = shiftLockOffset() end
-    end
+    CS.on=on==true
+    CS.generation+=1
+    if CS.on then local generation=CS.generation;task.spawn(function() csPatch(generation) end)
+    else csRestore() end
 end
 STATE.onCleanup(function() csSet(false) end)
 
@@ -8054,20 +8051,23 @@ local JogoPage = UI.tab("Main")
 local Jogo = { Hitbox = JogoPage, Habilidades = JogoPage, Linhas = JogoPage, Desempenho = JogoPage }
 
 local gSpec = Jogo.Habilidades:group("Especiais e Saque")
-gSpec:toggle({
+local maxChargeControl, maxServeControl
+maxChargeControl=gSpec:toggle({
     Title = "Carga Máxima do Especial", Desc = "Seu especial sai sempre com carga cheia.",
     Id = "maxcharge", Hotkey = true,
     Callback = function(v)
         Cfg.MaxCharge = v
-        if v and not installHook() then Cfg.MaxCharge = false end
+        if v and not installHook() then Cfg.MaxCharge=false;maxChargeControl:Set(false,true) end
+        if not Cfg.MaxCharge and not Cfg.MaxServe then uninstallHook() end
     end,
 })
-gSpec:toggle({
+maxServeControl=gSpec:toggle({
     Title = "Saque Máximo", Desc = "Saque com a potência máxima.",
     Id = "maxserve", Hotkey = true,
     Callback = function(v)
         Cfg.MaxServe = v
-        if v and not installHook() then Cfg.MaxServe = false end
+        if v and not installHook() then Cfg.MaxServe=false;maxServeControl:Set(false,true) end
+        if not Cfg.MaxCharge and not Cfg.MaxServe then uninstallHook() end
     end,
 })
 
@@ -8110,6 +8110,7 @@ gMove:toggle({
     Id = "leadfeet", Hotkey = true,
     Callback = function(v)
         Cfg.LeadFeet = v
+        if not v then lfStop() end
         lfFloat:Show(v)
     end,
 })

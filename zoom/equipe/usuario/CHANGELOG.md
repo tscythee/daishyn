@@ -16,6 +16,18 @@
 - Limitações e pendências: validar visualmente e em jogo abertura e fechamento, teclas, escala, transparência, temas, busca, cores, menus flutuantes, idioma, configurações salvas, autenticação e descarregamento. O uso da mesma ScreenGui pode alterar a sobreposição em relação a GUIs do jogo; verificar especialmente no celular. A arquitetura ainda contém componentes e utilitários reaproveitados da versão anterior, agora conectados diretamente à janela principal.
 - Situação: aguardando teste prático.
 
+## 2026-12-04 — Revisão de câmera, movimento e inputs
+
+- Responsável: Codex do dono do projeto.
+- Auto Shift: restaura o AutoRotate do Humanoid ao aterrissar, trocar de personagem, desativar ou descarregar; invalida rotações atrasadas que já não pertençam ao salto atual e evita que uma ligação antiga substitua a do personagem novo.
+- Pés de Chumbo: deixa de modificar o estado interno IsBusy e de parar a ação nativa de pulo; interrompe a queda em aterrissagem, desativação, morte, troca de personagem ou descarregamento. Metadados e efeito visual não bloqueiam o início da queda.
+- Tremor: remove a escrita contínua em CameraOffset, cancela tarefas de busca de módulos ao desativar e restaura apenas funções que ainda pertençam ao script. A Supernova local usa a câmera atual no callback de tremor.
+- Inputs: centraliza os eventos globais de arraste e sliders, evita callbacks quando o valor não mudou e restaura a rolagem ao finalizar ou descarregar. Observadores de interface ignoram a própria GUI do Zoom.
+- Carga e saque: preserva os argumentos e evita alterar a tabela original do jogo; remove o hook quando ambas as opções estão desligadas e isso é seguro, ou o mantém inativo se outro hook estiver encadeado depois dele.
+- Testes executados: análise sintática da source e da Supernova embutida; comparação dos IDs e abas; verificações estáticas dos caminhos de restauração, encerramento e argumentos. Não houve execução no Roblox, executor ou medição real de FPS/rede.
+- Limitações e pendências: testar sem opções e com cada recurso separadamente, sobretudo em PC e celular. A barra e o processamento do saque nativos pertencem ao jogo; não foi possível verificar nem alterar sua implementação interna. A causa do relato com todas as opções desligadas permanece em investigação. Por ter estado potencialmente preso na versão anterior, reentrar no jogo antes do teste garante uma sessão limpa.
+- Situação: aguardando teste prático.
+
 ## Modelo para próximas alterações
 
 ### Data — título
