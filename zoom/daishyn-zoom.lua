@@ -17,7 +17,7 @@ local theme = {bg=Color3.fromRGB(12,12,14), side=Color3.fromRGB(17,17,19), panel
 local semantic={discord=Color3.fromRGB(88,101,242),discordHover=Color3.fromRGB(111,123,250),error=Color3.fromRGB(239,83,80),warning=Color3.fromRGB(234,181,79),success=Color3.fromRGB(70,201,139),accent=Color3.fromRGB(232,232,237),muted=Color3.fromRGB(128,128,135)}
 local connections, bindings, index, pages, navs = {}, {}, {}, {}, {}
 local descriptions = {}
-local state = {descriptions=true, compact=false, animations=true, scale=100, color='Graphite', sessionOverlay=false, homeTheme=true, showFPS=true, showPing=true, showPlayers=true, showTime=true}
+local state = {descriptions=true, compact=false, animations=true, scale=100, color='Graphite', sessionOverlay=false, homeTheme=true, showFPS=true, showPing=true, showPlayers=true, showTime=true, notifyEnabled=true}
 local refreshControls = {}
 local shellAnimations = true
 local currentPage = 'Home'
@@ -177,7 +177,7 @@ task.spawn(function() while not destroyed do
  ok,ping=pcall(function() return player:GetNetworkPing() end)
  local minutes=math.floor((os.clock()-sessionStart)/60)
  if ok and type(ping)=='number' and ping>=.3 then pingHighSamples+=1 else pingHighSamples=0 end
- if pingHighSamples>=3 and os.clock()-lastPingNotice>=120 then
+ if state.notifyEnabled and pingHighSamples>=3 and os.clock()-lastPingNotice>=120 then
   lastPingNotice=os.clock();pingNotice.Text='Ping alto: '..tostring(math.floor(ping*1000+.5))..' ms';pingNotice.Visible=true
   local noticeTime=lastPingNotice;task.delay(5,function() if not destroyed and noticeTime==lastPingNotice then pingNotice.Visible=false end end)
  end
@@ -391,6 +391,7 @@ return {gui=gui,root=root,restore=restore,content=content,pages=pages,index=inde
   input.PlaceholderText=shellTranslate('Pesquisar opções...')
   if search.Visible then updateSearch() end
  end,
+ setNotifications=function(enabled) state.notifyEnabled=enabled;if not enabled then pingNotice.Visible=false end end,
  setAnimations=function(enabled)
   shellAnimations=enabled
   if not enabled and openingTween then local previous=openingTween;local target=openingTarget;openingTween=nil;openingTarget=nil;previous:Cancel();if target then uiScale.Scale=target end end
@@ -1395,7 +1396,7 @@ function UI.setOpener(mode)
     if mode == "Nenhum" then
         local b = binds["menu"]
         if not (b and b.key) then
-            UI.notify("Aviso", tr("Defina a tecla do painel antes de usar Nenhum."))
+            UI.alert("Aviso", tr("Defina a tecla do painel antes de usar Nenhum."))
             mode = "Bolha"
         end
     end
@@ -1436,14 +1437,17 @@ pill.Visible = false
 local modalQueue, modalActive = {}, false
 local modalLayer = new("Frame", {Name="DaishynDialogs", Size=UDim2.fromScale(1,1), BackgroundTransparency=1, Visible=false, ZIndex=200}, gui)
 local modalShade = new("TextButton", {Text="", AutoButtonColor=false, Size=UDim2.fromScale(1,1), BackgroundColor3=Color3.new(0,0,0), BackgroundTransparency=.5, ZIndex=200}, modalLayer)
-local modal = new("Frame", {AnchorPoint=Vector2.new(.5,.5), Position=UDim2.fromScale(.5,.5), Size=UDim2.new(1,-24,0,220), BackgroundColor3=Color3.fromRGB(28,28,31), BorderSizePixel=0, ZIndex=201}, modalLayer)
-new("UISizeConstraint",{MaxSize=Vector2.new(440,220)},modal);round(modal,10);outline(modal,Color3.fromRGB(78,78,84),1)
-local modalTitle=label({Font=FONT.bold,TextSize=17,TextColor3=Color3.new(1,1,1),Position=UDim2.fromOffset(16,6),Size=UDim2.new(1,-64,0,34),ZIndex=202},modal)
-local modalMessage=label({TextSize=14,TextWrapped=true,TextXAlignment=Enum.TextXAlignment.Center,TextYAlignment=Enum.TextYAlignment.Center,Position=UDim2.fromOffset(16,46),Size=UDim2.new(1,-32,1,-102),ZIndex=202},modal)
+local modal = new("Frame", {AnchorPoint=Vector2.new(.5,.5), Position=UDim2.fromScale(.5,.5), Size=UDim2.new(1,-40,0,170), BackgroundColor3=Color3.fromRGB(24,24,27), BorderSizePixel=0, ZIndex=201}, modalLayer)
+new("UISizeConstraint",{MaxSize=Vector2.new(410,170)},modal);round(modal,10);outline(modal,Color3.fromRGB(70,70,76),1)
+local modalScale=new("UIScale",{Scale=1},modal)
+local modalDivider=new("Frame",{Position=UDim2.fromOffset(0,43),Size=UDim2.new(1,0,0,1),BackgroundColor3=Color3.fromRGB(61,61,66),BorderSizePixel=0,ZIndex=202},modal)
+local modalTitle=label({Font=Enum.Font.BuilderSansBold,TextSize=16,TextColor3=Color3.new(1,1,1),Position=UDim2.fromOffset(16,5),Size=UDim2.new(1,-64,0,34),ZIndex=202},modal)
+local modalMessage=label({Font=Enum.Font.BuilderSans,TextSize=14,TextWrapped=true,TextXAlignment=Enum.TextXAlignment.Left,TextYAlignment=Enum.TextYAlignment.Center,Position=UDim2.fromOffset(16,48),Size=UDim2.new(1,-32,1,-98),ZIndex=202},modal)
 local modalClose=new("TextButton",{Text="×",Font=FONT.reg,TextSize=22,TextColor3=THEME.sub,BackgroundTransparency=1,Position=UDim2.new(1,-42,0,6),Size=UDim2.fromOffset(32,32),ZIndex=203},modal)
 local modalNo=new("TextButton",{Text="Não",Font=FONT.reg,TextSize=14,TextColor3=THEME.text,BackgroundColor3=Color3.fromRGB(55,55,60),Position=UDim2.new(0,12,1,-44),Size=UDim2.new(.5,-18,0,32),ZIndex=203},modal);round(modalNo,6)
 local modalYes=new("TextButton",{Text="Sim",Font=FONT.reg,TextSize=14,TextColor3=THEME.text,BackgroundColor3=Color3.fromRGB(37,83,54),Position=UDim2.new(.5,6,1,-44),Size=UDim2.new(.5,-18,0,32),ZIndex=203},modal);round(modalYes,6)
 local modalCurrent, modalGeneration = nil, 0
+local modalButtonColor=Color3.fromRGB(37,83,54)
 local showNextModal
 local function finishModal(accepted)
     if not modalCurrent then return end
@@ -1464,8 +1468,13 @@ showNextModal=function()
     local category=string.lower(tostring(item.title or ""))
     local warning=string.find(category,"aviso",1,true) or string.find(category,"atenção",1,true) or string.find(category,"warning",1,true)
     local failure=string.find(category,"erro",1,true) or string.find(category,"error",1,true) or string.find(category,"falha",1,true)
-    modalYes.BackgroundColor3=(item.destructive or failure) and Color3.fromRGB(100,43,43) or (warning and Color3.fromRGB(105,82,32) or Color3.fromRGB(37,83,54))
+    modalButtonColor=(item.destructive or failure) and Color3.fromRGB(100,43,43) or (warning and Color3.fromRGB(105,82,32) or Color3.fromRGB(37,83,54))
+    modalYes.BackgroundColor3=modalButtonColor
     modalLayer.Visible=true
+    if animLevel>0 then
+        modalScale.Scale=.96
+        TweenService:Create(modalScale,TweenInfo.new(.16,Enum.EasingStyle.Quad,Enum.EasingDirection.Out),{Scale=1}):Play()
+    else modalScale.Scale=1 end
     if not item.confirm then task.delay(4,function() if modalActive and modalGeneration==generation then finishModal(false) end end) end
 end
 local function enqueueModal(item)
@@ -1478,13 +1487,58 @@ local function enqueueModal(item)
     if item.confirm then table.insert(modalQueue,1,item) else table.insert(modalQueue,item) end
     showNextModal()
 end
+local function modalHover(button, baseColor)
+    STATE.connect(button.MouseEnter,function()
+        local base=type(baseColor)=="function" and baseColor() or baseColor
+        tween(button,{BackgroundColor3=base:Lerp(Color3.new(1,1,1),.12)},.12)
+    end)
+    STATE.connect(button.MouseLeave,function()
+        local base=type(baseColor)=="function" and baseColor() or baseColor
+        tween(button,{BackgroundColor3=base},.12)
+    end)
+end
+modalHover(modalYes,function() return modalButtonColor end)
+modalHover(modalNo,Color3.fromRGB(55,55,60))
+STATE.connect(modalShade.Activated,function() finishModal(false) end)
 STATE.connect(modalClose.Activated,function() finishModal(false) end)
 STATE.connect(modalNo.Activated,function() finishModal(false) end)
 STATE.connect(modalYes.Activated,function() finishModal(true) end)
 STATE.onCleanup(function() table.clear(modalQueue);modalCurrent=nil;modalActive=false end)
+-- Avisos de jogabilidade nunca capturam cliques nem abrem a camada modal.
+UI.notificationsEnabled=true
+local toastHolder=new("Frame",{Name="DaishynSideNotifications",AnchorPoint=Vector2.new(1,0),Position=UDim2.new(1,-12,0,72),Size=UDim2.new(1,-24,0,0),AutomaticSize=Enum.AutomaticSize.Y,BackgroundTransparency=1,Active=false,ZIndex=180},gui)
+new("UISizeConstraint",{MaxSize=Vector2.new(280,300)},toastHolder)
+new("UIListLayout",{Padding=UDim.new(0,6),SortOrder=Enum.SortOrder.LayoutOrder},toastHolder)
+local toastOrder=0
+function UI.setNotifications(value)
+    UI.notificationsEnabled=value==true
+    v2Shell.setNotifications(UI.notificationsEnabled)
+    if not UI.notificationsEnabled then
+        for _,child in ipairs(toastHolder:GetChildren()) do if child:IsA("Frame") then child:Destroy() end end
+        for i=#modalQueue,1,-1 do if not modalQueue[i].confirm then table.remove(modalQueue,i) end end
+        if modalCurrent and not modalCurrent.confirm then finishModal(false) end
+    end
+end
 function UI.notify(title, content, enabled)
-    local suffix=type(enabled)=="boolean" and (enabled and " · "..tr("Ativado") or " · "..tr("Desativado")) or ""
-    enqueueModal({title=title,message=tostring(content or "")..suffix})
+    if not UI.notificationsEnabled or not mine() then return end
+    local cards={}
+    for _,child in ipairs(toastHolder:GetChildren()) do if child:IsA("Frame") then cards[#cards+1]=child end end
+    table.sort(cards,function(a,b) return a.LayoutOrder<b.LayoutOrder end)
+    if #cards>=3 then cards[1]:Destroy() end
+    toastOrder+=1
+    local card=new("Frame",{Name="Notice",Size=UDim2.new(1,0,0,58),BackgroundColor3=Color3.fromRGB(26,26,29),BackgroundTransparency=.14,BorderSizePixel=0,Active=false,LayoutOrder=toastOrder,ZIndex=181},toastHolder)
+    round(card,8);local border=outline(card,Color3.fromRGB(90,90,96),1);border.Transparency=.4
+    local accent=new("Frame",{Size=UDim2.new(0,3,1,-16),Position=UDim2.fromOffset(7,8),BackgroundColor3=type(enabled)=="boolean" and (enabled and Color3.fromRGB(70,201,139) or Color3.fromRGB(160,160,169)) or Color3.fromRGB(184,184,190),BorderSizePixel=0,Active=false,ZIndex=182},card);round(accent,2)
+    label({Text=tr(tostring(title or "")),Font=Enum.Font.BuilderSansBold,TextSize=13,TextColor3=Color3.fromRGB(241,241,243),Position=UDim2.fromOffset(17,6),Size=UDim2.new(1,-25,0,19),TextTruncate=Enum.TextTruncate.AtEnd,ZIndex=182},card)
+    local message=tr(tostring(content or ""))
+    local status=type(enabled)=="boolean" and tr(enabled and "Ativado" or "Desativado") or nil
+    local suffix=status and message~=status and (" · "..status) or ""
+    label({Text=message..suffix,Font=Enum.Font.BuilderSans,TextSize=12,TextColor3=Color3.fromRGB(199,199,206),Position=UDim2.fromOffset(17,26),Size=UDim2.new(1,-25,0,26),TextWrapped=true,TextTruncate=Enum.TextTruncate.AtEnd,ZIndex=182},card)
+    if animLevel>0 then card.BackgroundTransparency=1;TweenService:Create(card,TweenInfo.new(.15),{BackgroundTransparency=.14}):Play() end
+    task.delay(3.5,function() if card.Parent then card:Destroy() end end)
+end
+function UI.alert(title, content)
+    if UI.notificationsEnabled then enqueueModal({title=title,message=content}) end
 end
 function UI.confirm(title, message, callback, destructive)
     enqueueModal({title=title,message=message,callback=callback,confirm=true,destructive=destructive})
@@ -1542,7 +1596,7 @@ local function makeHotkey(row, id, defaultKey, fn, rightOffset, alwaysShown, onR
                 if otherId ~= id and other.key and other.key.Name == name
                     and (id == "hide_all_ui" or otherId == "hide_all_ui") then
                     if capturing and capturing.owner == b then capturing = nil end
-                    UI.notify("Atalho", "Essa tecla já está em uso. Escolha outra.")
+                    UI.alert("Atalho", "Essa tecla já está em uso. Escolha outra.")
                     show()
                     return
                 end
@@ -2054,13 +2108,15 @@ local function clickArea(row)
     }, row)
 end
 
-function G:note(text, height)
+function G:note(text, height, warning)
     self.n += 1
     local l = label({
-        TextSize = 11, TextColor3 = THEME.sub, TextWrapped = true,
+        Font = warning and Enum.Font.BuilderSansBold or FONT.reg,
+        TextSize = warning and 13 or 11, TextColor3 = warning and Color3.fromRGB(255, 105, 105) or THEME.sub, TextWrapped = true,
         TextYAlignment = Enum.TextYAlignment.Top, Size = UDim2.new(1, 0, 0, height or 30),
         LayoutOrder = self.base + self.n,
     }, self.card)
+    if warning then l.AutomaticSize = Enum.AutomaticSize.Y;l.Size = UDim2.new(1, 0, 0, 0) end
     local obj = {}
     reg(l, text)
     function obj:SetText(t)
@@ -8219,6 +8275,8 @@ local extraTranslations = {
     ["Deseja descarregar o Daishyn Zoom?"] = "Unload Daishyn Zoom?", ["Descarregar"] = "Unload",
     ["Deseja entrar novamente no servidor?"] = "Do you want to rejoin this server?", ["Deseja tentar o rollback e reentrar?"] = "Attempt rollback and rejoin?",
     ["Excluir configuração"] = "Delete configuration", ["Sobrescrever"] = "Overwrite", ["Importar"] = "Import",
+    ["Notificações"] = "Notifications", ["Ativar notificações"] = "Enable notifications",
+    ["Mostra avisos de ações e atalhos; confirmações continuam disponíveis."] = "Shows action and shortcut notices; confirmations remain available.",
     ["Sessão"] = "Session", ["Reentrar no servidor"] = "Rejoin", ["Abre uma confirmação antes de reentrar no servidor."] = "Opens a confirmation before rejoining the server.",
     ["Rollback e reentrar"] = "Rollback and rejoin", ["Tenta reverter ações recentes e entrar novamente."] = "Attempts to roll back recent actions and rejoin.",
     ["Opções"] = "Options", ["Catálogo"] = "Catalog", ["Rollback manual"] = "Manual rollback", ["Controles do jogo"] = "Game controls",
@@ -8570,11 +8628,11 @@ gChar:toggle({
     Id = "autoshift", Hotkey = true,
     Callback = function(v) slSet(v) end,
 })
-local delayWarning = gChar:note("", 65)
+local delayWarning = gChar:note("", 78, true)
 local function updateShiftWarning(value)
     local messages={}
-    if value <= 20 then table.insert(messages, UI.tr("Bater desync pode fazer a bola ir para outro lugar onde você não está olhando.")) end
-    if value >= 20 then table.insert(messages, UI.tr("Na visão de outros, você pode ficar atrasado.")) end
+    if value <= 20 then table.insert(messages, UI.lang == "English" and "HITTING WHILE DESYNCED MAY SEND THE BALL AWAY FROM WHERE YOU ARE LOOKING." or "BATER DESYNC PODE FAZER A BOLA IR PARA OUTRO LUGAR ONDE VOCÊ NÃO ESTÁ OLHANDO.") end
+    if value >= 20 then table.insert(messages, UI.lang == "English" and "OTHER PLAYERS MAY SEE YOU LAG BEHIND." or "NA VISÃO DE OUTROS, VOCÊ PODE FICAR ATRASADO.") end
     delayWarning:SetText(table.concat(messages, "\n"))
 end
 gChar:slider({Title = "Delay do Auto Shift (ms)", Desc = "Atraso antes de virar após o pulo. Zero desativa o atraso.",
@@ -9397,6 +9455,9 @@ gLook:dropdown({
     Callback = function(v) UI.setAnim(v) end,
 })
 
+local notificationGroup = ConfigPage:group("Notificações")
+notificationGroup:toggle({Title="Ativar notificações", Desc="Mostra avisos de ações e atalhos; confirmações continuam disponíveis.", Id="ui_notifications", Value=true, Hotkey=false,
+    Callback=function(value) UI.setNotifications(value) end})
 local gOpen = Config.Aparencia:group("Abrir o painel")
 gOpen:dropdown({
     Title = "Botão de abrir", Desc = "Bolha, pílula ou nenhum (só pela tecla do painel).",

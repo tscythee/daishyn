@@ -1,5 +1,17 @@
 # Alterações do Daishyn Zoom
 
+## Notificações e avisos da interface
+
+- Ações e atalhos, incluindo Max Charge, usam notificações laterais que não capturam cliques no jogo.
+- Confirmações e avisos da interface usam janelas centrais redesenhadas. Clicar fora ou em Não cancela a confirmação.
+- Adiciona uma opção em Configurações para ativar ou desativar avisos. Confirmações continuam disponíveis e a preferência pode ser salva nos perfis.
+- Destaca os avisos do Auto Shift em vermelho e letras maiúsculas, com altura adaptada ao texto.
+
+### Verificação e limitações
+
+- Sintaxe Luau e encaminhamento de avisos revisados estaticamente.
+- Notificações, toque fora do pop-up, layout, efeitos e persistência precisam de teste no Roblox e no executor.
+
 ## Verificação, idioma, diálogos e Score Effects
 
 - Exibe a escolha de idioma antes da verificação quando ainda não existe idioma salvo, com cartões para português e inglês.
