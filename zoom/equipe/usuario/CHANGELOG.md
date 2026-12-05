@@ -76,6 +76,12 @@
 - Arquivada na área do usuário uma cópia de `SecretFornNoTopo.txt`, enviada para consulta futura de interface e organização. O arquivo é de terceiros, mantém seu cabeçalho e não integra nem é executado pelo Zoom.
 - Validação: SHA-256 da cópia comparado com o anexo; conteúdos idênticos. Não houve execução nem revisão completa do código ou da licença.
 
+## 2026-12-05 — Organização visual da reconstrução
+
+- Base isolada recebe seções demonstrativas e alternância entre Cards e Compacta em Configurações. A mesma coleção de controles é usada nos dois modos; Cards usa duas colunas quando há espaço e Compacta usa uma coluna. Os estados dos exemplos são mantidos durante a sessão.
+- Exemplos não executam funções do jogo; a preferência não é salva entre execuções. A source de testes anterior e a main não foram alteradas.
+- Validação: análise sintática Luau e revisão estática. Não houve teste em Roblox ou executor. Validar layout, rolagem, toque, dimensões, troca de modos, ciclo de vida e estados em PC e celular.
+
 ## Modelo para próximas alterações
 
 ### Data — título
