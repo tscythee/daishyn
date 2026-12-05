@@ -1,0 +1,13 @@
+-- TRECHO DE REGISTRO DA OPÇÃO; NÃO É MÓDULO AUTÔNOMO.
+-- Origem: daishyn-zoom.lua, linha 8218, source b3bce3b.
+-- Controle: dropdown; grupo: gLines. As funções e estados chamados permanecem no código compartilhado; revisar dependências antes de reutilizar.
+
+gLines:dropdown({
+    Title = "Cor da linha", Desc = "Cor das linhas.",
+    Id = "lines_color", Options = { "Branco", "Verde", "Azul", "Vermelho", "Amarelo", "Roxo", "Laranja", "Rosa" },
+    Value = "Vermelho",
+    Callback = function(v)
+        local c = HB_COLORS[v]
+        if c then LN.color = c[1] end
+    end,
+})

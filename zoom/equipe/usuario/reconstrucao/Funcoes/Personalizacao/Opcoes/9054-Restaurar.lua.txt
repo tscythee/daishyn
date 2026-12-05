@@ -1,0 +1,6 @@
+-- TRECHO DE REGISTRO DA OPÇÃO; NÃO É MÓDULO AUTÔNOMO.
+-- Origem: daishyn-zoom.lua, linha 9054, source b3bce3b.
+-- Controle: button; grupo: group. As funções e estados chamados permanecem no código compartilhado; revisar dependências antes de reutilizar.
+
+group:button({Title = "Restaurar", Desc = "Devolve sua aparência anterior ao teste.",
+        Callback = function() SkinCopy.configToken = (SkinCopy.configToken or 0) + 1; SkinCopy.restore(); report(true, "Aparência original restaurada.") end})

@@ -1,0 +1,14 @@
+-- TRECHO DE REGISTRO DA OPÇÃO; NÃO É MÓDULO AUTÔNOMO.
+-- Origem: daishyn-zoom.lua, linha 9464, source b3bce3b.
+-- Controle: button; grupo: gCfg. As funções e estados chamados permanecem no código compartilhado; revisar dependências antes de reutilizar.
+
+gCfg:button({
+    Title = "Definir como Auto Load", Desc = "Carrega sozinha ao iniciar o script.",
+    Callback = function()
+        if needSelected() and writeAutoload(selectedCfg) then
+            autoNote:SetText(autoText())
+            refreshCfgList()
+            notify("Config", UI.trf("Auto load: %s", selectedCfg or "-"))
+        end
+    end,
+})

@@ -1,0 +1,19 @@
+-- TRECHO DE REGISTRO DA OPÇÃO; NÃO É MÓDULO AUTÔNOMO.
+-- Origem: daishyn-zoom.lua, linha 8662, source b3bce3b.
+-- Controle: dropdown; grupo: gJersey. As funções e estados chamados permanecem no código compartilhado; revisar dependências antes de reutilizar.
+
+gJersey:dropdown({
+    Title = "Cor / time da camisa", Desc = "Usa as variantes disponíveis para a camisa escolhida.",
+    Id = "jersey_team_color", Options = jerseyTeams(Cfg.Jersey), Value = "Automática",
+    Callback = function(v)
+        if v ~= "Automática" and not table.find(jerseyTeams(Cfg.Jersey), v) then
+            notify("Camisa", "Essa cor não está disponível para esta camisa.")
+            Jersey.teamOverride = nil
+            jerseyTeamDropdown:Set("Automática")
+            return
+        end
+        Jersey.teamOverride = v ~= "Automática" and v or nil
+        Jersey.team = nil
+        if Cfg.JerseyOn then task.spawn(jerseyApply) end
+    end,
+})

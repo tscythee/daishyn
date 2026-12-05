@@ -1,0 +1,6 @@
+-- TRECHO DE REGISTRO DA OPÇÃO; NÃO É MÓDULO AUTÔNOMO.
+-- Origem: daishyn-zoom.lua, linha 8725, source b3bce3b.
+-- Controle: dropdown; grupo: gRanked. As funções e estados chamados permanecem no código compartilhado; revisar dependências antes de reutilizar.
+
+gRanked:dropdown({Title = "Rank visual", Id = "season_card_rank", Options = names, Value = "Bronze I",
+        Callback = function(v) RankedCard.rank = v; RankedCard.refresh() end})

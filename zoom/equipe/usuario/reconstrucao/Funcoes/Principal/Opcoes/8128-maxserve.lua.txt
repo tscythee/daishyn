@@ -1,0 +1,13 @@
+-- TRECHO DE REGISTRO DA OPÇÃO; NÃO É MÓDULO AUTÔNOMO.
+-- Origem: daishyn-zoom.lua, linha 8128, source b3bce3b.
+-- Controle: toggle; grupo: gSpec. As funções e estados chamados permanecem no código compartilhado; revisar dependências antes de reutilizar.
+
+gSpec:toggle({
+    Title = "Saque Máximo", Desc = "Saque com a potência máxima.",
+    Id = "maxserve", Hotkey = true,
+    Callback = function(v)
+        Cfg.MaxServe = v
+        if v and not installHook() then Cfg.MaxServe=false;maxServeControl:Set(false,true) end
+        if not Cfg.MaxCharge and not Cfg.MaxServe then uninstallHook() end
+    end,
+})

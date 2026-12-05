@@ -1,0 +1,6 @@
+-- TRECHO DE REGISTRO DA OPÇÃO; NÃO É MÓDULO AUTÔNOMO.
+-- Origem: daishyn-zoom.lua, linha 9129, source b3bce3b.
+-- Controle: toggle; grupo: floatGroup. As funções e estados chamados permanecem no código compartilhado; revisar dependências antes de reutilizar.
+
+floatGroup:toggle({Title = "Mostrar botões de ação", Desc = "Exibe ou oculta botões flutuantes como Pés de Chumbo, sem desligar a função.", Id = "float_action_buttons", Value = true,
+    Callback = function(v) UI.setFloatButtonsVisible(v) end})

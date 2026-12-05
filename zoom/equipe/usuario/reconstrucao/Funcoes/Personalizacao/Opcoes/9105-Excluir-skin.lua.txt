@@ -1,0 +1,11 @@
+-- TRECHO DE REGISTRO DA OPÇÃO; NÃO É MÓDULO AUTÔNOMO.
+-- Origem: daishyn-zoom.lua, linha 9105, source b3bce3b.
+-- Controle: button; grupo: saved. As funções e estados chamados permanecem no código compartilhado; revisar dependências antes de reutilizar.
+
+saved:button({Title="Excluir skin", Hotkey=false, Callback=function()
+        local id=selected and skins[selected]
+        if not id then notify("Skin", "Escolha uma skin salva."); return end
+        local old=selected; skins[old]=nil
+        if not persistSkins() then skins[old]=id; notify("Skin", "Não consegui excluir."); return end
+        refresh(nil); notify("Skin", "Skin excluída da lista local.")
+    end})

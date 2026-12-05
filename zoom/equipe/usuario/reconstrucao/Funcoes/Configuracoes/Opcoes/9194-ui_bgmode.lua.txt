@@ -1,0 +1,9 @@
+-- TRECHO DE REGISTRO DA OPÇÃO; NÃO É MÓDULO AUTÔNOMO.
+-- Origem: daishyn-zoom.lua, linha 9194, source b3bce3b.
+-- Controle: dropdown; grupo: gLook. As funções e estados chamados permanecem no código compartilhado; revisar dependências antes de reutilizar.
+
+gLook:dropdown({
+    Title = "Fundo", Desc = "Sólido, gradiente ou automático (segue o estilo).",
+    Id = "ui_bgmode", Options = { "Automático", "Sólido", "Gradiente" }, Value = "Automático",
+    Callback = function(v) UI.setGradient(v) end,
+})

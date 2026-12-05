@@ -1,0 +1,9 @@
+-- TRECHO DE REGISTRO DA OPÇÃO; NÃO É MÓDULO AUTÔNOMO.
+-- Origem: daishyn-zoom.lua, linha 9233, source b3bce3b.
+-- Controle: dropdown; grupo: gOpen. As funções e estados chamados permanecem no código compartilhado; revisar dependências antes de reutilizar.
+
+gOpen:dropdown({
+    Title = "Transparência da pílula", Desc = "Só o botão pílula.",
+    Id = "ui_pill_transp", Options = { "0%", "10%", "20%", "30%", "40%", "50%", "60%", "70%", "80%", "90%" }, Value = "0%",
+    Callback = function(v) UI.setPillTransparency(tonumber((tostring(v):gsub("%%", "")))) end,
+})

@@ -1,0 +1,15 @@
+-- TRECHO DE REGISTRO DA OPÇÃO; NÃO É MÓDULO AUTÔNOMO.
+-- Origem: daishyn-zoom.lua, linha 8971, source b3bce3b.
+-- Controle: button; grupo: presets. As funções e estados chamados permanecem no código compartilhado; revisar dependências antes de reutilizar.
+
+presets:button({Title = "Criar / salvar", Callback = function()
+        local ok, err = validateDraft()
+        if not ok then notify("Keybinds", err); return end
+        if keys.presetName == "" then notify("Keybinds", "Digite o nome do preset."); return end
+        local old = keys.presets[keys.presetName]
+        local draft = {}; for _, action in ipairs(keys.actions) do draft[action] = validKey(keys.draft[action]) end
+        keys.presets[keys.presetName] = draft
+        if not savePresets() then keys.presets[keys.presetName] = old; notify("Keybinds", "Não foi possível salvar."); return end
+        refreshPresets(keys.presetName)
+        notify("Keybinds", "Preset salvo localmente.")
+    end})

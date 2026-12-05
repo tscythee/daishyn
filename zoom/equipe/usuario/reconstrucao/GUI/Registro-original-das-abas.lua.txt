@@ -1,0 +1,1796 @@
+-- TRECHO DE REFERÊNCIA, NÃO É MÓDULO AUTÔNOMO.
+-- Origem: b3bce3b (source da área do usuário; SHA-256 aab240c1e5acd5c55626452202a4dc63f467723ab3ff0bf2e6682026a77ebe2e); linhas 7891–9682.
+-- Registro das abas e callbacks originais; recorte de referência, não executável sozinho.
+
+-- ============================================================
+-- 09 | Registro das abas
+-- ============================================================
+local function buildMenu()
+UI.EN = {
+    ["Jogo"] = "Game", ["Personagem"] = "Character", ["Visuais"] = "Visuals", ["Misc"] = "Misc",
+    ["Proteção"] = "Protection", ["Config"] = "Settings",
+    ["Hitbox"] = "Hitbox", ["Especiais e Saque"] = "Specials & Serve", ["Movimento"] = "Movement",
+    ["Desempenho"] = "Performance", ["Câmera"] = "Camera", ["Efeito de Ponto"] = "Score Effect",
+    ["Lista de Efeitos (sorteio)"] = "Effect List (random)", ["Previsão da Bola"] = "Ball Prediction",
+    ["Bola"] = "Ball", ["Camisa"] = "Jersey", ["Card do Jogador"] = "Player Card",
+    ["Recompensas"] = "Rewards", ["Idioma"] = "Language", ["Menu"] = "Menu",
+    ["Configurações Salvas"] = "Saved Configs",
+    ["→ Exportar"] = "→ Export", ["Importar"] = "Import", ["JSON para importar"] = "JSON to import",
+    ["Copia o JSON da config escolhida."] = "Copies the selected config as JSON.",
+    ["Cria e carrega uma config usando o JSON abaixo e o nome acima."] = "Creates and loads a config from the JSON below and the name above.",
+    ["Cole aqui o conteúdo copiado do arquivo .json."] = "Paste the copied .json content here.", ["Cole o JSON aqui"] = "Paste JSON here",
+    ["Pesquisar opções..."] = "Search options...", ["Pesquisar..."] = "Search...",
+    ["Resultados"] = "Results", ["Nenhuma opção encontrada."] = "No options found.",
+    ["Lista vazia: sorteia entre todos."] = "Empty list: picks among all.", ["Total"] = "Total",
+    ["Pílula ou tecla do painel"] = "Pill or panel key",
+    ["Hitbox da Bola"] = "Ball Hitbox", ["Cria uma esfera de alcance em volta da bola."] = "Creates a reach sphere around the ball.",
+    ["Tamanho do Hitbox"] = "Hitbox Size", ["Alcance em studs (máx. 20). Toque no número pra digitar."] = "Reach in studs (max 20). Tap the number to type.",
+    ["Cor do Hitbox"] = "Hitbox Color", ["Cor da esfera."] = "Sphere color.",
+    ["Remover Hitboxes"] = "Remove Hitboxes", ["Apaga as esferas da bola."] = "Deletes the spheres on the ball.",
+    ["Invisível"] = "Invisible", ["Branco"] = "White", ["Verde"] = "Green", ["Azul"] = "Blue", ["Vermelho"] = "Red",
+    ["Amarelo"] = "Yellow", ["Roxo"] = "Purple", ["Laranja"] = "Orange", ["Rosa"] = "Pink",
+    ["Carga Máxima do Especial"] = "Max Special Charge", ["Seu especial sai sempre com carga cheia."] = "Your special always comes out fully charged.",
+    ["Saque Máximo"] = "Max Serve", ["Saque com a potência máxima."] = "Serve with maximum power.",
+    ["Pés de Chumbo"] = "Lead Feet", ["Mostra um botão LF pra cair rápido no ar."] = "Shows an LF button to drop fast in the air.",
+    ["Tecla dos Pés de Chumbo"] = "Lead Feet Key", ["Tecla que ativa a queda (com o recurso ligado)."] = "Key that triggers the drop (feature on).",
+    ["ESP de Pulo"] = "Jump ESP", ["Destaca inimigos enquanto pulam."] = "Highlights enemies while they jump.",
+    ["Anti-Lag"] = "Anti-Lag", ["Reduz os gráficos pra rodar mais leve."] = "Lowers graphics to run lighter.",
+    ["Shift Lock Automático"] = "Auto Shift Lock", ["Vira o personagem pra câmera ao pular."] = "Turns the character toward the camera on jump.",
+    ["Desativar Tremor de Câmera"] = "Disable Camera Shake", ["Remove o tremor de câmera do jogo."] = "Removes the game's camera shake.",
+    ["Efeito escolhido"] = "Score effect", ["Pesquise ou favorite com a estrela."] = "Search or favorite with the star.",
+    ["Trocar Efeito de Ponto"] = "Change Score Effect", ["Troca o efeito do seu ponto (só pra você)."] = "Changes your point effect (client-side).",
+    ["Efeito Aleatório"] = "Random Effect", ["Sorteia um efeito a cada ponto (usa a lista)."] = "Picks an effect each point (uses the list).",
+    ["Adicionar à lista"] = "Add to list", ["Escolha um efeito pra entrar no sorteio."] = "Pick an effect to join the draw.",
+    ["Adicionar efeito..."] = "Add effect...",
+    ["Normalizar %"] = "Normalize %", ["Ajusta tudo pra somar 100%."] = "Rescales everything to total 100%.",
+    ["Limpar lista"] = "Clear list", ["Remove todos os efeitos da lista."] = "Removes all effects from the list.",
+    ["Marcador de Queda"] = "Landing Marker", ["Mostra onde a bola cai: dentro, fora ou rede."] = "Shows where the ball lands: in, out or net.",
+    ["Skin da bola"] = "Ball skin", ["Trocar Skin da Bola"] = "Change Ball Skin", ["Aplica em toda bola nova."] = "Applies to every new ball.",
+    ["Skin Aleatória"] = "Random Skin", ["Sorteia uma skin a cada bola."] = "Picks a skin each ball.",
+    ["Trocar Camisa"] = "Change Jersey", ["Mantém a camisa (reaplica ao renascer)."] = "Keeps the jersey (reapplies on respawn).",
+    ["Card"] = "Card", ["Trocar Card"] = "Change Card", ["Troca o card do seu ponto."] = "Changes your point card.",
+    ["Card Aleatório"] = "Random Card", ["Sorteia um card a cada ponto."] = "Picks a card each point.",
+    ["Testar Card"] = "Test Card", ["Mostra o card agora."] = "Shows the card now.",
+    ["Coletar Missões"] = "Claim Quests", ["Resgata as recompensas de missões prontas."] = "Claims ready quest rewards.",
+    ["Coletar Recompensas de Nível"] = "Claim Level Rewards", ["Resgata as recompensas de nível disponíveis."] = "Claims available level rewards.",
+    ["Resgatar Todos os Códigos"] = "Redeem All Codes", ["Busca códigos novos e resgata (até 3)."] = "Fetches new codes and redeems (up to 3).",
+    ["Português"] = "Português", ["English"] = "English", ["Escolha o idioma da interface."] = "Choose the interface language.",
+    ["Custom Protect"] = "Custom Protect", ["Nome"] = "Name", ["Aparece no lugar do seu nome real."] = "Shown instead of your real name.",
+    ["Troca seu nome na nametag, avisos e card."] = "Swaps your name on nametag, alerts and card.",
+    ["Lado das notificações"] = "Notification side", ["Onde os avisos aparecem."] = "Where alerts appear.",
+    ["Esquerda"] = "Left", ["Centro"] = "Center", ["Direita"] = "Right",
+    ["Tamanho da GUI"] = "GUI size", ["Escala do painel em %."] = "Panel scale in %.",
+    ["Transparência da GUI"] = "GUI transparency", ["Menor % = mais opaca."] = "Lower % = more opaque.",
+    ["Habilidades"] = "Abilities", ["Efeitos"] = "Effects", ["Previsão"] = "Prediction", ["Cosméticos"] = "Cosmetics",
+    ["Configs Salvas"] = "Saved Configs", ["Gráficos"] = "Graphics",
+    ["Cor do ESP"] = "ESP Color", ["Cor do contorno dos inimigos que pulam."] = "Outline color of jumping enemies.",
+    ["Só contorno"] = "Outline only", ["Esconde o preenchimento do corpo."] = "Hides the body fill.",
+    ["Modo do marcador"] = "Marker mode",
+    ["Marcação, Marcação + tempo ou Completo (dentro/fora/rede)."] = "Marker, Marker + time or Full (in/out/net).",
+    ["Marcação"] = "Marker", ["Marcação + tempo"] = "Marker + time", ["Completo"] = "Full",
+    ["Tamanho da marcação"] = "Marker size", ["Tamanho do círculo no chão."] = "Size of the ground circle.",
+    ["Tremor de Câmera"] = "Camera Shake",
+    ["Aparência"] = "Appearance", ["Sobre"] = "About", ["Log de alterações"] = "Changelog",
+    ["Mostrar descrições"] = "Show descriptions", ["Exibe explicações das opções."] = "Show explanations for options.",
+    ["Cores"] = "Colors", ["Estilo e fundo"] = "Style & background", ["Comunidade"] = "Community",
+    ["Cor de destaque"] = "Accent color", ["Cor principal dos botões e detalhes."] = "Main color of buttons and details.",
+    ["Destaque personalizado (hex)"] = "Custom accent (hex)", ["Ex.: #A878FF. Vazio usa a cor acima."] = "E.g. #A878FF. Empty uses the color above.",
+    ["Cor de fundo"] = "Background color", ["Cor base do painel."] = "Base color of the panel.",
+    ["Fundo personalizado (hex)"] = "Custom background (hex)",
+    ["Cor das bordas"] = "Border color", ["Contorno da janela e dos cards."] = "Outline of the window and cards.",
+    ["Bordas personalizadas (hex)"] = "Custom borders (hex)",
+    ["Fundo"] = "Background", ["Sólido, gradiente ou automático (segue o estilo)."] = "Solid, gradient or automatic (follows the style).",
+    ["Automático"] = "Automatic", ["Sólido"] = "Solid", ["Gradiente"] = "Gradient",
+    ["Arredondamento"] = "Roundness", ["Raio dos cantos dos cards."] = "Corner radius of the cards.",
+    ["Fonte"] = "Font", ["Fonte usada em toda a GUI."] = "Font used across the GUI.",
+    ["Animações"] = "Animations", ["Desligadas, Suaves ou Completas (com brilho e hover)."] = "Off, Smooth or Full (with glow and hover).",
+    ["Desligadas"] = "Off", ["Suaves"] = "Smooth", ["Completas"] = "Full",
+    ["Botão de abrir"] = "Open button", ["Como abrir o painel: pílula ou bolha."] = "How to open the panel: pill or bubble.",
+    ["Pílula"] = "Pill", ["Bolha"] = "Bubble",
+    ["Padrão"] = "Default", ["Grafite"] = "Graphite", ["Roxo escuro"] = "Dark purple", ["Azul escuro"] = "Dark blue",
+    ["Verde escuro"] = "Dark green", ["Vinho"] = "Wine", ["Preto puro"] = "Pure black", ["Cinza"] = "Gray",
+    ["Preto"] = "Black", ["Ciano"] = "Cyan",
+    ["Entrar no Discord"] = "Join Discord", ["Copia o convite e tenta abrir o Discord."] = "Copies the invite and tries to open Discord.",
+    ["Convite copiado: %s"] = "Invite copied: %s", ["Não consegui copiar. Convite: %s"] = "Couldn't copy. Invite: %s",
+    ["Adicionado"] = "Added", ["Alterado"] = "Changed", ["Modificado"] = "Modified", ["Excluído"] = "Removed", ["Corrigido"] = "Fixed",
+    ["Versão 1.0"] = "Version 1.0",
+    ["Avisos"] = "Notices", ["Últimos avisos"] = "Latest notices", ["Linhas"] = "Lines",
+    ["Linhas nos inimigos"] = "Enemy lines", ["O que o Anti-Lag afeta"] = "What Anti-Lag affects",
+    ["Linhas nos Inimigos"] = "Enemy Lines", ["Mostra pra onde cada jogador está olhando e se movendo."] = "Shows where each player is facing and moving.",
+    ["Mostrar"] = "Show", ["Quem recebe a linha."] = "Who gets a line.", ["Inimigos"] = "Enemies", ["Time"] = "Team", ["Todos"] = "All",
+    ["Cor da linha"] = "Line color", ["Cor das linhas."] = "Color of the lines.",
+    ["Espessura da linha"] = "Line thickness", ["Grossura em studs."] = "Thickness in studs.",
+    ["Distância da linha"] = "Line distance", ["Comprimento em studs."] = "Length in studs.",
+    ["Linha de movimento"] = "Movement line", ["Mostra também pra onde o jogador está andando."] = "Also shows where the player is moving.",
+    ["Personagens"] = "Characters", ["Skins e roupas dos outros jogadores (avatar do Roblox)."] = "Skins and clothes of other players (Roblox avatars).",
+    ["Texturas e materiais da bola."] = "Ball textures and materials.",
+    ["Quadra"] = "Court", ["Cenário, materiais e texturas da quadra."] = "Scenery, materials and textures of the court.",
+    ["Partículas, rastros e luzes (score effects e outros)."] = "Particles, trails and lights (score effects and more).",
+    ["Iluminação e sombras"] = "Lighting and shadows", ["Sombras, névoa e pós-processamento."] = "Shadows, fog and post-processing.",
+    ["Qualidade gráfica"] = "Graphics quality", ["Nível de qualidade do Roblox."] = "Roblox quality level.",
+    ["Tema"] = "Theme", ["Automático usa Halloween de 20/10 a 02/11."] = "Automatic uses Halloween from Oct 20 to Nov 2.",
+    ["Halloween"] = "Halloween", ["Nenhum"] = "None",
+    ["Pílula, bolha ou nenhum (só pela tecla do painel)."] = "Pill, bubble or none (panel key only).",
+    ["Transparência da pílula"] = "Pill transparency", ["Só o botão pílula."] = "Pill button only.",
+    ["Transparência da bolha"] = "Bubble transparency", ["Só o botão bolha."] = "Bubble button only.",
+    ["Defina a tecla do painel antes de usar Nenhum."] = "Set the panel key before using None.",
+    ["Nome pra criar ou renomear uma config."] = "Name to create or rename a config.",
+    ["Pesquise ou escolha uma. [Auto] carrega ao iniciar."] = "Search or pick one. [Auto] loads on start.",
+    ["Renomear"] = "Rename", ["Renomeia a escolhida pro nome digitado."] = "Renames the chosen one to the typed name.",
+    ["Renomeada: %s"] = "Renamed: %s", ["Não consegui renomear."] = "Couldn't rename.",
+    ["Estilo da GUI"] = "GUI style", ["Clean: simples. Soft: brilho e degradê."] = "Clean: simple. Soft: glow and gradient.",
+    ["Tecla do painel"] = "Panel key", ["Toque na caixa e aperte a tecla."] = "Tap the box and press a key.",
+    ["Descarregar Script"] = "Unload Script", ["Desfaz tudo e fecha o menu."] = "Undoes everything and closes the menu.",
+    ["Nome da config"] = "Config name", ["Nome pra criar uma config."] = "Name to create a config.",
+    ["Config escolhida"] = "Saved configs", ["Pesquise ou escolha uma."] = "Search or pick one.",
+    ["Criar"] = "Create", ["Salva as opções atuais com o nome digitado."] = "Saves current options under the typed name.",
+    ["Carregar"] = "Load", ["Aplica a config escolhida."] = "Applies the chosen config.",
+    ["Sobrescrever"] = "Overwrite", ["Atualiza a escolhida com as opções atuais."] = "Updates the chosen one with current options.",
+    ["Apagar"] = "Delete", ["Remove a config escolhida."] = "Removes the chosen config.",
+    ["Definir como Auto Load"] = "Set as Auto Load", ["Carrega sozinha ao iniciar o script."] = "Loads automatically on script start.",
+    ["Limpar Auto Load"] = "Clear Auto Load", ["Para de carregar automaticamente."] = "Stops loading automatically.",
+    ["Aviso"] = "Warning", ["Seu executor não suporta hooks."] = "Your executor doesn't support hooks.",
+    ["Recompensas"] = "Rewards", ["Não achei o remote de nível."] = "Couldn't find the level remote.",
+    ["Recompensas de nível solicitadas."] = "Level rewards requested.", ["Falha ao coletar."] = "Failed to claim.",
+    ["Não achei o remote de missões."] = "Couldn't find the quest remote.", ["Recompensas de missões solicitadas."] = "Quest rewards requested.",
+    ["Códigos"] = "Codes", ["Não achei o remote de códigos."] = "Couldn't find the codes remote.",
+    ["Não consegui buscar a lista de códigos."] = "Couldn't fetch the code list.", ["Nenhum código novo encontrado."] = "No new codes found.",
+    ["%d código(s) enviado(s)."] = "%d code(s) sent.",
+    ["Seu executor não suporta salvar arquivos."] = "Your executor can't save files.",
+    ["Falha ao montar a configuração."] = "Failed to build the config.", ["Falha ao gravar o arquivo."] = "Failed to write the file.",
+    ["Config não encontrada."] = "Config not found.", ["Arquivo de config inválido."] = "Invalid config file.",
+    ["Carregada: %s"] = "Loaded: %s", ["Escolha uma config na lista."] = "Pick a config from the list.",
+    ["Digite um nome primeiro."] = "Type a name first.", ["Já existe. Use Sobrescrever."] = "Already exists. Use Overwrite.",
+    ["Criada: %s"] = "Created: %s", ["Atualizada: %s"] = "Updated: %s", ["Apagada: %s"] = "Deleted: %s",
+    ["Não consegui apagar."] = "Couldn't delete.", ["Auto load: %s"] = "Auto load: %s", ["Auto load removido."] = "Auto load cleared.",
+    ["nenhum"] = "none", ["Já está na lista."] = "Already in the list.",
+    ["Carregado. Toque na pílula pra abrir/fechar."] = "Loaded. Tap the pill to open/close.",
+    ["Aleatória: %s"] = "Random: %s", ["Aleatório: %s"] = "Random: %s", ["Nome: %s"] = "Name: %s",
+    ["Tremor de câmera: %d módulo(s) tratado(s)."] = "Camera Shake: %d module(s) handled.",
+}
+
+local extraTranslations = {
+    ["Trajetória da bola"] = "Ball trajectory", ["Mostra a curva prevista até o local da queda."] = "Shows the predicted arc to the landing point.",
+    ["Detector de tilt"] = "Tilt detector", ["Detector de tilt (estimado)"] = "Tilt detector (estimated)",
+    ["Estima a direção pelo movimento dos outros jogadores em relação ao corpo."] = "Estimates other players' movement relative to their facing.",
+    ["Cor do marcador"] = "Marker color", ["Cor da trajetória"] = "Trajectory color", ["Automática"] = "Automatic",
+    ["Marcador: cor personalizada"] = "Marker: custom color", ["Trajetória: cor personalizada"] = "Trajectory: custom color",
+    ["Movimento: jogadores"] = "Movement: players", ["Movimento: cor"] = "Movement: color", ["Movimento: espessura"] = "Movement: thickness", ["Movimento: distância máxima"] = "Movement: maximum distance",
+    ["Otimização e desempenho"] = "Optimization and performance", ["Mostrar botões de ação"] = "Show action buttons",
+    ["JOGABILIDADE"] = "GAMEPLAY", ["VISUAIS"] = "VISUALS", ["FERRAMENTAS"] = "TOOLS", ["INTERFACE"] = "INTERFACE", ["Acionado"] = "Triggered",
+    ["Créditos"] = "Credits", ["Gráficos"] = "Graphics", ["Performance nativa"] = "Native performance",
+    ["Ajustes antigos (inativos)"] = "Old settings (inactive)", ["Paleta do efeito selecionado"] = "Selected effect palette",
+    ["Bater desync pode fazer a bola ir para outro lugar onde você não está olhando."] = "Hitting while desynced may send the ball somewhere other than where you are looking.",
+    ["Na visão de outros, você pode ficar atrasado."] = "Other players may see you lag behind.",
+    ["Clique novamente para confirmar."] = "Click again to confirm.",
+    ["Efeito RGB"] = "RGB effect", ["Alterna as cores dos efeitos durante a emissão."] = "Cycles effect colors during emission.",
+    ["HUD de sessão"] = "Session HUD", ["Tamanho dos indicadores"] = "Indicator size", ["Transparência do HUD"] = "HUD transparency",
+    ["Posição do HUD"] = "HUD position", ["Esquerda"] = "Left", ["Centro"] = "Center", ["Direita"] = "Right", ["Exibir ícones no HUD"] = "Show HUD icons",
+    ["Gradiente"] = "Gradient", ["Transição contínua entre duas cores."] = "Continuous transition between two colors.",
+    ["Velocidade do gradiente"] = "Gradient speed", ["Cor 1 do gradiente"] = "Gradient color 1", ["Cor 2 do gradiente"] = "Gradient color 2",
+    ["Escolher cor"] = "Choose color", ["RGB da Bola / VFX"] = "Ball / VFX RGB", ["Anima as cores da bola e efeitos compatíveis."] = "Animates the ball and compatible effects.",
+    ["Velocidade RGB"] = "RGB speed", ["Velocidade de variação das cores."] = "Color cycle speed.",
+    ["Delay do Auto Shift (ms)"] = "Auto Shift delay (ms)",
+    ["Atraso antes de virar após o pulo. Zero desativa o atraso."] = "Delay before turning after jumping. Zero disables the delay.",
+    ["Deseja descarregar o Daishyn Zoom?"] = "Unload Daishyn Zoom?", ["Descarregar"] = "Unload",
+    ["Deseja entrar novamente no servidor?"] = "Do you want to rejoin this server?", ["Deseja tentar o rollback e reentrar?"] = "Attempt rollback and rejoin?",
+    ["Excluir configuração"] = "Delete configuration", ["Sobrescrever"] = "Overwrite", ["Importar"] = "Import",
+    ["Notificações"] = "Notifications", ["Ativar notificações"] = "Enable notifications",
+    ["Mostra avisos de ações e atalhos; confirmações continuam disponíveis."] = "Shows action and shortcut notices; confirmations remain available.",
+    ["Sessão"] = "Session", ["Reentrar no servidor"] = "Rejoin", ["Abre uma confirmação antes de reentrar no servidor."] = "Opens a confirmation before rejoining the server.",
+    ["Rollback e reentrar"] = "Rollback and rejoin", ["Tenta reverter ações recentes e entrar novamente."] = "Attempts to roll back recent actions and rejoin.",
+    ["Opções"] = "Options", ["Catálogo"] = "Catalog", ["Rollback manual"] = "Manual rollback", ["Controles do jogo"] = "Game controls",
+    ["Presets de teclas"] = "Key presets", ["Winstreak e rank local"] = "Local winstreak and rank",
+    ["Copiar avatar"] = "Copy avatar", ["Janelas flutuantes"] = "Floating windows", ["Abrir o painel"] = "Open panel",
+    ["Estilo"] = "Style", ["PERSONALIZAÇÃO  /  FERRAMENTAS"] = "CUSTOMIZATION  /  TOOLS",
+    ["Oculta o cenário e as sombras, preservando a quadra e os efeitos."] = "Hides scenery and shadows while keeping the court and effects.",
+    ["Anti-lag: cenário e sombras"] = "Anti-lag: scenery and shadows",
+    ["Oculta cenário local e sombras, preservando áreas identificadas da quadra."] = "Hides local scenery and shadows while keeping identified court areas.",
+    ["Configuração original do jogo."] = "Original game setting.", ["Configuração original; pode ocultar efeitos."] = "Original setting; may hide effects.",
+    ["Aplicar preferências salvas"] = "Apply saved preferences", ["Efeito sem interação no jogador"] = "Effect without player interaction",
+    ["Supernova, BlackHole, Green Energy e TimeStop selecionados."] = "Selected Supernova, Black Hole, Green Energy and Time Stop effects.",
+    ["Efeito nativo com Ultra Fast"] = "Native effect with Ultra Fast", ["Tenta acionar o efeito escolhido; o jogo pode ocultá-lo."] = "Attempts to play the selected effect; the game may hide it.",
+    ["Cor do efeito selecionado"] = "Selected effect color", ["Abre a paleta de cores do efeito escolhido."] = "Opens the selected effect's color palette.",
+    ["Cor / time da camisa"] = "Jersey color / team", ["Usa as variantes disponíveis para a camisa escolhida."] = "Uses the available variants for the selected jersey.",
+    ["Sincronizar visuais (teste)"] = "Sync visuals (test)", ["Compartilha jerseys, identidade e efeitos no mesmo servidor."] = "Shares jerseys, identity and effects in the same server.",
+    ["Card de temporada: visual local"] = "Season card: local visual", ["Vitórias"] = "Wins", ["Derrotas"] = "Losses", ["Rank visual"] = "Visual rank",
+    ["Personalizar card de temporada"] = "Customize season card", ["Usa os mesmos valores em todas as temporadas, apenas na sua tela."] = "Uses the same values for every season, only on your screen.",
+    ["Atualizar catálogo"] = "Refresh catalog", ["Recarrega efeitos, bolas, camisas e cards disponíveis neste cliente."] = "Reloads effects, balls, jerseys and cards available on this client.",
+    ["Rollback e reentrar"] = "Rollback and rejoin", ["Tenta reverter ações recentes e entrar novamente."] = "Attempts to revert recent actions and rejoin.",
+    ["Mostrar OG na nametag"] = "Show OG on nametag", ["Altera a visibilidade do ícone localmente."] = "Changes icon visibility locally.", ["Prévia OG"] = "OG preview",
+    ["Estilo visual"] = "Visual style", ["Nome do estilo"] = "Style name", ["Personalizar estilo"] = "Customize style",
+    ["Personalizar maestria"] = "Customize mastery", ["Altera localmente a estrela ao lado do estilo."] = "Changes the star beside the style locally.",
+    ["Número da maestria"] = "Mastery number", ["Digite o número que deve aparecer na estrela."] = "Enter the number to show on the star.", ["Número"] = "Number",
+    ["Cor da maestria"] = "Mastery color", ["Digite uma cor hexadecimal, por exemplo #FF00FF."] = "Enter a hexadecimal color, e.g. #FF00FF.",
+    ["Nível visual"] = "Visual level", ["Personalizar nível"] = "Customize level",
+    ["Aplicar"] = "Apply", ["Original"] = "Original", ["PALETA DE CORES"] = "COLOR PALETTE", ["COR SELECIONADA"] = "SELECTED COLOR",
+    ["Ativado"] = "On", ["Desativado"] = "Off", ["Limpar campos"] = "Clear fields", ["Não altera controles do jogo."] = "Does not change game controls.",
+    ["Teclas de referência"] = "Reference keys", ["Envia somente as teclas preenchidas."] = "Sends only the filled-in keys.",
+    ["Preenche E, R e mouse; não representa a leitura real do jogo."] = "Fills in E, R and mouse; does not read the actual game settings.",
+    ["Nome do preset"] = "Preset name", ["Selecionar preset"] = "Select preset", ["Novo nome"] = "New name", ["Criar / salvar"] = "Create / save", ["Excluir"] = "Delete",
+    ["Preenche os campos; use Aplicar para enviar."] = "Fills in the fields; use Apply to send.",
+    ["Personalizar winstreak"] = "Customize winstreak", ["Rank da nametag"] = "Nametag rank", ["Personalizar rank da nametag"] = "Customize nametag rank",
+    ["Usuário ou ID"] = "Username or ID", ["@usuario ou ID"] = "@username or ID", ["Jogadores no servidor"] = "Players in server", ["Buscar avatar"] = "Find avatar",
+    ["Carrega a prévia 3D; arraste para girar."] = "Loads the 3D preview; drag to rotate.", ["Aplicar avatar"] = "Apply avatar", ["Troca roupas, acessórios, rosto e cores localmente."] = "Changes clothes, accessories, face and colors locally.",
+    ["Desfazer"] = "Undo", ["Volta à aparência anterior."] = "Returns to the previous appearance.", ["Restaurar"] = "Restore", ["Devolve sua aparência anterior ao teste."] = "Restores your appearance from before the test.",
+    ["Mostrar opções ativas"] = "Show active options", ["Mostrar keybinds"] = "Show keybinds",
+    ["Bolha, pílula ou nenhum (só pela tecla do painel)."] = "Bubble, pill or none (panel key only).",
+    ["Ex.: #101018. Vazio usa a cor acima."] = "E.g. #101018. Empty uses the color above.", ["Ex.: #FFFFFF. Vazio usa a cor acima."] = "E.g. #FFFFFF. Empty uses the color above.",
+    ["Discord do Darei"] = "Darei's Discord", ["discord.gg/upNPTf2SP — clique para copiar o convite."] = "discord.gg/upNPTf2SP — click to copy the invite.",
+}
+for key, value in pairs(extraTranslations) do UI.EN[key] = value end
+
+local effectWeights = nil
+local function autoText()
+    return UI.trf("Auto load: %s", readAutoload() or UI.tr("nenhum"))
+end
+
+local JogoPage = UI.tab("Main")
+local Jogo = { Hitbox = JogoPage, Habilidades = JogoPage, Linhas = JogoPage, Desempenho = JogoPage }
+
+local gSpec = Jogo.Habilidades:group("Especiais e Saque")
+local maxChargeControl, maxServeControl
+maxChargeControl=gSpec:toggle({
+    Title = "Carga Máxima do Especial", Desc = "Seu especial sai sempre com carga cheia.",
+    Id = "maxcharge", Hotkey = true,
+    Callback = function(v)
+        Cfg.MaxCharge = v
+        if v and not installHook() then Cfg.MaxCharge=false;maxChargeControl:Set(false,true) end
+        if not Cfg.MaxCharge and not Cfg.MaxServe then uninstallHook() end
+    end,
+})
+maxServeControl=gSpec:toggle({
+    Title = "Saque Máximo", Desc = "Saque com a potência máxima.",
+    Id = "maxserve", Hotkey = true,
+    Callback = function(v)
+        Cfg.MaxServe = v
+        if v and not installHook() then Cfg.MaxServe=false;maxServeControl:Set(false,true) end
+        if not Cfg.MaxCharge and not Cfg.MaxServe then uninstallHook() end
+    end,
+})
+
+local gHit = Jogo.Hitbox:group("Hitbox")
+gHit:toggle({
+    Title = "Hitbox da Bola", Desc = "Cria uma esfera de alcance em volta da bola.",
+    Id = "hb_on", Hotkey = true,
+    Callback = function(v)
+        hbSet(v)
+    end,
+})
+gHit:slider({
+    Title = "Tamanho do Hitbox", Desc = "Alcance em studs (máx. 20). Toque no número pra digitar.",
+    Id = "hb_size", Min = 0, Max = 20, Step = 0.1, TypeStep = 0.1, Value = 5,
+    Callback = function(v)
+        HB.size = v
+        hbApply()
+    end,
+})
+gHit:dropdown({
+    Title = "Cor do Hitbox", Desc = "Cor da esfera.",
+    Id = "hb_color", Options = HB_COLOR_NAMES, Value = "Laranja",
+    Callback = function(v)
+        local c = HB_COLORS[v]
+        if c then
+            HB.color, HB.transp = c[1], c[2]
+            hbApply()
+        end
+    end,
+})
+gHit:button({
+    Title = "Remover Hitboxes", Desc = "Apaga as esferas da bola.",
+    Callback = hbRemove,
+})
+
+local gMove = Jogo.Habilidades:group("Movimento")
+local lfFloat = UI.floatButton("LF", 0, leadFeet)
+gMove:toggle({
+    Title = "Pés de Chumbo", Desc = "Mostra um botão LF pra cair rápido no ar.",
+    Id = "leadfeet", Hotkey = true,
+    Callback = function(v)
+        Cfg.LeadFeet = v
+        if not v then lfStop() end
+        lfFloat:Show(v)
+    end,
+})
+gMove:keybind({
+    Title = "Tecla dos Pés de Chumbo", Desc = "Tecla que ativa a queda (com o recurso ligado).",
+    Id = "leadfeet_act", Key = "G", Callback = leadFeet,
+})
+gMove:toggle({
+    Title = "ESP de Pulo", Desc = "Destaca inimigos enquanto pulam.",
+    Id = "esp", Hotkey = true,
+    Callback = function(v)
+        espSet(v)
+    end,
+})
+gMove:dropdown({
+    Title = "Cor do ESP", Desc = "Cor do contorno dos inimigos que pulam.",
+    Id = "esp_color", Options = { "Branco", "Verde", "Azul", "Vermelho", "Amarelo", "Roxo", "Laranja", "Rosa" },
+    Value = "Vermelho",
+    Callback = function(v)
+        local c = HB_COLORS[v]
+        if c then ESP.color = c[1] end
+    end,
+})
+gMove:toggle({
+    Title = "Só contorno", Desc = "Esconde o preenchimento do corpo.",
+    Id = "esp_outline",
+    Callback = function(v) ESP.outlineOnly = v end,
+})
+
+local gLines = Jogo.Linhas:group("Linhas nos inimigos")
+gLines:toggle({
+    Title = "Linhas nos Inimigos", Desc = "Mostra pra onde cada jogador está olhando e se movendo.",
+    Id = "lines_on", Hotkey = true,
+    Callback = function(v) LN.face = v; lnSet() end,
+})
+gLines:dropdown({
+    Title = "Mostrar", Desc = "Quem recebe a linha.",
+    Id = "lines_who", Options = { "Inimigos", "Time", "Todos" }, Value = "Inimigos",
+    Callback = function(v) LN.who = v end,
+})
+gLines:dropdown({
+    Title = "Cor da linha", Desc = "Cor das linhas.",
+    Id = "lines_color", Options = { "Branco", "Verde", "Azul", "Vermelho", "Amarelo", "Roxo", "Laranja", "Rosa" },
+    Value = "Vermelho",
+    Callback = function(v)
+        local c = HB_COLORS[v]
+        if c then LN.color = c[1] end
+    end,
+})
+gLines:slider({
+    Title = "Espessura da linha", Desc = "Grossura em studs.",
+    Id = "lines_width", Min = 0.05, Max = 1, Step = 0.05, TypeStep = 0.01, Value = 0.15,
+    Callback = function(v) LN.width = v end,
+})
+gLines:slider({
+    Title = "Distância da linha", Desc = "Comprimento em studs.",
+    Id = "lines_dist", Min = 10, Max = 200, Step = 5, Value = 50,
+    Callback = function(v) LN.dist = v end,
+})
+gLines:toggle({
+    Title = "Linha de movimento", Desc = "Mostra para onde o jogador está se movendo, independentemente da direção.",
+    Id = "lines_move", Value = false,
+    Callback = function(v) LN.move = v; lnSet() end,
+})
+gLines:dropdown({Title = "Movimento: jogadores", Desc = "Quem recebe a linha de movimento.", Id = "lines_move_who",
+    Options = {"Inimigos", "Time", "Todos"}, Value = "Inimigos", Callback = function(v) LN.moveWho = v end})
+gLines:dropdown({Title = "Movimento: cor", Id = "lines_move_color", Options = {"Branco", "Verde", "Azul", "Vermelho", "Amarelo", "Roxo", "Laranja", "Rosa"}, Value = "Azul",
+    Callback = function(v) local c = HB_COLORS[v]; if c then LN.moveColor = c[1] end end})
+gLines:slider({Title = "Movimento: espessura", Id = "lines_move_width", Min = 0.05, Max = 1, Step = 0.05, TypeStep = 0.01, Value = 0.1,
+    Callback = function(v) LN.moveWidth = v end})
+gLines:slider({Title = "Movimento: distância máxima", Id = "lines_move_dist", Min = 10, Max = 200, Step = 5, Value = 50,
+    Callback = function(v) LN.moveDist = v end})
+
+local gPerf = Jogo.Desempenho:group("Otimização e desempenho")
+local setSceneAntiLag
+gPerf:toggle({
+    Title = "Anti-Lag", Desc = "Aplica as categorias selecionadas abaixo.",
+    Id = "antilag", Hotkey = true,
+    Callback = function(v)
+        Cfg.AntiLag = v
+        if not v then alRestore() end
+        if setSceneAntiLag then setSceneAntiLag(Cfg.AntiLag and AL.opts.scene) end
+        if v then alRefresh() end
+    end,
+})
+-- Anti-lag de cenário local: preserva as áreas da quadra identificadas no Explorer.
+do
+    -- Mantém os valores originais acessíveis à próxima execução para recuperar
+    -- uma sessão interrompida antes de terminar a restauração.
+    local shared = getgenv().__DaishynSceneRecovery
+    if type(shared) ~= "table" then shared = {}; getgenv().__DaishynSceneRecovery = shared end
+    for inst, record in pairs(shared) do
+        pcall(function() if inst.Parent then inst[record.field] = record.original end end)
+        shared[inst] = nil
+    end
+    local scene = {enabled = false, generation = 0, values = shared, conns = {}, shadows = nil}
+    local protected = {court=true, experimentalcourtfloor=true, outercourt=true, zones=true,
+        ballcollideonly=true, ballnocollide=true, camera=true, ["câmera"]=true, net=true, void=true}
+    local function safeToHide(inst, root)
+        if not inst.Parent then return false end
+        local node = inst
+        while node and node ~= root do
+            local name = node.Name:lower()
+            if name == "effects" or name == "effect" or name == "vfx" or name:match("^client_ball_") then return false end
+            if node:IsA("Model") and Players:GetPlayerFromCharacter(node) then return false end
+            if root.Name == "Map" and node.Parent == root then
+                if protected[name] or name:find("court", 1, true) or name:find("net", 1, true) then return false end
+            end
+            node = node.Parent
+        end
+        return node == root
+    end
+    local function hide(inst, root)
+        if not safeToHide(inst, root) or scene.values[inst] then return end
+        local field
+        if inst:IsA("BasePart") then field = "LocalTransparencyModifier"
+        elseif inst:IsA("Decal") or inst:IsA("Texture") then field = "Transparency" end
+        if not field then return end
+        local ok, old = pcall(function() return inst[field] end)
+        if not ok then return end
+        local changed = pcall(function() inst[field] = 1 end)
+        if changed then scene.values[inst] = {field = field, original = old} end
+    end
+    local function restore()
+        for root, conn in pairs(scene.conns) do conn:Disconnect(); scene.conns[root] = nil end
+        for inst, record in pairs(scene.values) do
+            pcall(function()
+                if inst.Parent and inst[record.field] == 1 then inst[record.field] = record.original end
+            end)
+            scene.values[inst] = nil
+        end
+        if scene.shadows ~= nil then
+            scene.shadows = nil
+            setShadowOwner("scene", false)
+        end
+    end
+    local function bind(root)
+        if not scene.enabled or not root or scene.conns[root] then return end
+        local generation = scene.generation
+        scene.conns[root] = root.DescendantAdded:Connect(function(inst)
+            if scene.enabled and generation == scene.generation then hide(inst, root) end
+        end)
+        task.spawn(function()
+            local all = root:GetDescendants()
+            for index, inst in ipairs(all) do
+                if not mine() or not scene.enabled or generation ~= scene.generation then return end
+                hide(inst, root)
+                if index % 200 == 0 then task.wait() end
+            end
+        end)
+    end
+    local function setEnabled(on)
+        scene.generation += 1
+        scene.enabled = on
+        restore()
+        if on then
+            scene.shadows = true
+            setShadowOwner("scene", true)
+            local lobby, map = workspace:FindFirstChild("Volleyball Lobby"), workspace:FindFirstChild("Map")
+            if lobby then bind(lobby) end
+            if map then bind(map) end
+            if not lobby and not map then notify("Performance", "Lobby e mapa ainda não encontrados.") end
+        end
+    end
+    STATE.connect(workspace.ChildAdded, function(root)
+        if scene.enabled and (root.Name == "Volleyball Lobby" or root.Name == "Map") then bind(root) end
+    end)
+    STATE.onCleanup(function() setEnabled(false) end)
+    setSceneAntiLag = function(on)
+        if scene.enabled ~= on then setEnabled(on) end
+    end
+end
+gPerf:toggle({Title="Cenário",Id="al_scene",Value=true,Desc="Oculta o cenário fora da quadra e suas sombras.",Callback=function(v)
+    AL.opts.scene=v
+    if Cfg.AntiLag then alRestore();setSceneAntiLag(v);alRefresh() end
+end})
+for _,item in ipairs({{"chars","Personagens"},{"ball","Bola"},{"court","Quadra"},{"fx","Efeitos"},{"light","Iluminação e sombras"},{"quality","Qualidade gráfica"}}) do
+    gPerf:toggle({Title=item[2],Id="al_"..item[1],Value=true,Callback=function(v) AL.opts[item[1]]=v;alRefresh() end})
+end
+-- A API não fornece leitura confiável do estado: ações explícitas não fingem sincronização.
+do
+    local pending=false
+    local status=gPerf:note("Ultra Fast Mode: estado nativo não confirmado.")
+    local function setUltra(value)
+        if pending then status:SetText("Ultra Fast Mode: solicitação em andamento.");return end
+        local remote=path(RS,"Packages","_Index","sleitnick_knit@1.7.0","knit","Services","SettingsService","RF","ChangeSetting")
+        if not remote or not remote:IsA("RemoteFunction") then status:SetText("Ultra Fast Mode: configuração nativa indisponível.");return end
+        pending=true
+        local ok,result=pcall(remote.InvokeServer,remote,"UltraFastMode",value)
+        pending=false
+        if not mine() then return end
+        if not ok or result==false then status:SetText("Ultra Fast Mode: solicitação falhou ou foi recusada; ajuste no jogo.")
+        else status:SetText("Ultra Fast Mode: solicitação enviada; confirme no jogo.") end
+    end
+    gPerf:button({Title="Ativar Ultra Fast Mode",Callback=function() setUltra(true) end})
+    gPerf:button({Title="Desativar Ultra Fast Mode",Callback=function() setUltra(false) end})
+end
+
+local PersonagemPage = UI.tab("Character")
+local Personagem = { Movimento = PersonagemPage, Camera = PersonagemPage }
+local gChar = Personagem.Movimento:group("Shift Lock")
+gChar:toggle({
+    Title = "Shift Lock Automático", Desc = "Vira o personagem pra câmera ao pular.",
+    Id = "autoshift", Hotkey = true,
+    Callback = function(v) slSet(v) end,
+})
+local delayWarning = gChar:note("", 78, true)
+local function updateShiftWarning(value)
+    local messages={}
+    if value <= 20 then table.insert(messages, UI.lang == "English" and "HITTING WHILE DESYNCED MAY SEND THE BALL AWAY FROM WHERE YOU ARE LOOKING." or "BATER DESYNC PODE FAZER A BOLA IR PARA OUTRO LUGAR ONDE VOCÊ NÃO ESTÁ OLHANDO.") end
+    if value >= 20 then table.insert(messages, UI.lang == "English" and "OTHER PLAYERS MAY SEE YOU LAG BEHIND." or "NA VISÃO DE OUTROS, VOCÊ PODE FICAR ATRASADO.") end
+    delayWarning:SetText(table.concat(messages, "\n"))
+end
+gChar:slider({Title = "Delay do Auto Shift (ms)", Desc = "Atraso antes de virar após o pulo. Zero desativa o atraso.",
+    Id = "autoshift_delay_ms", Min = 0, Max = 40, Step = 1, TypeStep = 1, Value = 30,
+    Callback = function(value) SL.delayMs = math.clamp(math.floor(tonumber(value) or 30), 0, 40);updateShiftWarning(SL.delayMs) end})
+updateShiftWarning(SL.delayMs)
+local gCam = Personagem.Camera:group("Tremor de Câmera")
+gCam:toggle({
+    Title = "Desativar Tremor de Câmera", Desc = "Remove o tremor de câmera do jogo.",
+    Id = "noshake", Hotkey = true,
+    Callback = function(v)
+        csSet(v)
+        if v then
+            task.delay(0.5, function()
+                local n = 0
+                for _ in pairs(CS.patched) do n += 1 end
+                notify("Câmera", UI.trf("Tremor de câmera: %d módulo(s) tratado(s).", n))
+            end)
+        end
+    end,
+})
+
+local VisuaisPage = UI.tab("Visuals")
+local BallPage = UI.tab("Ball")
+local Visuais = { Efeitos = VisuaisPage, Previsao = BallPage, Cosmeticos = VisuaisPage }
+
+local gFx = Visuais.Efeitos:group("Efeito de Ponto")
+local effectDropdown = gFx:dropdown({
+    Title = "Efeito escolhido", Desc = "Pesquise ou favorite com a estrela.",
+    Id = "fx_sel", Options = effects, Value = Cfg.Effect, Favorites = true, Refresh = function() return Catalog.refresh("ScoreEffect") end,
+    Callback = function(v)
+        Cfg.Effect = v
+        if refreshFxColorSummary then refreshFxColorSummary() end
+        if UI.paletteEffectName and UI.openEffectPalette then UI.openEffectPalette(v) end
+    end,
+})
+gFx:toggle({
+    Title = "Trocar Efeito de Ponto", Desc = "Troca o efeito do seu ponto (só pra você).",
+    Id = "fx_on", Hotkey = true,
+    Callback = function(v)
+        Cfg.EffectOn = v
+        fxUpdate()
+    end,
+})
+
+
+gFx:toggle({Title = "Efeito sem interação no jogador", Id = "fx_no_player_interaction",
+    Desc = "Supernova, BlackHole, Green Energy e TimeStop selecionados.",
+    Callback = function(v) FX.noInteraction = v end})
+gFx:toggle({Title="Efeito nativo com Ultra Fast", Desc="Tenta acionar o efeito escolhido; o jogo pode ocultá-lo.", Id="fx_visual_only", Callback=function(v)
+    FXPreview.enabled=v
+    if not v then FXPreview.clear() end
+    fxUpdate()
+end})
+gFx:note("Sem interação: Supernova, Green Energy, BlackHole e os dois TimeStop selecionados. Outros efeitos não foram verificados.")
+local gFxColors = Visuais.Efeitos:group("Paleta do efeito selecionado")
+do
+    local colorFile = FOLDER .. "/effect-colors.json"
+    if fsReady() and isfile and isfile(colorFile) then
+        local ok, data = pcall(function() return HttpService:JSONDecode(readfile(colorFile)) end)
+        if ok and type(data) == "table" then
+            for name, item in pairs(data) do
+                if type(name) == "string" and type(item) == "table" then
+                    local r, g, b = tonumber(item.r), tonumber(item.g), tonumber(item.b)
+                    if r and g and b then
+                        local color=Color3.fromRGB(math.clamp(r,0,255), math.clamp(g,0,255), math.clamp(b,0,255))
+                        if name == "__shared" then FXPalette.sharedColor=color
+                        else FXPalette.settings[name] = {enabled = item.enabled == true, choice = "Personalizada", custom = color} end
+                    end
+                end
+            end
+        end
+    end
+    local function persistColors()
+        if not fsReady() then return false end
+        local data = {}
+        for name, item in pairs(FXPalette.settings) do
+            if item.custom and typeof(item.custom) == "Color3" then
+                data[name] = {enabled = item.enabled == true, r = math.floor(item.custom.R*255+0.5),
+                    g = math.floor(item.custom.G*255+0.5), b = math.floor(item.custom.B*255+0.5)}
+            end
+        end
+        if FXPalette.sharedColor then
+            local c=FXPalette.sharedColor
+            data.__shared={r=math.floor(c.R*255+0.5),g=math.floor(c.G*255+0.5),b=math.floor(c.B*255+0.5)}
+        end
+        local ok, json = pcall(HttpService.JSONEncode, HttpService, data)
+        if not ok then return false end
+        return pcall(writefile, colorFile, json)
+    end
+    FXPalette.persist = persistColors
+    local currentColorNote = gFxColors:note("")
+    refreshFxColorSummary = function()
+        local item = FXPalette.settings[Cfg.Effect]
+        local color = FXPalette.sharedColor or (item and item.enabled and (item.choice == "Personalizada" and item.custom or FXPalette.colors[item.choice]))
+        local colorText = typeof(color) == "Color3" and UI.tr("Personalizada") or UI.tr("Original")
+        currentColorNote:SetText(string.format("%s: %s", tostring(Cfg.Effect), colorText))
+    end
+    refreshFxColorSummary()
+    gFxColors:button({Title = "Cor do efeito selecionado", Desc = "Abre a paleta de cores do efeito escolhido.", Callback = function()
+        if type(Cfg.Effect) ~= "string" or Cfg.Effect == "" then
+            notify("Paleta", "Selecione um efeito primeiro.")
+        elseif UI.openEffectPalette then
+            UI.openEffectPalette(Cfg.Effect)
+        else
+            notify("Paleta", "A paleta ainda está carregando.")
+        end
+    end})
+end
+
+local gList = Visuais.Efeitos:group("Lista de Efeitos (sorteio)")
+gList:toggle({
+    Title = "Efeito Aleatório", Desc = "Sorteia um efeito a cada ponto (usa a lista).",
+    Id = "fx_rand", Hotkey = true,
+    Callback = function(v)
+        Cfg.EffectRandom = v
+        fxUpdate()
+    end,
+})
+local rgbControl, gradientControl
+local rgbRows, gradientRows = {}, {}
+local function updateColorRows()
+    local function show(row,visible)
+        row.Visible=visible
+        row.BackgroundTransparency=0
+    end
+    for _,row in ipairs(rgbRows) do show(row,FXPalette.rgbEnabled) end
+    for _,row in ipairs(gradientRows) do show(row,FXPalette.gradientEnabled) end
+end
+rgbControl=gList:toggle({Title="Efeito RGB", Desc="Alterna as cores dos efeitos durante a emissão.", Id="fx_rgb", Callback=function(v)
+    FXPalette.rgbEnabled=v
+    if v then FXPalette.gradientEnabled=false;if gradientControl then gradientControl:Set(false,true) end end
+    updateColorRows()
+end})
+gradientControl=gList:toggle({Title="Gradiente", Desc="Transição contínua entre duas cores.", Id="fx_gradient", Callback=function(v)
+    FXPalette.gradientEnabled=v
+    if v then FXPalette.rgbEnabled=false;rgbControl:Set(false,true) end
+    updateColorRows()
+end})
+gradientRows[#gradientRows+1]=gList:slider({Title="Velocidade do gradiente", Id="fx_gradient_speed", Min=0.25, Max=3, Step=0.25, Value=1, Callback=function(v) FXPalette.gradientSpeed=math.clamp(tonumber(v) or 1,0.25,3) end}).Row
+for _,item in ipairs({{"Cor 1 do gradiente","gradientA",Color3.fromRGB(255,100,190)},{"Cor 2 do gradiente","gradientB",Color3.fromRGB(65,120,255)}}) do
+    gradientRows[#gradientRows+1]=gList:button({Title=item[1], Desc="Escolher cor", Callback=function()
+        if UI.openCustomPalette then UI.openCustomPalette(item[1],function() return FXPalette[item[2]] end,function(c) FXPalette[item[2]]=c or item[3] end)
+        else notify("Paleta","A paleta ainda está carregando.") end
+    end}).Row
+end
+rgbRows[#rgbRows+1]=gList:slider({Title="Velocidade RGB", Desc="Velocidade de variação das cores.", Id="fx_rgb_speed", Min=0.25, Max=3, Step=0.25, Value=1, Callback=function(v) FXPalette.rgbSpeed=math.clamp(tonumber(v) or 1,0.25,3) end}).Row
+updateColorRows()
+local addKey = "Adicionar efeito..."
+local addDD
+addDD = gList:dropdown({
+    Title = "Adicionar à lista", NoConfig = true, Desc = "Escolha um efeito pra entrar no sorteio.",
+    Options = effects, Value = addKey, Refresh = function() return Catalog.refresh("ScoreEffect") end,
+    Callback = function(v)
+        if effectWeights and not effectWeights:Add(v) then notify("Config", "Já está na lista.") end
+        addDD:Set(addKey)
+    end,
+})
+effectWeights = gList:weights({
+    Id = "fx_list",
+    Callback = function(list) Cfg.EffectWeights = list end,
+    GetColor = function(name)
+        if name == Cfg.Effect and FXPalette.sharedColor then return FXPalette.sharedColor end
+        local item = FXPalette.settings[name]
+        if item and item.enabled and item.choice == "Personalizada" and typeof(item.custom) == "Color3" then return item.custom end
+        if item and item.enabled and FXPalette.colors[item.choice] then return FXPalette.colors[item.choice] end
+        return FXPalette.sharedColor or Color3.fromRGB(180, 100, 255)
+    end,
+    OnSetColor = function(name, color)
+        if color then
+            FXPalette.sharedColor = color
+            FXPalette.settings[name] = {enabled = true, choice = "Personalizada", custom = color}
+        else
+            FXPalette.sharedColor = nil
+            FXPalette.settings[name] = nil
+            FXPalette.restore()
+        end
+        local saved = FXPalette.persist and FXPalette.persist()
+        if refreshFxColorSummary then refreshFxColorSummary() end
+        notify("Paleta", saved and ("Cor salva para " .. name) or ("Cor aplicada nesta sessão para " .. name))
+    end,
+})
+gList:button({
+    Title = "Normalizar %", Desc = "Ajusta tudo pra somar 100%.",
+    Callback = function() effectWeights:Normalize() end,
+})
+gList:button({
+    Title = "Limpar lista", Desc = "Remove todos os efeitos da lista.",
+    Callback = function() effectWeights:Clear() end,
+})
+
+local gPred = Visuais.Previsao:group("Previsão da Bola")
+gPred:toggle({
+    Title = "Marcador de Queda", Desc = "Mostra onde a bola cai: dentro, fora ou rede.",
+    Id = "pred", Hotkey = true,
+    Callback = function(v)
+        prSet(v)
+    end,
+})
+gPred:toggle({
+    Title = "Trajetória da bola", Desc = "Mostra a curva prevista até o local da queda.",
+    Id = "pred_trajectory", Value = false,
+    Callback = function(v) PR.trajectory = v; if not v then PR.clearPath() end; prSet(PR.on) end,
+})
+gPred:dropdown({
+    Title = "Modo do marcador", Desc = "Marcação, Marcação + tempo ou Completo (dentro/fora/rede).",
+    Id = "pred_mode", Options = { "Marcação", "Marcação + tempo", "Completo" }, Value = "Completo",
+    Callback = function(v) PR.mode = v end,
+})
+gPred:dropdown({Title = "Cor do marcador", Desc = "Automática acompanha dentro, fora e rede.", Id = "pred_marker_color",
+    Options = {"Automática", "Branco", "Verde", "Azul", "Vermelho", "Amarelo", "Roxo", "Laranja", "Rosa"}, Value = "Automática",
+    Callback = function(v) local c = HB_COLORS[v]; PR.markerColor = c and c[1] or nil end})
+gPred:dropdown({Title = "Cor da trajetória", Desc = "Automática acompanha dentro, fora e rede.", Id = "pred_path_color",
+    Options = {"Automática", "Branco", "Verde", "Azul", "Vermelho", "Amarelo", "Roxo", "Laranja", "Rosa"}, Value = "Automática",
+    Callback = function(v) local c = HB_COLORS[v]; PR.trajectoryColor = c and c[1] or nil end})
+gPred:slider({
+    Title = "Tamanho da marcação", Desc = "Tamanho do círculo no chão.",
+    Id = "pred_size", Min = 2, Max = 20, Step = 0.5, TypeStep = 0.1, Value = 6,
+    Callback = function(v) PR.size = v end,
+})
+
+local gTilt = BallPage:group("Detector de tilt")
+gTilt:toggle({Title = "Detector de tilt (estimado)", Desc = "Estima a direção pelo movimento dos outros jogadores em relação ao corpo.", Id = "tilt_estimate",
+    Callback = function(v) tiltSet(v) end})
+gTilt:note("As teclas e a direção da câmera dos outros jogadores não são transmitidas; a indicação pode divergir do tilt real.")
+
+local gBall = Visuais.Cosmeticos:group("Skin da bola")
+local ballDropdown = gBall:dropdown({
+    Title = "Skin da bola", Desc = "Pesquise ou favorite com a estrela.",
+    Id = "ball_sel", Options = balls, Value = Cfg.Ball, Favorites = true, Refresh = function() return Catalog.refresh("Ball") end,
+    Callback = function(v)
+        Cfg.Ball = v
+        if Cfg.BallOn then ballApplyAll() end
+    end,
+})
+gBall:toggle({
+    Title = "Trocar Skin da Bola", Desc = "Aplica em toda bola nova.",
+    Id = "ball_on", Hotkey = true,
+    Callback = function(v)
+        Cfg.BallOn = v
+        childUpdate()
+        ballApplyAll()
+    end,
+})
+gBall:toggle({
+    Title = "Skin Aleatória", Desc = "Sorteia uma skin a cada bola.",
+    Id = "ball_rand", Hotkey = true,
+    Callback = function(v)
+        Cfg.BallRandom = v
+        childUpdate()
+        ballApplyAll()
+    end,
+})
+
+gBall:toggle({Title="RGB da Bola / VFX", Desc="Anima as cores da bola e efeitos compatíveis.", Id="ball_rgb", Callback=function(v) BallRGB.set(v) end})
+
+local gJersey = Visuais.Cosmeticos:group("Camisa")
+local jerseyTeamDropdown
+local jerseyDropdown = gJersey:dropdown({
+    Title = "Camisa", Desc = "Pesquise ou favorite com a estrela.",
+    Id = "jersey_sel", Options = jerseys, Value = Cfg.Jersey, Favorites = true, Refresh = function() return Catalog.refresh("Jersey") end,
+    Callback = function(v)
+        Cfg.Jersey = v
+        Jersey.team = nil
+        local options = jerseyTeams(v)
+        if Jersey.teamOverride and not table.find(options, Jersey.teamOverride) then Jersey.teamOverride = nil end
+        if jerseyTeamDropdown then
+            jerseyTeamDropdown:SetOptions(options)
+            jerseyTeamDropdown:Set(Jersey.teamOverride or "Automática")
+        end
+        if Cfg.JerseyOn then task.spawn(jerseyApply) end
+    end,
+})
+jerseyTeamDropdown = gJersey:dropdown({
+    Title = "Cor / time da camisa", Desc = "Usa as variantes disponíveis para a camisa escolhida.",
+    Id = "jersey_team_color", Options = jerseyTeams(Cfg.Jersey), Value = "Automática",
+    Callback = function(v)
+        if v ~= "Automática" and not table.find(jerseyTeams(Cfg.Jersey), v) then
+            notify("Camisa", "Essa cor não está disponível para esta camisa.")
+            Jersey.teamOverride = nil
+            jerseyTeamDropdown:Set("Automática")
+            return
+        end
+        Jersey.teamOverride = v ~= "Automática" and v or nil
+        Jersey.team = nil
+        if Cfg.JerseyOn then task.spawn(jerseyApply) end
+    end,
+})
+gJersey:toggle({
+    Title = "Trocar Camisa", Desc = "Mantém a camisa (reaplica ao renascer).",
+    Id = "jersey_on", Hotkey = true,
+    Callback = function(v)
+        Cfg.JerseyOn = v
+        if v then task.spawn(jerseyApply) else jerseyRestore() end
+    end,
+})
+
+gJersey:toggle({Title = "Sincronizar visuais (teste)", Desc = "Compartilha jerseys, identidade e efeitos no mesmo servidor.",
+    Id = "jersey_sync", Value = true, Callback = function(value) SyncJersey.setEnabled(value) end})
+gJersey:note("Teste público: informações visuais e servidor são enviados à ponte; identidade ainda não é verificada.")
+
+local gCard = Visuais.Cosmeticos:group("Card do Jogador")
+local cardDropdown = gCard:dropdown({
+    Title = "Card", Desc = "Pesquise ou favorite com a estrela.",
+    Id = "card_sel", Options = cards, Value = Cfg.Card, Favorites = true, Refresh = function() return Catalog.refresh("PlayerCard") end,
+    Callback = function(v) Cfg.Card = v end,
+})
+gCard:toggle({
+    Title = "Trocar Card", Desc = "Troca o card do seu ponto.",
+    Id = "card_on", Hotkey = true,
+    Callback = function(v)
+        Cfg.CardOn = v
+        cardRefresh()
+    end,
+})
+gCard:toggle({
+    Title = "Card Aleatório", Desc = "Sorteia um card a cada ponto.",
+    Id = "card_rand", Hotkey = true,
+    Callback = function(v)
+        Cfg.CardRandom = v
+        cardRefresh()
+    end,
+})
+gCard:button({
+    Title = "Testar Card", Desc = "Mostra o card agora.",
+    Callback = function() task.spawn(cardFire) end,
+})
+
+local gRanked = Visuais.Cosmeticos:group("Card de temporada: visual local")
+gRanked:input({Title = "Vitórias", Id = "season_card_wins", Value = "0", Placeholder = "0",
+    Callback = function(v) local n = tonumber(v); if n and n == n and n >= 0 and n <= 999999999 then RankedCard.wins = math.floor(n); RankedCard.refresh() end end})
+gRanked:input({Title = "Derrotas", Id = "season_card_losses", Value = "0", Placeholder = "0",
+    Callback = function(v) local n = tonumber(v); if n and n == n and n >= 0 and n <= 999999999 then RankedCard.losses = math.floor(n); RankedCard.refresh() end end})
+do
+    local names = {}
+    for _, rank in ipairs(RankedCard.ranks) do names[#names + 1] = rank[1] end
+    gRanked:dropdown({Title = "Rank visual", Id = "season_card_rank", Options = names, Value = "Bronze I",
+        Callback = function(v) RankedCard.rank = v; RankedCard.refresh() end})
+end
+gRanked:toggle({Title = "Personalizar card de temporada", Id = "season_card_enabled",
+    Desc = "Usa os mesmos valores em todas as temporadas, apenas na sua tela.",
+    Callback = function(v) RankedCard.enabled = v; RankedCard.refresh() end})
+
+Catalog.ui.ScoreEffect = {effectDropdown, addDD}
+Catalog.ui.Ball = {ballDropdown}
+Catalog.ui.Jersey = {jerseyDropdown}
+Catalog.ui.PlayerCard = {cardDropdown}
+
+-- Atualização sob demanda: sem varreduras repetitivas em loop.
+Visuais.Cosmeticos:group("Catálogo"):button({
+    Title = "Atualizar catálogo", Desc = "Recarrega efeitos, bolas, camisas e cards disponíveis neste cliente.",
+    Callback = function()
+        for kind, controls in pairs(Catalog.ui) do
+            Catalog.dirty[kind] = true
+            local values = Catalog.refresh(kind)
+            for _, control in ipairs(controls) do control:SetOptions(values) end
+        end
+        notify("Catálogo", string.format("%d efeitos · %d bolas · %d camisas · %d cards", #effects, #balls, #jerseys, #cards))
+    end,
+})
+
+local MiscPage = UI.tab("Misc")
+local rejoinGroup = MiscPage:group("Sessão")
+rejoinGroup:button({Title = "Rollback", Desc = "Tenta reverter ações recentes e entrar novamente.", Emphasize = true, Confirm = true, Destructive = true, ConfirmMessage = "Deseja tentar o rollback e reentrar?", Callback = function()
+        local remote = path(RS, "Packages", "_Index", "sleitnick_knit@1.7.0", "knit", "Services", "SettingsService", "RF", "UpdateKeybind")
+        if not remote or not remote:IsA("RemoteFunction") then notify("Rollback", "Remote indisponível."); return end
+        local ok, result = pcall(remote.InvokeServer, remote, "MouseButton1", true, "Spike\226\128\139\143")
+        if not ok or result == false then notify("Rollback", "O pedido falhou ou foi recusado."); return end
+        notify("Rollback", "Pedido enviado; reentrando. O rollback não foi confirmado.")
+        task.wait(0.5)
+        local joined, err = pcall(function() game:GetService("TeleportService"):Teleport(game.PlaceId, LP) end)
+        if not joined then notify("Rollback", "Não foi possível reentrar: " .. tostring(err)) end
+    end})
+rejoinGroup:button({Title = "Rejoin", Desc = "Abre uma confirmação antes de reentrar no servidor.", Emphasize = true, Confirm = true, ConfirmMessage = "Deseja entrar novamente no servidor?", Callback = function()
+    local service = game:GetService("TeleportService")
+    local ok, err = pcall(function()
+        if game.JobId ~= "" then service:TeleportToPlaceInstance(game.PlaceId, game.JobId, LP)
+        else service:Teleport(game.PlaceId, LP) end
+    end)
+    if not ok then notify("Reentrar", "Não foi possível reentrar: " .. tostring(err)) end
+end})
+
+local Misc = { Recompensas = MiscPage, Idioma = MiscPage }
+local gRew = Misc.Recompensas:group("Recompensas")
+gRew:button({
+    Title = "Coletar Missões", Desc = "Resgata as recompensas de missões prontas.",
+    Callback = claimQuests,
+})
+gRew:button({
+    Title = "Coletar Recompensas de Nível", Desc = "Resgata as recompensas de nível disponíveis.",
+    Callback = claimLevel,
+})
+gRew:button({
+    Title = "Resgatar Todos os Códigos", Desc = "Busca códigos novos e resgata (até 3).",
+    Callback = redeemAll,
+})
+local gLang = Misc.Idioma:group("Idioma")
+gLang:dropdown({
+    Title = "Idioma", Desc = "Escolha o idioma da interface.",
+    Id = "lang", Options = { "Português", "English" }, Value = "Português",
+    Callback = function(v)
+        UI.setLang(v)
+        if fsReady() then pcall(writefile, FOLDER .. "/language.txt", UI.lang) end
+    end,
+})
+
+local Protecao = UI.tab("Protect")
+local gProt = Protecao:group("Custom Protect")
+gProt:input({
+    Title = "Nome", Desc = "Aparece no lugar do seu nome real.",
+    Id = "prot_name", Value = Cfg.Name, Placeholder = "Daishyn",
+    Callback = function(text)
+        text = cleanName(text)
+        if text == "" then text = "Daishyn" end
+        Cfg.Name = text
+        if Cfg.ProtectOn then
+            protNametag()
+            protCard()
+        end
+        if Prot.tabRefresh then Prot.tabRefresh() end
+    end,
+})
+gProt:toggle({
+    Title = "Custom Protect", Desc = "Troca seu nome na nametag, avisos e card.",
+    Id = "prot_on", Hotkey = true,
+    Callback = function(v) setProtect(v) end,
+})
+
+local gIdentity = Protecao:group("Identity Customization")
+gIdentity:toggle({Title = "Mostrar OG na nametag", Desc = "Altera a visibilidade do ícone localmente.", Id = "identity_og_visible",
+    Callback = function(v)
+        Prot.ogDesired = v and true or false
+        protNametag()
+    end})
+local ogPreview = gIdentity:note("OG: prévia desativada.")
+gIdentity:toggle({Title="Prévia OG", Id="zoom_og_preview", Callback=function(v) ogPreview:SetText(v and "PRÉVIA: [OG] "..(Prot.style ~= "" and Prot.style or "Estilo") or "OG: prévia desativada.") end})
+gIdentity:input({Title = "Estilo visual", Id = "identity_style_text", Value = "", Placeholder = "Nome do estilo",
+    Callback = function(v) Prot.style = tostring(v):sub(1, 80); Prot.styleColor = nil; Prot.styleGradient = nil; protRefresh() end})
+gIdentity:toggle({Title = "Personalizar estilo", Id = "identity_style_on",
+    Callback = function(v) Prot.customStyle = v; protRefresh() end})
+gIdentity:toggle({Title = "Personalizar maestria", Desc = "Altera localmente a estrela ao lado do estilo.", Id = "identity_mastery_on",
+    Callback = function(v) Prot.masteryOn = v; protNametag() end})
+gIdentity:input({Title = "Número da maestria", Desc = "Digite o número que deve aparecer na estrela.", Id = "identity_mastery_number", Value = "1", Placeholder = "Número",
+    Callback = function(v)
+        local value = tostring(v):match("^%s*(%d+)%s*$")
+        if not value or #value > 18 then notify("Maestria", "Digite um número inteiro de até 18 dígitos."); return end
+        Prot.masteryLevel = value; protNametag()
+    end})
+gIdentity:dropdown({Title = "Cor da maestria", Id = "identity_mastery_color_choice", Value = "Dourado",
+    Options = {"Dourado", "Branco", "Verde", "Azul", "Vermelho", "Amarelo", "Roxo", "Laranja", "Rosa"},
+    Callback = function(v)
+        local preset = HB_COLORS[v]
+        Prot.masteryColor = preset and preset[1] or Color3.fromRGB(255, 191, 0)
+        protNametag()
+    end})
+gIdentity:input({Title = "Nível visual", Id = "identity_level_text", Value = "1", Placeholder = "Número",
+    Callback = function(v) local n = tonumber(v); if n and n >= 0 and n < 1000000 then Prot.level = tostring(math.floor(n)); protRefresh() end end})
+gIdentity:toggle({Title = "Personalizar nível", Id = "identity_level_on",
+    Callback = function(v) Prot.customLevel = v; protRefresh() end})
+
+-- Controles nativos: somente ações confirmadas nas referências fornecidas.
+do
+    local keys = { actions = { "Block", "Dive", "Set", "JumpSet", "Bump", "Special", "Ultimate" }, draft = {}, boxes = {}, presets = {}, confirmed = {}, presetName = "", renameTo = "" }
+    local presetFile = FOLDER .. "/keybind-presets.json"
+    local draftFile = FOLDER .. "/keybind-draft.json"
+    local function validKey(value)
+        local text = tostring(value or ""):gsub("^%s+", ""):gsub("%s+$", "")
+        if text:match("^[a-zA-Z]$") then text=text:upper() end
+        if text == "MouseButton1" or text == "MouseButton2" or text == "MouseButton3" then return text end
+        local ok, key = pcall(function() return Enum.KeyCode[text] end)
+        if ok and key and key ~= Enum.KeyCode.Unknown and key ~= Enum.KeyCode.Escape then return key.Name end
+        return nil
+    end
+    local function getRemote()
+        local services = path(RS, "Packages", "_Index", "sleitnick_knit@1.7.0", "knit", "Services")
+        return path(services, "SettingsService", "RF", "UpdateKeybind")
+    end
+    local function savePresets()
+        if not fsReady() then return false end
+        local ok, json = pcall(HttpService.JSONEncode, HttpService, keys.presets)
+        if not ok then return false end
+        return pcall(writefile, presetFile, json)
+    end
+    if isfile and readfile then
+        local ok, data = pcall(function()
+            if isfile(presetFile) then return HttpService:JSONDecode(readfile(presetFile)) end
+        end)
+        if ok and type(data) == "table" then
+            for name, bindings in pairs(data) do
+                if type(name) == "string" and cleanName(name) == name and type(bindings) == "table" then
+                    local checked = {}
+                    for _, action in ipairs(keys.actions) do
+                        local key = validKey(bindings[action])
+                        if key then checked[action] = key end
+                    end
+                    keys.presets[name] = checked
+                end
+            end
+        end
+    end
+    local function saveDraft()
+        if not fsReady() then return false end
+        local ok, json = pcall(HttpService.JSONEncode, HttpService, keys.draft)
+        return ok and pcall(writefile, draftFile, json) or false
+    end
+    local restoredDraft = {}
+    if isfile and readfile then
+        local ok, data = pcall(function()
+            if isfile(draftFile) then return HttpService:JSONDecode(readfile(draftFile)) end
+        end)
+        if ok and type(data) == "table" then restoredDraft = data end
+    end
+    local function setDraft(bindings)
+        for _, action in ipairs(keys.actions) do
+            keys.draft[action] = validKey(bindings[action]) or ""
+            if keys.boxes[action] then keys.boxes[action]:Set(keys.draft[action]) end
+        end
+        saveDraft()
+    end
+    local function validateDraft()
+        local used, count = {}, 0
+        for _, action in ipairs(keys.actions) do
+            local raw = keys.draft[action] or ""
+            if raw ~= "" then
+                local key = validKey(raw)
+                if not key then return false, "Tecla inválida em " .. action end
+                if used[key] then return false, "Tecla repetida: " .. key end
+                local conflict=UI.findKeyConflict and UI.findKeyConflict(key)
+                if conflict then return false, "Conflito com atalho do Zoom: " .. tostring(conflict) .. " (" .. key .. ")" end
+                used[key] = true
+                count += 1
+            end
+        end
+        if count == 0 then return false, "Preencha ao menos uma tecla." end
+        return true
+    end
+    local applyingKeys = false
+    local function applyDraft()
+        if applyingKeys or not mine() then return end
+        local ok, err = validateDraft()
+        if not ok then notify("Keybinds", err); return end
+        local remote = getRemote()
+        if not remote or not remote:IsA("RemoteFunction") then notify("Keybinds", "UpdateKeybind indisponível."); return end
+        applyingKeys = true
+        local snapshot = table.clone(keys.draft)
+        local accepted, unknown, failed = 0, 0, 0
+        for _, action in ipairs(keys.actions) do
+            if not mine() then break end
+            local key = validKey(snapshot[action])
+            if key then
+                local sent, result = pcall(function() return remote:InvokeServer(key, true, action) end)
+                if not sent or result == false then
+                    failed += 1
+                elseif result == true then
+                    keys.confirmed[action] = key
+                    accepted += 1
+                else
+                    unknown += 1
+                end
+            end
+        end
+        applyingKeys = false
+        if mine() then notify("Keybinds", string.format("Aceitas: %d · sem confirmação: %d · falhas: %d", accepted, unknown, failed)) end
+    end
+    local page = UI.tab("Keybinds")
+    local group = page:group("Controles do jogo")
+    for _, action in ipairs(keys.actions) do
+        keys.draft[action] = validKey(restoredDraft[action]) or ""
+        keys.boxes[action] = group:input({Title = action == "Set" and "Rec / Set" or (action == "Ultimate" and "Ability / Ultimate" or action), Placeholder = "E ou MouseButton1", Value = keys.draft[action],
+            Callback = function(value) local raw=tostring(value or "");local normalized=validKey(raw);keys.draft[action]=normalized or raw;if normalized and normalized~=raw then keys.boxes[action]:Set(normalized) end;saveDraft() end})
+    end
+    group:button({Title = "Aplicar", Desc = "Envia somente as teclas preenchidas.", Callback = applyDraft})
+    group:button({Title = "Limpar campos", Desc = "Não altera controles do jogo.", Callback = function() setDraft({}) end})
+    group:button({Title = "Teclas de referência", Desc = "Preenche E, R e mouse; não representa a leitura real do jogo.", Callback = function() setDraft({Block="E", Dive="R", Set="MouseButton1", JumpSet="MouseButton2"}) end})
+    local presets = page:group("Presets de teclas")
+    local presetNameInput = presets:input({Title = "Nome do preset", Placeholder = "Nome", Callback = function(v) keys.presetName = cleanName(v) end})
+    local function presetNames()
+        local names = {}; for name in pairs(keys.presets) do names[#names+1] = name end; table.sort(names); return names
+    end
+    local presetChoice = presets:dropdown({Title = "Selecionar preset", Options = presetNames(), Value = "-", Callback = function(v) keys.presetName = v; presetNameInput:Set(v) end})
+    local function refreshPresets(selected) presetChoice:SetOptions(presetNames()); presetChoice:Set(selected or "-"); keys.presetName = selected or ""; presetNameInput:Set(keys.presetName) end
+    presets:input({Title = "Novo nome", Placeholder = "Novo nome", Callback = function(v) keys.renameTo = cleanName(v) end})
+    presets:button({Title = "Criar / salvar", Callback = function()
+        local ok, err = validateDraft()
+        if not ok then notify("Keybinds", err); return end
+        if keys.presetName == "" then notify("Keybinds", "Digite o nome do preset."); return end
+        local old = keys.presets[keys.presetName]
+        local draft = {}; for _, action in ipairs(keys.actions) do draft[action] = validKey(keys.draft[action]) end
+        keys.presets[keys.presetName] = draft
+        if not savePresets() then keys.presets[keys.presetName] = old; notify("Keybinds", "Não foi possível salvar."); return end
+        refreshPresets(keys.presetName)
+        notify("Keybinds", "Preset salvo localmente.")
+    end})
+    presets:button({Title = "Carregar", Desc = "Preenche os campos; use Aplicar para enviar.", Callback = function()
+        local preset = keys.presets[keys.presetName]
+        if not preset then notify("Keybinds", "Preset não encontrado."); return end
+        setDraft(preset); notify("Keybinds", "Campos preenchidos; aplique para enviar.")
+    end})
+    presets:button({Title = "Renomear", Callback = function()
+        local old, new = keys.presetName, keys.renameTo
+        if not keys.presets[old] or new == "" or keys.presets[new] then notify("Keybinds", "Nome inválido ou já existente."); return end
+        keys.presets[new], keys.presets[old] = keys.presets[old], nil
+        if not savePresets() then keys.presets[old], keys.presets[new] = keys.presets[new], nil; notify("Keybinds", "Falha ao salvar."); return end
+        refreshPresets(new)
+        notify("Keybinds", "Preset renomeado.")
+    end})
+    presets:button({Title = "Excluir", Callback = function()
+        local old = keys.presets[keys.presetName]
+        if not old then notify("Keybinds", "Preset não encontrado."); return end
+        keys.presets[keys.presetName] = nil
+        if not savePresets() then keys.presets[keys.presetName] = old; notify("Keybinds", "Falha ao salvar."); return end
+        refreshPresets(nil)
+        notify("Keybinds", "Preset excluído.")
+    end})
+end
+
+local gNameStats = Protecao:group("Winstreak e rank local")
+gNameStats:input({Title = "Winstreak", Id = "identity_streak_value", Value = "0", Placeholder = "Número",
+    Callback = function(v)
+        local n = tonumber(v)
+        if n and n == n and n >= 0 and n <= 999999999 then NameStats.streak = math.floor(n); NameStats.refresh() end
+    end})
+gNameStats:toggle({Title = "Personalizar winstreak", Id = "identity_streak_on",
+    Callback = function(v) NameStats.streakEnabled = v; NameStats.bindCurrent() end})
+do
+    local choices = {}; for _, rank in ipairs(RankedCard.ranks) do choices[#choices + 1] = rank[1] end
+    gNameStats:dropdown({Title = "Rank da nametag", Id = "identity_nametag_rank", Options = choices, Value = "Bronze I",
+        Callback = function(v) NameStats.rank = v; NameStats.refresh() end})
+end
+gNameStats:toggle({Title = "Personalizar rank da nametag", Id = "identity_nametag_rank_on",
+    Callback = function(v) NameStats.rankEnabled = v; NameStats.bindCurrent() end})
+
+do
+    local page = UI.tab("Skin")
+    local group = page:group("Copiar avatar")
+    local query = ""
+    local hint = group:note("Digite um usuário ou ID e toque em Buscar. A aplicação é local.")
+    local function report(ok, message)
+        hint:SetText(message)
+        if not ok then notify("Skin", message) end
+    end
+    group:input({Title = "Usuário ou ID", Id = "skin_copy_query", Value = "", Placeholder = "@usuario ou ID",
+        Callback = function(value) query = tostring(value or "") end})
+    local function requestPreview(value)
+        if group._skinPreview then group._skinPreview:SetStatus("Carregando avatar...") end
+        task.spawn(SkinCopy.preview, value, group._skinPreview, function(ok, message)
+            if not ok and group._skinPreview then group._skinPreview:SetStatus("Avatar indisponível. Tente novamente.") end
+            report(ok, message)
+        end)
+    end
+    local names = {}
+    local function onlineNames()
+        local out = {}; for _, player in ipairs(Players:GetPlayers()) do if player ~= LP then out[#out + 1] = player.Name end end
+        table.sort(out); return out
+    end
+    names = onlineNames()
+    group:dropdown({Title = "Jogadores no servidor", NoConfig = true, Options = names, Value = "Selecionar...", Refresh = onlineNames,
+        Callback = function(value) query = value; requestPreview(query) end})
+    group._skinPreview = group:avatarPreview()
+    group:button({Title = "Buscar avatar", Desc = "Carrega a prévia 3D; arraste para girar.",
+        Callback = function() requestPreview(query) end})
+    group:button({Title = "Aplicar avatar", Desc = "Troca roupas, acessórios, rosto e cores localmente.",
+        Callback = function() SkinCopy.configToken = (SkinCopy.configToken or 0) + 1; task.spawn(SkinCopy.apply, SkinCopy.previewId, true, report) end})
+    group:button({Title = "Desfazer", Desc = "Volta à aparência anterior.",
+        Callback = function() SkinCopy.configToken = (SkinCopy.configToken or 0) + 1; task.spawn(SkinCopy.undo, report) end})
+    group:button({Title = "Restaurar", Desc = "Devolve sua aparência anterior ao teste.",
+        Callback = function() SkinCopy.configToken = (SkinCopy.configToken or 0) + 1; SkinCopy.restore(); report(true, "Aparência original restaurada.") end})
+    group:note("Prévia e roupas são locais. Alguns formatos de corpo e acessórios podem não ser copiados.")
+    local saved = page:group("Skins salvas")
+    local skinFile = FOLDER .. "/saved-skins.json"
+    local skins = {}
+    if fsReady() and isfile and readfile then
+        local ok, data = pcall(function() if isfile(skinFile) then return HttpService:JSONDecode(readfile(skinFile)) end end)
+        if ok and type(data) == "table" then
+            for name, id in pairs(data) do
+                if type(name) == "string" and cleanName(name) == name and #name <= 40 and type(id) == "number" and id > 0 and id % 1 == 0 then skins[name] = id end
+            end
+        end
+    end
+    local function persistSkins()
+        if not fsReady() or type(writefile) ~= "function" then return false end
+        local ok, raw = pcall(HttpService.JSONEncode, HttpService, skins)
+        return ok and pcall(writefile, skinFile, raw)
+    end
+    local function skinNames() local list = {}; for name in pairs(skins) do list[#list+1] = name end; table.sort(list); return list end
+    local selected, nameInput = nil, nil
+    nameInput = saved:input({Title="Nome da skin", NoConfig=true, Placeholder="Nome"})
+    local selectedInput
+    local function refresh(selectedName)
+        selected = selectedName
+        selectedInput:SetOptions(skinNames()); selectedInput:Set(selectedName or "-")
+        if selectedName then nameInput:Set(selectedName) end
+    end
+    selectedInput = saved:dropdown({Title="Skin salva", NoConfig=true, Options=skinNames(), Value="-", Callback=function(v) selected=v; nameInput:Set(v) end})
+    saved:button({Title="Salvar skin", Hotkey=false, Desc="Salva a conta da prévia ou a aplicada.", Callback=function()
+        local name = cleanName(nameInput:Get()):sub(1,40)
+        local id = SkinCopy.previewId or SkinCopy.currentId
+        if name == "" or not id then notify("Skin", "Digite um nome e busque um avatar primeiro."); return end
+        if skins[name] then notify("Skin", "Já existe uma skin com esse nome."); return end
+        skins[name]=id
+        if not persistSkins() then skins[name]=nil; notify("Skin", "Não consegui salvar a skin."); return end
+        refresh(name); notify("Skin", "Skin salva.")
+    end})
+    saved:button({Title="Carregar skin", Hotkey=false, Desc="Aplica a aparência atual da conta salva.", Callback=function()
+        local id=selected and skins[selected]
+        if not id then notify("Skin", "Escolha uma skin salva."); return end
+        SkinCopy.configToken = (SkinCopy.configToken or 0)+1
+        task.spawn(SkinCopy.apply, id, true, report)
+    end})
+    saved:button({Title="Renomear skin", Hotkey=false, Callback=function()
+        local id=selected and skins[selected]; local name=cleanName(nameInput:Get()):sub(1,40)
+        if not id or name=="" or skins[name] then notify("Skin", "Escolha a skin e digite um novo nome disponível."); return end
+        local old=selected; skins[old]=nil; skins[name]=id
+        if not persistSkins() then skins[old]=id; skins[name]=nil; notify("Skin", "Não consegui renomear."); return end
+        refresh(name); notify("Skin", "Skin renomeada.")
+    end})
+    saved:button({Title="Excluir skin", Hotkey=false, Callback=function()
+        local id=selected and skins[selected]
+        if not id then notify("Skin", "Escolha uma skin salva."); return end
+        local old=selected; skins[old]=nil
+        if not persistSkins() then skins[old]=id; notify("Skin", "Não consegui excluir."); return end
+        refresh(nil); notify("Skin", "Skin excluída da lista local.")
+    end})
+end
+
+local ConfigPage = UI.tab("Config")
+-- Mantém os IDs originais dos controles ao mover o grupo de idioma.
+for i, card in ipairs(MiscPage.groups) do if card == gLang.card then table.remove(MiscPage.groups, i); break end end
+MiscPage.needsReflow = true; MiscPage:reflow()
+ConfigPage.groups[#ConfigPage.groups+1] = gLang.card
+ConfigPage.needsReflow = true; ConfigPage:reflow()
+local Config = { Aparencia = ConfigPage, Menu = ConfigPage, Salvas = ConfigPage }
+local hudGroup=ConfigPage:group("HUD de sessão")
+hudGroup:slider({Title="Tamanho dos indicadores",Id="hud_scale",Min=70,Max=150,Step=5,Value=100,Callback=function(v) v2Shell.setHudPreference('size',v) end})
+hudGroup:slider({Title="Transparência do HUD",Id="hud_transparency",Min=0,Max=85,Step=5,Value=30,Callback=function(v) v2Shell.setHudPreference('transparency',v) end})
+hudGroup:dropdown({Title="Posição do HUD",Id="hud_position",Options={"Esquerda","Centro","Direita"},Value="Centro",Callback=function(v) v2Shell.setHudPreference('position',v) end})
+local floatPanels = UI.createStatusPanels()
+local floatGroup = ConfigPage:group("Janelas flutuantes")
+floatGroup:toggle({Title = "Mostrar opções ativas", Id = "float_active_options", Callback = function(v) floatPanels.active.Visible = v end})
+floatGroup:toggle({Title = "Mostrar keybinds", Id = "float_keybinds", Callback = function(v) floatPanels.keys.Visible = v end})
+floatGroup:toggle({Title = "Mostrar botões de ação", Desc = "Exibe ou oculta botões flutuantes como Pés de Chumbo, sem desligar a função.", Id = "float_action_buttons", Value = true,
+    Callback = function(v) UI.setFloatButtonsVisible(v) end})
+floatGroup:note("Arraste o título de cada janela para reposicionar.")
+
+
+local function parseHex(text)
+    local h = tostring(text or ""):gsub("[#%s]", "")
+    if #h == 3 then h = h:gsub(".", "%0%0") end
+    if not h:match("^%x%x%x%x%x%x$") then return nil end
+    return Color3.fromRGB(tonumber(h:sub(1, 2), 16), tonumber(h:sub(3, 4), 16), tonumber(h:sub(5, 6), 16))
+end
+
+local ACCENTS = {
+    ["Padrão"] = "", Branco = "#F0F0F5", Cinza = "#A8A8B2", Azul = "#5A96FF", Ciano = "#46D2E6",
+    Verde = "#50DC82", Roxo = "#A878FF", Rosa = "#FF78C8", Vermelho = "#FF5A64", Laranja = "#FFA046",
+}
+local BACKGROUNDS = {
+    ["Padrão"] = "", Grafite = "#161618", ["Preto puro"] = "#000000", ["Azul escuro"] = "#0A1020",
+    ["Roxo escuro"] = "#140C24",
+}
+local BORDERS = { ["Padrão"] = "", Branco = "#FFFFFF", Cinza = "#555560", Roxo = "#A878FF", Azul = "#5A96FF" }
+
+local chosen = { accent = "Padrão", bg = "Padrão", border = "Padrão" }
+local function applyColors()
+    UI.setAccent(parseHex(ACCENTS[chosen.accent] or ""))
+    UI.setBackground(parseHex(BACKGROUNDS[chosen.bg] or ""))
+    UI.setBorder(parseHex(BORDERS[chosen.border] or ""))
+end
+
+local gColors = Config.Aparencia:group("Cores")
+gColors:dropdown({
+    Title = "Cor de destaque", Desc = "Cor principal dos botões e detalhes.",
+    Id = "ui_accent", Options = { "Padrão", "Branco", "Cinza", "Azul", "Ciano", "Verde", "Roxo", "Rosa", "Vermelho", "Laranja" },
+    Value = "Padrão",
+    Callback = function(v)
+        chosen.accent = v
+        applyColors()
+    end,
+})
+
+gColors:dropdown({
+    Title = "Cor de fundo", Desc = "Cor base do painel.",
+    Id = "ui_bg", Options = { "Padrão", "Grafite", "Preto puro", "Azul escuro", "Roxo escuro" }, Value = "Padrão",
+    Callback = function(v)
+        chosen.bg = v
+        applyColors()
+    end,
+})
+
+gColors:dropdown({
+    Title = "Cor das bordas", Desc = "Contorno da janela e dos cards.",
+    Id = "ui_border", Options = { "Padrão", "Branco", "Cinza", "Roxo", "Azul" }, Value = "Padrão",
+    Callback = function(v)
+        chosen.border = v
+        applyColors()
+    end,
+})
+
+
+local gLook = Config.Aparencia:group("Estilo")
+gLook:dropdown({
+    Title = "Estilo da GUI", Desc = "Clean: simples. Soft: brilho e degradê.",
+    Id = "ui_style", Options = { "Clean", "Soft" }, Value = "Soft",
+    Callback = function(v) UI.setStyle(v) end,
+})
+gLook:dropdown({
+    Title = "Fundo", Desc = "Sólido, gradiente ou automático (segue o estilo).",
+    Id = "ui_bgmode", Options = { "Automático", "Sólido", "Gradiente" }, Value = "Automático",
+    Callback = function(v) UI.setGradient(v) end,
+})
+gLook:slider({
+    Title = "Arredondamento", Desc = "Raio dos cantos dos cards.",
+    Id = "ui_radius", Min = 2, Max = 16, Step = 1, Value = 8,
+    Callback = function(v) UI.setRadius(v) end,
+})
+gLook:dropdown({
+    Title = "Fonte", Desc = "Fonte usada em toda a GUI.",
+    Id = "ui_font", Options = UI.fontNames, Value = "Source Sans",
+    Callback = function(v) UI.setFont(v) end,
+})
+gLook:dropdown({
+    Title = "Animações", Desc = "Desligadas, Suaves ou Completas (com brilho e hover).",
+    Id = "ui_anim", Options = { "Desligadas", "Suaves", "Completas" }, Value = "Completas",
+    Callback = function(v) UI.setAnim(v) end,
+})
+
+local notificationGroup = ConfigPage:group("Notificações")
+notificationGroup:toggle({Title="Ativar notificações", Desc="Mostra avisos de ações e atalhos; confirmações continuam disponíveis.", Id="ui_notifications", Value=true, Hotkey=false,
+    Callback=function(value) UI.setNotifications(value) end})
+local gOpen = Config.Aparencia:group("Abrir o painel")
+gOpen:dropdown({
+    Title = "Botão de abrir", Desc = "Bolha, pílula ou nenhum (só pela tecla do painel).",
+    Id = "ui_opener", Options = { "Bolha", "Pílula", "Nenhum" }, Value = "Bolha",
+    Callback = function(v) UI.setOpener(v) end,
+})
+gOpen:keybind({
+    Title = "Tecla do painel", Desc = "Toque na caixa e aperte a tecla.",
+    Id = "menu", Key = "RightControl", Callback = function() UI.toggle() end,
+})
+gOpen:dropdown({
+    Title = "Transparência da GUI", Desc = "Menor % = mais opaca.",
+    Id = "ui_transp", Options = { "0%", "5%", "10%", "15%", "20%", "25%", "30%", "35%", "40%", "45%", "50%", "55%", "60%", "65%", "70%", "75%", "80%", "85%", "90%" }, Value = "0%",
+    Callback = function(v) UI.setTransparency(tonumber((tostring(v):gsub("%%", "")))) end,
+})
+gOpen:dropdown({
+    Title = "Transparência da pílula", Desc = "Só o botão pílula.",
+    Id = "ui_pill_transp", Options = { "0%", "10%", "20%", "30%", "40%", "50%", "60%", "70%", "80%", "90%" }, Value = "0%",
+    Callback = function(v) UI.setPillTransparency(tonumber((tostring(v):gsub("%%", "")))) end,
+})
+gOpen:dropdown({
+    Title = "Transparência da bolha", Desc = "Só o botão bolha.",
+    Id = "ui_bubble_transp", Options = { "0%", "10%", "20%", "30%", "40%", "50%", "60%", "70%", "80%", "90%" }, Value = "0%",
+    Callback = function(v) UI.setBubbleTransparency(tonumber((tostring(v):gsub("%%", "")))) end,
+})
+gOpen:toggle({Title = "Mostrar descrições", Desc = "Exibe explicações das opções.", Id = "ui_descriptions", Value = true, Hotkey = false,
+    Callback = function(v) UI.setDescriptionsVisible(v) end})
+gOpen:dropdown({
+    Title = "Tamanho da GUI", Desc = "Escala do painel em %.",
+    Id = "ui_scale", Options = { "50%", "55%", "60%", "65%", "70%", "75%", "80%", "85%", "90%", "95%", "100%", "105%", "110%", "115%", "120%", "125%", "130%", "135%", "140%", "145%", "150%" }, Value = "100%",
+    Callback = function(v) UI.setScale(tonumber((tostring(v):gsub("%%", "")))) end,
+})
+
+gOpen:button({
+    Title = "Descarregar Script", Desc = "Desfaz tudo e fecha o menu.", Confirm = true, Destructive = true, ConfirmMessage = "Deseja descarregar o Daishyn Zoom?",
+    Callback = function() STATE.teardown() end,
+})
+
+local gCfg = Config.Salvas:group("Configurações Salvas")
+local cfgNameInput = gCfg:input({
+    Title = "Nome da config", NoConfig = true, Desc = "Nome pra criar ou renomear uma config.",
+    Placeholder = "minha-config",
+})
+local selectedCfg = nil
+local cfgDD
+local autoNote
+
+local function displayName(n)
+    return readAutoload() == n and (n .. "  [Auto]") or n
+end
+local function realName(d)
+    return (tostring(d):gsub("  %[Auto%]$", ""))
+end
+local function cfgLists()
+    local list, shown = listConfigs(), {}
+    for _, n in ipairs(list) do shown[#shown + 1] = displayName(n) end
+    return list, shown
+end
+local function refreshCfgList(selectName)
+    local list, shown = cfgLists()
+    cfgDD:SetOptions(shown)
+    local want = selectName or selectedCfg
+    if want and table.find(list, want) then
+        selectedCfg = want
+        cfgDD:Set(displayName(want))
+        cfgNameInput:Set(want)
+    else
+        selectedCfg = nil
+        cfgDD:Set("-")
+    end
+end
+local function renameConfig(old, new)
+    if not (isfile and readfile and writefile and delfile) then return false end
+    local ok, raw = pcall(readfile, cfgPath(old))
+    if not ok or not pcall(writefile, cfgPath(new), raw) then return false end
+    pcall(delfile, cfgPath(old))
+    if readAutoload() == old then writeAutoload(new) end
+    return true
+end
+local _, initialShown = cfgLists()
+cfgDD = gCfg:dropdown({
+    Title = "Config escolhida", NoConfig = true, Desc = "Pesquise ou escolha uma. [Auto] carrega ao iniciar.",
+    Options = initialShown, Value = "-",
+    Callback = function(v) selectedCfg = realName(v); if selectedCfg ~= "-" then cfgNameInput:Set(selectedCfg) end end,
+})
+local function needSelected()
+    if not selectedCfg then notify("Config", "Escolha uma config na lista.") return false end
+    return true
+end
+-- Somente opções visuais explicitamente permitidas são compartilhadas.
+local shareAllowed = {}
+for _, id in ipairs({"hb_color","esp_color","esp_outline","lines_color","lines_width","lines_dist","lines_move_color","lines_move_width","lines_move_dist",
+    "fx_sel","fx_on","fx_rand","fx_rgb","fx_rgb_speed","pred_mode","pred_marker_color","pred_path_color","pred_size",
+    "ball_sel","ball_on","ball_rand","jersey_sel","jersey_team_color","jersey_on","card_sel","card_on","card_rand",
+    "ui_accent","ui_bg","ui_border","ui_style","ui_bgmode","ui_radius","ui_font","ui_anim",
+    "ui_transp","ui_pill_transp","ui_bubble_transp","ui_scale","ui_descriptions"}) do shareAllowed[id] = true end
+local function sharedConfig(data)
+    if type(data) ~= "table" then return nil, "Formato inválido." end
+    local values, count = {}, 0
+    local source = data.format == "daishyn-visual-config" and data.values or data
+    if data.format ~= nil and (data.format ~= "daishyn-visual-config" or data.version ~= 1) then return nil, "Versão não suportada." end
+    if type(source) ~= "table" then return nil, "Dados inválidos." end
+    for id, value in pairs(source) do
+        if shareAllowed[id] then
+            local current = UI.controls[id]
+            local ok, original = false, nil
+            if current then ok, original = pcall(current.get) end
+            local kind = type(value)
+            if current and ok and kind == type(original) and ((kind == "boolean") or (kind == "string" and #value <= 120)
+                or (kind == "number" and value == value and math.abs(value) <= 1000000)) then
+                values[id] = value; count += 1
+            end
+        end
+    end
+    local colors = source.__effect_colors
+    if type(colors) == "table" then
+        local safe = {}; local n = 0
+        for effect, item in pairs(colors) do
+            if type(effect) == "string" and #effect <= 80 and effect:match("^[%w_ %-]+$") and type(item) == "table" and type(item.enabled) == "boolean" then
+                local r,g,b = item.r,item.g,item.b
+                if type(r) == "number" and type(g) == "number" and type(b) == "number" and r >= 0 and r <= 1 and g >= 0 and g <= 1 and b >= 0 and b <= 1 then
+                    safe[effect] = {enabled=item.enabled, choice="Personalizada", r=r,g=g,b=b}; n += 1
+                    if n >= 100 then break end
+                end
+            end
+        end
+        if n > 0 then values.__effect_colors = safe; count += 1 end
+    end
+    if count == 0 then return nil, "Nenhuma opção visual reconhecida." end
+    return {format="daishyn-visual-config", version=1, values=values}, nil
+end
+-- Exportação usa a config salva selecionada; a importação cria um arquivo novo.
+local gExport = ConfigPage:group("Export & Import")
+local importBox
+gExport:button({
+    Title = "→ Exportar", Desc = "Copia o JSON da config escolhida.", Hotkey = false,
+    Callback = function()
+        if not needSelected() then return end
+        if type(readfile) ~= "function" then notify("Config", "Este executor não permite ler arquivos."); return end
+        local ok, raw = pcall(readfile, cfgPath(selectedCfg))
+        if not ok or type(raw) ~= "string" then notify("Config", "Não consegui ler a config escolhida."); return end
+        local decodeOk, decoded = pcall(HttpService.JSONDecode, HttpService, raw)
+        if not decodeOk or type(decoded) ~= "table" then notify("Config", "A config escolhida tem JSON inválido."); return end
+        local shared, why = sharedConfig(decoded)
+        if not shared then notify("Config", why); return end
+        local encoded, json = pcall(HttpService.JSONEncode, HttpService, shared)
+        if not encoded then notify("Config", "Não consegui montar o JSON."); return end
+        raw = json
+        local clipboard = (getgenv and getgenv().setclipboard) or (getgenv and getgenv().toclipboard)
+            or setclipboard or toclipboard
+        if type(clipboard) ~= "function" then notify("Config", "Este executor não permite copiar para a área de transferência."); return end
+        local copied = pcall(clipboard, raw)
+        notify("Config", copied and "JSON copiado. Compartilhe ou guarde o conteúdo." or "Não consegui copiar o JSON.")
+    end,
+})
+gExport:button({
+    Title = "Importar", Desc = "Cria e carrega uma config usando o JSON abaixo e o nome acima.", Hotkey = false, PassRow = true,
+    Callback = function(row)
+        local name = cleanName(cfgNameInput:Get())
+        if name == "" then notify("Config", "Digite um nome para a config importada."); return end
+        if cfgExists(name) then notify("Config", "Já existe uma config com esse nome."); return end
+        local raw = importBox and importBox:Get() or ""
+        if raw == "" then notify("Config", "Cole o conteúdo JSON no campo abaixo."); return end
+        if #raw > 1000000 then notify("Config", "O JSON é grande demais."); return end
+        local ok, data = pcall(HttpService.JSONDecode, HttpService, raw)
+        if not ok or type(data) ~= "table" or not raw:match("^%s*{") then notify("Config", "JSON inválido: cole um objeto de configuração."); return end
+        local shared, why = sharedConfig(data)
+        if not shared then notify("Config", why); return end
+        local encoded, clean = pcall(HttpService.JSONEncode, HttpService, shared.values)
+        if not encoded then notify("Config", "Não consegui preparar a importação."); return end
+        local count = 0; for _ in pairs(shared.values) do count += 1 end
+        UI.confirm("Importar", UI.lang=="English" and ("Import " .. count .. " visual options into " .. name .. "?") or ("Importar " .. count .. " opções visuais para " .. name .. "?"), function()
+            if cfgExists(name) then notify("Config", "Já existe uma config com esse nome."); return end
+            if not fsReady() or type(writefile) ~= "function" then notify("Config", "Este executor não permite salvar arquivos."); return end
+            local wrote = pcall(writefile, cfgPath(name), clean)
+            if not wrote then notify("Config", "Não consegui salvar a config importada."); return end
+            refreshCfgList(name);importBox:Set("");loadConfig(name)
+        end)
+
+    end,
+})
+importBox = gExport:input({
+    Title = "JSON para importar", Desc = "Cole aqui o conteúdo copiado do arquivo .json.",
+    NoConfig = true, Placeholder = "Cole o JSON aqui", Value = "",
+})
+
+gCfg:button({
+    Title = "Criar", Desc = "Salva as opções atuais com o nome digitado.",
+    Callback = function()
+        local name = cleanName(cfgNameInput:Get())
+        if name == "" then notify("Config", "Digite um nome primeiro.") return end
+        if cfgExists(name) then notify("Config", "Já existe. Use Sobrescrever.") return end
+        if saveConfig(name) then
+            notify("Config", UI.trf("Criada: %s", name))
+            refreshCfgList(name)
+        end
+    end,
+})
+gCfg:button({
+    Title = "Carregar", Desc = "Aplica a config escolhida.",
+    Callback = function()
+        if needSelected() then loadConfig(selectedCfg) end
+    end,
+})
+gCfg:button({
+    Title = "Sobrescrever", Desc = "Atualiza a escolhida com as opções atuais.", PassRow = true,
+    Callback = function(row)
+        if not needSelected() then return end
+        local name=selectedCfg
+        UI.confirm("Sobrescrever", UI.lang=="English" and ("Update configuration " .. name .. "?") or ("Deseja atualizar a configuração " .. name .. "?"), function()
+            if saveConfig(name) then notify("Config", UI.trf("Atualizada: %s", name)) end
+        end, true)
+    end,
+})
+gCfg:button({
+    Title = "Renomear", Desc = "Renomeia a escolhida pro nome digitado.",
+    Callback = function()
+        if not needSelected() then return end
+        local name = cleanName(cfgNameInput:Get())
+        if name == "" then notify("Config", "Digite um nome primeiro.") return end
+        if cfgExists(name) then notify("Config", "Já existe. Use Sobrescrever.") return end
+        if renameConfig(selectedCfg, name) then
+            notify("Config", UI.trf("Renomeada: %s", name))
+            refreshCfgList(name)
+            autoNote:SetText(autoText())
+        else
+            notify("Config", "Não consegui renomear.")
+        end
+    end,
+})
+gCfg:button({
+    Title = "Apagar", Desc = "Remove a config escolhida.", PassRow = true,
+    Callback = function(row)
+        if not needSelected() then return end
+        local name = selectedCfg
+        UI.confirm("Excluir configuração", UI.lang=="English" and ("Delete configuration " .. name .. "?") or ("Deseja excluir a configuração " .. name .. "?"), function()
+            local ok = delfile and pcall(delfile, cfgPath(name))
+            if ok then
+                if readAutoload() == name then writeAutoload("") end
+                notify("Config", UI.trf("Apagada: %s", name))
+                if selectedCfg == name then selectedCfg = nil end
+                refreshCfgList();autoNote:SetText(autoText())
+            else notify("Config", "Não consegui apagar.") end
+        end, true)
+    end,
+})
+gCfg:button({
+    Title = "Definir como Auto Load", Desc = "Carrega sozinha ao iniciar o script.",
+    Callback = function()
+        if needSelected() and writeAutoload(selectedCfg) then
+            autoNote:SetText(autoText())
+            refreshCfgList()
+            notify("Config", UI.trf("Auto load: %s", selectedCfg or "-"))
+        end
+    end,
+})
+gCfg:button({
+    Title = "Limpar Auto Load", Desc = "Para de carregar automaticamente.",
+    Callback = function()
+        writeAutoload("")
+        autoNote:SetText(autoText())
+        refreshCfgList()
+        notify("Config", "Auto load removido.")
+    end,
+})
+autoNote = gCfg:note(autoText())
+-- As opções mais usadas ficam nas primeiras posições da aba Config.
+do
+    local preferred = {gCfg.card, gOpen.card, floatGroup.card, gColors.card, gLook.card, gExport.card}
+    local arranged = {}
+    for _, card in ipairs(preferred) do arranged[#arranged+1] = card end
+    for _, card in ipairs(ConfigPage.groups) do
+        if not table.find(preferred, card) then arranged[#arranged+1] = card end
+    end
+    ConfigPage.groups = arranged
+    for index, card in ipairs(arranged) do card.LayoutOrder = index * 10 end
+    gExport.card.LayoutOrder = gColors.card.LayoutOrder + 1
+    ConfigPage.needsReflow = true; ConfigPage:reflow()
+end
+
+do
+    local hideGroup = ConfigPage:group("Ocultar interface")
+    hideGroup:keybind({
+        Id = "hide_all_ui", Title = "Ocultar tudo",
+        Desc = "Aperte novamente para restaurar a interface.",
+        Callback = function() if UI.toggleHiddenInterface then UI.toggleHiddenInterface() end end,
+    })
+    ConfigPage.needsReflow = true; ConfigPage:reflow()
+end
+
+do
+    local page = UI.tab("Créditos")
+    local founder = page:group("tehrze — Founder & Lead Developer")
+    founder:text("Fundador e idealizador do Daishyn. Responsável pela direção do projeto, criação de conceitos, desenvolvimento de funcionalidades, elaboração de prompts, gerenciamento das sources, testes e planejamento das atualizações.")
+    local codeveloper = page:group("Kyarn — Co-Developer")
+    codeveloper:text("Responsável pelo desenvolvimento colaborativo, criação de versões alternativas, elaboração de prompts, implementação de funcionalidades, correções e contribuição com novas ideias para a evolução do Daishyn.")
+    local contributor = page:group("Darei — Technical Contributor")
+    contributor:text("Contribuiu diretamente para a construção e evolução do Daishyn, compartilhando conhecimentos técnicos, métodos, ideias e demonstrações práticas que auxiliaram no desenvolvimento de diversas funcionalidades do projeto.")
+    local darei = page:group("Script do Darei")
+    darei:button({Title = "Copiar script do Darei", Desc = "Copia o comando para a área de transferência.", Callback = function()
+        local command = 'loadstring(game:HttpGet("https://darei-vbl.netlify.app"))()'
+        local copied = false
+        for _, name in ipairs({"setclipboard", "toclipboard", "set_clipboard"}) do
+            local fn = getgenv()[name]
+            if type(fn) == "function" and pcall(fn, command) then copied = true; break end
+        end
+        notify("Script do Darei", copied and "Comando copiado." or "Não foi possível copiar o comando.")
+    end})
+    darei:button({Title = "Discord do Darei", Desc = "discord.gg/upNPTf2SP — clique para copiar o convite.", Callback = function()
+        local url, copied = "https://discord.gg/upNPTf2SP", false
+        for _, name in ipairs({"setclipboard", "toclipboard", "set_clipboard"}) do
+            local fn = getgenv()[name]
+            if type(fn) == "function" and pcall(fn, url) then copied = true; break end
+        end
+        notify("Discord do Darei", copied and "Convite copiado!" or ("Convite: " .. url))
+    end})
+end
+
+UI.setHint("Pílula ou tecla do painel")
+UI.select("Main")
+print("[Daishyn] pronto.")
+
+for _, entry in ipairs({{'home_session_overlay','sessionOverlay'},{'home_theme','homeTheme'},{'home_session_fps','showFPS'},{'home_session_ping','showPing'},{'home_session_players','showPlayers'},{'home_session_time','showTime'}}) do
+    local id,key=entry[1],entry[2]
+    UI.controls[id]={get=function() return v2Shell.getPreference(key) end,set=function(value) v2Shell.setPreference(key,value) end}
+end
+local autoName = readAutoload()
+if autoName and mine() then
+    local ok,loaded=pcall(loadConfig,autoName,true)
+    if not ok then
+        UI.restoring=false
+        warn("[Daishyn] Falha no carregamento automático: "..tostring(loaded))
+        notify("Config", "Falha no carregamento automático; confira a configuração salva.")
+    end
+    refreshCfgList(autoName)
+end
+if introLanguage and UI.controls.lang then UI.controls.lang.set(introLanguage) end
+if isfile and readfile then
+    local ok, remembered = pcall(function()
+        local file = FOLDER .. "/language.txt"
+        if isfile(file) then return readfile(file) end
+    end)
+    if ok and (remembered == "English" or remembered == "Português") then
+        UI.setLang(remembered)
+        if UI.controls.lang then UI.controls.lang.set(remembered) end
+    end
+end
+-- Finalização da janela única e indexação dos seus controles.
+do
+    print("[Daishyn V2] Construindo interface nova...")
+    local shell = v2Shell
+    local tabs, rowsReg = UI.views.tabs, UI.views.rows
+    shell.setBeforeAction(function()
+        UI.views.close()
+        if UI.closeWeightPalette then UI.closeWeightPalette() end
+        UI.cancelInteractions()
+    end)
+    shell.syncPalette(UI.views.palette)
+    shell.scale.Scale=math.clamp(UI.views.getScale(),0.5,1.25)
+    shell.root.GroupTransparency=UI.views.getTransparency()
+    local interfaceHidden = false
+    local savedTransparency, savedShellEnabled
+    UI.toggleHiddenInterface = function()
+        if not interfaceHidden then
+            UI.views.close()
+            if UI.closeWeightPalette then UI.closeWeightPalette() end
+            shell.closeSearch()
+            UI.cancelDialogs()
+            UI.cancelInteractions()
+            savedTransparency = shell.root.GroupTransparency
+            savedShellEnabled = shell.gui.Enabled
+            interfaceHidden = true
+            shell.root.GroupTransparency = 1
+            shell.gui.Enabled = false
+        else
+            interfaceHidden = false
+            shell.root.GroupTransparency = savedTransparency
+            shell.gui.Enabled = savedShellEnabled
+        end
+    end
+    do
+        local oldScale, oldTransparency, oldTheme, oldStyle, oldBackground, oldAccent, oldFont = UI.setScale, UI.setTransparency, UI.setTheme, UI.setStyle, UI.setBackground, UI.setAccent, UI.setFont
+        local oldBorder, oldGradient, oldRadius, oldAnim = UI.setBorder, UI.setGradient, UI.setRadius, UI.setAnim
+        UI.setScale=function(value) oldScale(value);shell.setScale(math.clamp((tonumber(value) or 100)/100,0.5,1.25)) end
+        UI.setTransparency=function(value)
+            oldTransparency(value)
+            local amount=math.clamp((tonumber(value) or 0)/100,0,0.9)
+            if interfaceHidden then savedTransparency=amount else shell.root.GroupTransparency=amount end
+        end
+        local function sync() shell.syncPalette(UI.views.palette);shell.setAppearance(UI.views.getAppearance()) end
+        UI.setTheme=function(v) oldTheme(v);sync() end
+        UI.setStyle=function(v) oldStyle(v);sync() end
+        UI.setBackground=function(v) oldBackground(v);sync() end
+        UI.setAccent=function(v) oldAccent(v);sync() end
+        UI.setBorder=function(v) oldBorder(v);sync() end
+        UI.setGradient=function(v) oldGradient(v);sync() end
+        UI.setRadius=function(v) oldRadius(v);sync() end
+        UI.setAnim=function(v) oldAnim(v);shell.setAnimations(v~="Desligadas") end
+        shell.setAnimations(UI.views.getAnimations())
+        sync()
+        UI.setFont=function(v) oldFont(v);for _,d in ipairs(shell.gui:GetDescendants()) do if d:IsA('TextLabel') or d:IsA('TextButton') or d:IsA('TextBox') then d.Font=d:GetAttribute('sfb') and UI.views.font.bold or UI.views.font.reg end end end
+        local fontControl=UI.controls.ui_font
+        if fontControl then local ok,value=pcall(fontControl.get);if ok then UI.setFont(value) end end
+    end
+    -- A página de Bola mantém os IDs, mas aparece junto em Visuais.
+    for _, group in ipairs(BallPage.groups) do table.insert(VisuaisPage.groups, group) end
+    table.clear(BallPage.groups);VisuaisPage.needsReflow=true;VisuaisPage:reflow()
+    local mapping={Main="Main",Character="Character",Visuals="Visuals",Skin="Skin",Tools="Misc",Protect="Protect",Keybinds="Keybinds",Config="Config",Credits="Créditos"}
+    table.clear(shell.index)
+    if BallPage.page then BallPage.page:Destroy() end
+    for _, entry in ipairs(rowsReg) do
+        for newName, oldName in pairs(mapping) do
+            local oldTab=tabs[oldName]
+            if oldTab and entry.row and entry.row:IsDescendantOf(oldTab.page) then
+                if entry.title and entry.title ~= "" then
+                    local titleKey,groupKey=entry.title,entry.group or "Opções"
+                    table.insert(shell.index,{page=newName,section=function() return UI.tr(groupKey) end,name=function() return UI.tr(titleKey) end,search=entry.text or "",row=entry.row,body=entry.page})
+                end
+                break
+            end
+        end
+    end
+    local originalSetLang=UI.setLang
+    UI.setLang=function(lang) originalSetLang(lang);shell.setLanguage(UI.lang,UI.tr);updateShiftWarning(SL.delayMs) end
+    shell.setLanguage(UI.lang,UI.tr)
+    local revealOpener = UI.reveal
+    local function setShellVisible(visible)
+        UI.views.close()
+        if UI.closeWeightPalette then UI.closeWeightPalette() end
+        shell.closeSearch()
+        if not visible then UI.cancelDialogs();UI.cancelInteractions() end
+        shell.setVisible(visible)
+        shell.restore.Visible=false
+    end
+    shell.setCloseHandler(function() UI.confirm("Descarregar", "Deseja descarregar o Daishyn Zoom?", function() STATE.teardown() end, true) end)
+    shell.setVisibilityHandler(setShellVisible)
+    UI.toggle=function() setShellVisible(not shell.root.Visible) end
+    UI.isOpen=function() return shell.root.Visible end
+    UI.reveal=function() revealOpener();setShellVisible(true) end
+    UI.minimizeToBubble=function() setShellVisible(false) end
+    revealOpener()
+    shell.select("Home")
+    shell.gate.Visible=false
+    STATE.onCleanup(function() if shell.gui.Parent then shell.gui:Destroy() end end)
+    shell.gui.Destroying:Connect(function() STATE.teardown() end)
+    print("[Daishyn V2] Interface nova carregada.")
+end
+if not UI.isOpen or not UI.isOpen() then pcall(UI.toggle) end
+notify("Daishyn Zoom", "Carregado. Toque na bolha pra abrir/fechar.")
+end
+local okMenu, errMenu = xpcall(buildMenu, function(e) return debug.traceback(tostring(e), 2) end)
+if not okMenu then
+    v2Shell.gateText.Text="Erro ao carregar os controles. Veja o console do executor."
+    warn("[Daishyn V2] Erro ao carregar controles: " .. tostring(errMenu))
+    showError("buildMenu: " .. tostring(errMenu))
+end
+
+end
+
+local ok, err = xpcall(main, function(e) return debug.traceback(tostring(e), 2) end)
+if not ok then
+    if v2Shell.gate and v2Shell.gate.Parent then v2Shell.gateText.Text="Erro ao iniciar o Daishyn. Veja o console do executor." end
+    warn("[Daishyn V2] Erro na inicialização: " .. tostring(err))
+    showError(tostring(err))
+end

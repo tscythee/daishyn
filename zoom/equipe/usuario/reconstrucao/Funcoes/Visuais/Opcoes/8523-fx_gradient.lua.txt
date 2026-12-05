@@ -1,0 +1,9 @@
+-- TRECHO DE REGISTRO DA OPÇÃO; NÃO É MÓDULO AUTÔNOMO.
+-- Origem: daishyn-zoom.lua, linha 8523, source b3bce3b.
+-- Controle: toggle; grupo: gList. As funções e estados chamados permanecem no código compartilhado; revisar dependências antes de reutilizar.
+
+gList:toggle({Title="Gradiente", Desc="Transição contínua entre duas cores.", Id="fx_gradient", Callback=function(v)
+    FXPalette.gradientEnabled=v
+    if v then FXPalette.rgbEnabled=false;rgbControl:Set(false,true) end
+    updateColorRows()
+end})

@@ -1,0 +1,9 @@
+-- TRECHO DE REGISTRO DA OPÇÃO; NÃO É MÓDULO AUTÔNOMO.
+-- Origem: daishyn-zoom.lua, linha 8818, source b3bce3b.
+-- Controle: toggle; grupo: gIdentity. As funções e estados chamados permanecem no código compartilhado; revisar dependências antes de reutilizar.
+
+gIdentity:toggle({Title = "Mostrar OG na nametag", Desc = "Altera a visibilidade do ícone localmente.", Id = "identity_og_visible",
+    Callback = function(v)
+        Prot.ogDesired = v and true or false
+        protNametag()
+    end})

@@ -1,0 +1,20 @@
+-- TRECHO DE REGISTRO DA OPÇÃO; NÃO É MÓDULO AUTÔNOMO.
+-- Origem: daishyn-zoom.lua, linha 9448, source b3bce3b.
+-- Controle: button; grupo: gCfg. As funções e estados chamados permanecem no código compartilhado; revisar dependências antes de reutilizar.
+
+gCfg:button({
+    Title = "Apagar", Desc = "Remove a config escolhida.", PassRow = true,
+    Callback = function(row)
+        if not needSelected() then return end
+        local name = selectedCfg
+        UI.confirm("Excluir configuração", UI.lang=="English" and ("Delete configuration " .. name .. "?") or ("Deseja excluir a configuração " .. name .. "?"), function()
+            local ok = delfile and pcall(delfile, cfgPath(name))
+            if ok then
+                if readAutoload() == name then writeAutoload("") end
+                notify("Config", UI.trf("Apagada: %s", name))
+                if selectedCfg == name then selectedCfg = nil end
+                refreshCfgList();autoNote:SetText(autoText())
+            else notify("Config", "Não consegui apagar.") end
+        end, true)
+    end,
+})

@@ -1,5 +1,7 @@
-# Funções
+# Funções e opções da source anterior
 
-As futuras extrações devem ser organizadas pela aba de origem, por exemplo `Principal/MaxCharge.lua` e `Principal/MaxServe.lua`, um arquivo por função. Cada extração deve indicar a versão de origem, dependências, estados, eventos, limpeza e resultados da revisão antes da integração. Trechos dependentes de variáveis compartilhadas não devem ser apresentados como módulos autônomos sem adaptação.
+A organização é por área de registro da interface: Principal, Personagem, Visuais, Bola, Ferramentas, Personalização e Configurações. Em `Opcoes/`, cada `.lua.txt` contém o trecho de registro do controle, título/ID, callback e linha de origem extraídos da source `b3bce3b`. Foram encontrados 147 registros com título ou ID. A classificação é baseada na ordem dos blocos da source; algumas abas auxiliares e controles criados dinamicamente podem precisar de revisão manual.
 
-A source anterior continua preservada em `../../daishyn-zoom.lua`. Nenhuma função de jogo foi migrada ou executada nesta etapa.
+Os registros de opção referenciam estados e rotinas declarados em outros pontos; não são funções autônomas nem verificações de funcionamento. Os recortes operacionais iniciais de MaxCharge, MaxServe e Pés de Chumbo estão em `Principal/`. Em `Sistemas/Referencia/`, os blocos originais foram preservados para consulta e extração das demais implementações. A source completa permanece intacta. A separação em módulos realmente reutilizáveis, auditoria de cada função e testes ainda não foram concluídos.
+
+A implementação do Max Charge está sob investigação devido a travamentos relatados; o recorte antigo não deve ser entendido como correção.

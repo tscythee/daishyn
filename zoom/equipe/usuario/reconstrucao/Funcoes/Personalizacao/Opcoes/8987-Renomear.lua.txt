@@ -1,0 +1,12 @@
+-- TRECHO DE REGISTRO DA OPÇÃO; NÃO É MÓDULO AUTÔNOMO.
+-- Origem: daishyn-zoom.lua, linha 8987, source b3bce3b.
+-- Controle: button; grupo: presets. As funções e estados chamados permanecem no código compartilhado; revisar dependências antes de reutilizar.
+
+presets:button({Title = "Renomear", Callback = function()
+        local old, new = keys.presetName, keys.renameTo
+        if not keys.presets[old] or new == "" or keys.presets[new] then notify("Keybinds", "Nome inválido ou já existente."); return end
+        keys.presets[new], keys.presets[old] = keys.presets[old], nil
+        if not savePresets() then keys.presets[old], keys.presets[new] = keys.presets[new], nil; notify("Keybinds", "Falha ao salvar."); return end
+        refreshPresets(new)
+        notify("Keybinds", "Preset renomeado.")
+    end})

@@ -1,0 +1,9 @@
+-- TRECHO DE REGISTRO DA OPÇÃO; NÃO É MÓDULO AUTÔNOMO.
+-- Origem: daishyn-zoom.lua, linha 8593, source b3bce3b.
+-- Controle: dropdown; grupo: gPred. As funções e estados chamados permanecem no código compartilhado; revisar dependências antes de reutilizar.
+
+gPred:dropdown({
+    Title = "Modo do marcador", Desc = "Marcação, Marcação + tempo ou Completo (dentro/fora/rede).",
+    Id = "pred_mode", Options = { "Marcação", "Marcação + tempo", "Completo" }, Value = "Completo",
+    Callback = function(v) PR.mode = v end,
+})

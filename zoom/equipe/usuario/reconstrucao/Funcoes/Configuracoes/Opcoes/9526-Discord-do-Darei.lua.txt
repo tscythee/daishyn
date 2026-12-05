@@ -1,0 +1,12 @@
+-- TRECHO DE REGISTRO DA OPÇÃO; NÃO É MÓDULO AUTÔNOMO.
+-- Origem: daishyn-zoom.lua, linha 9526, source b3bce3b.
+-- Controle: button; grupo: darei. As funções e estados chamados permanecem no código compartilhado; revisar dependências antes de reutilizar.
+
+darei:button({Title = "Discord do Darei", Desc = "discord.gg/upNPTf2SP — clique para copiar o convite.", Callback = function()
+        local url, copied = "https://discord.gg/upNPTf2SP", false
+        for _, name in ipairs({"setclipboard", "toclipboard", "set_clipboard"}) do
+            local fn = getgenv()[name]
+            if type(fn) == "function" and pcall(fn, url) then copied = true; break end
+        end
+        notify("Discord do Darei", copied and "Convite copiado!" or ("Convite: " .. url))
+    end})

@@ -1,0 +1,8 @@
+-- TRECHO DE REGISTRO DA OPÇÃO; NÃO É MÓDULO AUTÔNOMO.
+-- Origem: daishyn-zoom.lua, linha 8571, source b3bce3b.
+-- Controle: button; grupo: gList. As funções e estados chamados permanecem no código compartilhado; revisar dependências antes de reutilizar.
+
+gList:button({
+    Title = "Normalizar %", Desc = "Ajusta tudo pra somar 100%.",
+    Callback = function() effectWeights:Normalize() end,
+})

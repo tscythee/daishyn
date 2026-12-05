@@ -1,0 +1,18 @@
+-- TRECHO DE REGISTRO DA OPÇÃO; NÃO É MÓDULO AUTÔNOMO.
+-- Origem: daishyn-zoom.lua, linha 8396, source b3bce3b.
+-- Controle: toggle; grupo: gCam. As funções e estados chamados permanecem no código compartilhado; revisar dependências antes de reutilizar.
+
+gCam:toggle({
+    Title = "Desativar Tremor de Câmera", Desc = "Remove o tremor de câmera do jogo.",
+    Id = "noshake", Hotkey = true,
+    Callback = function(v)
+        csSet(v)
+        if v then
+            task.delay(0.5, function()
+                local n = 0
+                for _ in pairs(CS.patched) do n += 1 end
+                notify("Câmera", UI.trf("Tremor de câmera: %d módulo(s) tratado(s).", n))
+            end)
+        end
+    end,
+})

@@ -1,0 +1,955 @@
+-- TRECHO DE REFERÊNCIA, NÃO É MÓDULO AUTÔNOMO.
+-- Origem: b3bce3b (source da área do usuário; SHA-256 aab240c1e5acd5c55626452202a4dc63f467723ab3ff0bf2e6682026a77ebe2e); linhas 2756–3706.
+-- Efeitos e paletas originais; depende de outras partes.
+
+-- ============================================================
+-- 05 | ScoreFX e paletas
+-- ============================================================
+local FXPalette = {
+    options = {"Branco", "Vermelho", "Laranja", "Amarelo", "Verde", "Ciano", "Azul", "Roxo", "Rosa", "Personalizada"},
+    colors = { Branco = Color3.fromRGB(255,255,255), Vermelho = Color3.fromRGB(255,55,55),
+        Laranja = Color3.fromRGB(255,145,35), Amarelo = Color3.fromRGB(255,220,50),
+        Verde = Color3.fromRGB(65,230,110), Ciano = Color3.fromRGB(45,220,235),
+        Azul = Color3.fromRGB(65,120,255), Roxo = Color3.fromRGB(180,100,255), Rosa = Color3.fromRGB(255,100,190) },
+    settings = {
+        SupernovaScoreEffect = {enabled = false, choice = "Roxo", custom = Color3.fromRGB(180,100,255)},
+        BlackHoleScoreEffect = {enabled = false, choice = "Roxo", custom = Color3.fromRGB(180,100,255)},
+    },
+    saved = {}, sharedColor = nil, rgbEnabled = false, rgbSpeed = 1,
+    gradientEnabled = false, gradientSpeed = 1,
+    gradientA = Color3.fromRGB(255,100,190), gradientB = Color3.fromRGB(65,120,255),
+}
+-- Um único relógio de cores, ativo somente enquanto houver efeitos para animar.
+local ColorAnimator = {jobs={}, connection=nil, elapsed=0}
+function ColorAnimator.add(job)
+    ColorAnimator.jobs[job]=true
+    if not ColorAnimator.connection then
+        ColorAnimator.connection=RunService.Heartbeat:Connect(function(dt)
+            ColorAnimator.elapsed+=dt
+            if ColorAnimator.elapsed<0.1 then return end
+            ColorAnimator.elapsed=0
+            local now=os.clock()
+            for fn in pairs(ColorAnimator.jobs) do
+                local ok,err=pcall(fn,now)
+                if not ok then ColorAnimator.jobs[fn]=nil;warn("[Daishyn] Animação de cor: "..tostring(err)) end
+            end
+            if not next(ColorAnimator.jobs) and ColorAnimator.connection then ColorAnimator.connection:Disconnect();ColorAnimator.connection=nil end
+        end)
+    end
+end
+function ColorAnimator.remove(job)
+    ColorAnimator.jobs[job]=nil
+    if not next(ColorAnimator.jobs) and ColorAnimator.connection then ColorAnimator.connection:Disconnect();ColorAnimator.connection=nil end
+end
+STATE.onCleanup(function() table.clear(ColorAnimator.jobs);if ColorAnimator.connection then ColorAnimator.connection:Disconnect();ColorAnimator.connection=nil end end)
+function FXPalette.dynamicColor(now)
+    if FXPalette.gradientEnabled then
+        local t=(1-math.cos(now*FXPalette.gradientSpeed*2*math.pi))/2
+        return FXPalette.gradientA:Lerp(FXPalette.gradientB,t)
+    end
+    return Color3.fromHSV((now*FXPalette.rgbSpeed)%1,1,1)
+end
+function FXPalette.gradientSequence(now)
+    local phase=(now*FXPalette.gradientSpeed*.2)%1
+    local positions={0,1}
+    for _,offset in ipairs({0,.5}) do
+        local position=(offset-phase)%1
+        if position>0.00001 and position<0.99999 then positions[#positions+1]=position end
+    end
+    table.sort(positions)
+    local points={}
+    for _,position in ipairs(positions) do
+        local t=(position+phase)%1
+        local blend=1-math.abs(2*t-1)
+        points[#points+1]=ColorSequenceKeypoint.new(position,FXPalette.gradientA:Lerp(FXPalette.gradientB,blend))
+    end
+    return ColorSequence.new(points)
+end
+function FXPalette.restore()
+    FXPalette.revision = (FXPalette.revision or 0) + 1
+    for instance, old in pairs(FXPalette.saved) do
+        pcall(function() if instance.Parent then instance.Color = old end end)
+        FXPalette.saved[instance] = nil
+    end
+end
+function FXPalette.apply(name)
+    FXPalette.restore()
+    if type(name) ~= "string" or name == "" then return end
+    local settings = FXPalette.settings[name]
+    local color = (name == Cfg.Effect and FXPalette.sharedColor) or (settings and settings.enabled and (settings.choice == "Personalizada" and settings.custom or FXPalette.colors[settings.choice]))
+    color = color or FXPalette.sharedColor
+    local root = path(RS:FindFirstChild("Assets"), "ScoreEffect", name)
+    if not root or (not color and not FXPalette.rgbEnabled and not FXPalette.gradientEnabled) then return end
+    if FXPalette.rgbEnabled or FXPalette.gradientEnabled then color=FXPalette.dynamicColor(os.clock()) end
+    for _, instance in ipairs(root:GetDescendants()) do
+        local sequence = instance:IsA("ParticleEmitter") or instance:IsA("Beam") or instance:IsA("Trail")
+        local light = instance:IsA("PointLight") or instance:IsA("SpotLight") or instance:IsA("SurfaceLight")
+        if sequence or light then
+            local ok, old = pcall(function() return instance.Color end)
+            if ok then
+                FXPalette.saved[instance] = old
+                local replacement = color
+                if sequence then
+                    local points = {}
+                    for _, keypoint in ipairs(old.Keypoints) do
+                        local previous = keypoint.Value
+                        local brightness = math.max(previous.R, previous.G, previous.B)
+                        points[#points + 1] = ColorSequenceKeypoint.new(keypoint.Time, Color3.new(
+                            color.R * brightness, color.G * brightness, color.B * brightness))
+                    end
+                    if FXPalette.rgbEnabled then
+                        points={}
+                        local phase=(os.clock()*FXPalette.rgbSpeed)%1
+                        for i=0,12 do
+                            local t=i/12
+                            points[#points+1]=ColorSequenceKeypoint.new(t,Color3.fromHSV((phase+t*FXPalette.rgbSpeed)%1,1,1))
+                        end
+                    end
+                    replacement = FXPalette.gradientEnabled and FXPalette.gradientSequence(os.clock()) or ColorSequence.new(points)
+                end
+                pcall(function() instance.Color = replacement end)
+            end
+        end
+    end
+end
+function FXPalette.setHex(name, text)
+    local hex = tostring(text or ""):gsub("^#", "")
+    if not hex:match("^%x%x%x%x%x%x$") then return false end
+    FXPalette.settings[name].custom = Color3.fromRGB(tonumber(hex:sub(1,2),16), tonumber(hex:sub(3,4),16), tonumber(hex:sub(5,6),16))
+    return true
+end
+STATE.onCleanup(FXPalette.restore)
+-- Anima somente componentes recém-criados que correspondem ao asset e estão próximos do ponto.
+FXPalette.flows = {}
+function FXPalette.startFlow(name, position)
+    if not (FXPalette.rgbEnabled or FXPalette.gradientEnabled) or type(name) ~= "string" or typeof(position) ~= "Vector3" then return end
+    local asset = path(RS:FindFirstChild("Assets"), "ScoreEffect", name)
+    if not asset then return end
+    local signatures={}
+    for _,node in ipairs(asset:GetDescendants()) do
+        if node:IsA("ParticleEmitter") or node:IsA("Beam") or node:IsA("Trail") or node:IsA("PointLight") or node:IsA("SpotLight") or node:IsA("SurfaceLight") then
+            local key=node.ClassName .. "|" .. node.Name .. "|" .. (node.Parent and node.Parent.Name or "")
+            if signatures[key]==nil then signatures[key]=node.Color else signatures[key]=false end
+        end
+    end
+    if not next(signatures) then return end
+    local previousFlows={};for existing in pairs(FXPalette.flows) do previousFlows[#previousFlows+1]=existing end
+    for _,existing in ipairs(previousFlows) do existing.close() end
+    local flow={items={},connections={},closed=false};FXPalette.flows[flow]=true
+    local function close()
+        if flow.closed then return end;flow.closed=true
+        for _,conn in ipairs(flow.connections) do conn:Disconnect() end
+        if flow.job then ColorAnimator.remove(flow.job) end
+        for object,entry in pairs(flow.items) do
+            pcall(function() if object.Parent and object.Color==entry.last then object.Color=entry.original end end)
+        end
+        table.clear(flow.items);FXPalette.flows[flow]=nil
+    end
+    flow.close=close
+    local function near(node)
+        local parent=node.Parent
+        while parent and parent~=workspace do
+            if parent:IsA("Attachment") then return (parent.WorldPosition-position).Magnitude<=25 end
+            if parent:IsA("BasePart") then return (parent.Position-position).Magnitude<=25 end
+            parent=parent.Parent
+        end
+        return false
+    end
+    local function inspect(node)
+        if flow.closed or not node.Parent then return end
+        local signature=node.ClassName .. "|" .. node.Name .. "|" .. node.Parent.Name
+        if not signatures[signature] then return end
+        task.defer(function()
+            if flow.closed or not node.Parent or not near(node) then return end
+            local ok,original=pcall(function() return node.Color end)
+            if ok then flow.items[node]={original=signatures[signature] or original,last=original,sequence=node:IsA("ParticleEmitter") or node:IsA("Beam") or node:IsA("Trail")} end
+        end)
+    end
+    flow.connections[#flow.connections+1]=workspace.DescendantAdded:Connect(inspect)
+    flow.job=function(now)
+        if not mine() or not (FXPalette.rgbEnabled or FXPalette.gradientEnabled) then close();return end
+        local phase=(now*FXPalette.rgbSpeed)%1
+        local color=FXPalette.dynamicColor(now)
+        local sequence
+        if FXPalette.gradientEnabled then sequence=FXPalette.gradientSequence(now)
+        else
+            local points={}
+            for i=0,12 do local t=i/12;points[#points+1]=ColorSequenceKeypoint.new(t,Color3.fromHSV((phase+t)%1,1,1)) end
+            sequence=ColorSequence.new(points)
+        end
+        for object,entry in pairs(flow.items) do
+            if not object.Parent then flow.items[object]=nil else
+                local value=entry.sequence and sequence or color
+                local ok=pcall(function() object.Color=value end)
+                if ok then entry.last=value else flow.items[object]=nil end
+            end
+        end
+    end
+    ColorAnimator.add(flow.job)
+    task.delay(8,close)
+end
+STATE.onCleanup(function() for flow in pairs(FXPalette.flows) do flow.close() end end)
+
+
+local SyncJersey
+local FX = { hit = false, hitAt = 0, busy = false, selfFiring = false, greenMaids = {}, noInteraction = false }
+local FXPreview = { enabled = false, clear = function() end }
+-- IDs observados no diagnóstico do usuário; outros efeitos continuam nativos.
+FX.observedAudio = {
+    GreenEnergyScoreEffect = "rbxassetid://83243865191634",
+    DivineStrikeScoreEffect = "rbxassetid://75428780662373",
+    SupernovaScoreEffect = "rbxassetid://139989415767587",
+    BlackHoleScoreEffect = "rbxassetid://77608124993902",
+    TimeStopperScoreEffect = "rbxassetid://125570939297881",
+}
+function FX.playObservedAudio(effect, position, force)
+    local soundId = FX.observedAudio[effect]
+    if not soundId or not (force or FXPreview.enabled or FX.noInteraction) then return end
+    local detected, fallback, creating = false, nil, false
+    local conns = {}
+    local function closeEnough(instance)
+        local parent = instance.Parent
+        while parent and parent ~= workspace do
+            if parent:IsA("Attachment") then
+                return (parent.WorldPosition - position).Magnitude <= 100
+            elseif parent:IsA("BasePart") then
+                return (parent.Position - position).Magnitude <= 100
+            end
+            parent = parent.Parent
+        end
+        return true
+    end
+    local function matches(instance)
+        return instance.SoundId == soundId and instance.Playing and closeEnough(instance)
+    end
+    local function inspect(instance)
+        if not instance:IsA("Sound") then return end
+        local function check()
+            if creating or instance == fallback or not matches(instance) then return end
+            if fallback then
+                -- O som original chegou depois da cópia já iniciada.
+                pcall(function() instance:Stop() end)
+            else
+                detected = true
+            end
+        end
+        check()
+        conns[#conns + 1] = instance:GetPropertyChangedSignal("Playing"):Connect(check)
+        conns[#conns + 1] = instance:GetPropertyChangedSignal("SoundId"):Connect(check)
+    end
+    for _, root in ipairs({workspace, game:GetService("SoundService")}) do
+        for _, instance in ipairs(root:GetDescendants()) do
+            if instance:IsA("Sound") and matches(instance) and instance.TimePosition <= 0.8 then detected = true end
+        end
+        conns[#conns + 1] = root.DescendantAdded:Connect(inspect)
+    end
+    if not detected then
+        local module = path(RS, "Tools", "Sound")
+        local okModule, sound = pcall(function() return require(module) end)
+        if okModule and type(sound) == "table" and type(sound.new) == "function" then
+            creating = true
+            local ok, result = pcall(sound.new, {Id = soundId, Origin = CFrame.new(position), Volume = 4, Sound = effect})
+            creating = false
+            if ok and typeof(result) == "Instance" and result:IsA("Sound") then fallback = result
+            else warn("[Daishyn] Áudio de " .. effect .. ": " .. tostring(result)) end
+        else
+            warn("[Daishyn] Módulo de áudio indisponível para " .. effect)
+        end
+    end
+    task.delay(0.8, function()
+        for _, conn in ipairs(conns) do conn:Disconnect() end
+    end)
+end
+
+-- O som do efeito equipado pode vir por um evento separado do visual.
+-- Só filtra IDs identificados e próximos ao ponto, preservando sons não reconhecidos.
+function FX.suppressInventoryAudio(originalEffect, selectedEffect, position)
+    if type(originalEffect) ~= "string" or originalEffect == "" or originalEffect == selectedEffect
+        or typeof(position) ~= "Vector3" then return end
+    local blocked = {}
+    local selectedId = FX.observedAudio[selectedEffect]
+    local originalId = FX.observedAudio[originalEffect]
+    if originalId and originalId ~= selectedId then blocked[originalId] = true end
+    -- Alguns assets carregam sons próprios dentro do módulo/modelo.
+    local asset = path(RS, "Assets", "ScoreEffect", originalEffect)
+    if asset then
+        for _, node in ipairs(asset:GetDescendants()) do
+            if node:IsA("Sound") and node.SoundId ~= "" and node.SoundId ~= selectedId then
+                blocked[node.SoundId] = true
+            end
+        end
+    end
+    if not next(blocked) then return end
+    local connections = {}
+    local watched = setmetatable({}, {__mode = "k"})
+    local function nearPoint(sound)
+        local parent = sound.Parent
+        while parent and parent ~= workspace do
+            if parent:IsA("Attachment") then return (parent.WorldPosition - position).Magnitude <= 20 end
+            if parent:IsA("BasePart") then return (parent.Position - position).Magnitude <= 20 end
+            parent = parent.Parent
+        end
+        local service=game:GetService("SoundService")
+        return sound:IsDescendantOf(service) and string.find(string.lower(sound.Name),string.lower(originalEffect),1,true)~=nil
+    end
+    local function inspect(sound)
+        if not sound:IsA("Sound") or watched[sound] then return end
+        watched[sound] = true
+        local function check()
+            if mine() and sound.Parent and blocked[sound.SoundId] and sound.Playing
+                and sound.TimePosition < 3 and nearPoint(sound) then
+                pcall(function() sound:Stop() end)
+            end
+        end
+        check()
+        connections[#connections + 1] = sound:GetPropertyChangedSignal("Playing"):Connect(check)
+        connections[#connections + 1] = sound:GetPropertyChangedSignal("SoundId"):Connect(check)
+        connections[#connections + 1] = sound.AncestryChanged:Connect(check)
+    end
+    local effects = workspace:FindFirstChild("Effects")
+    local soundService=game:GetService("SoundService")
+    if effects then for _,item in ipairs(effects:GetDescendants()) do if item:IsA("Sound") then inspect(item) end end end
+    for _,item in ipairs(soundService:GetDescendants()) do if item:IsA("Sound") and blocked[item.SoundId] then inspect(item) end end
+    connections[#connections + 1] = workspace.DescendantAdded:Connect(inspect)
+    connections[#connections + 1] = soundService.DescendantAdded:Connect(inspect)
+    task.delay(4, function() for _, connection in ipairs(connections) do connection:Disconnect() end end)
+end
+
+STATE.onCleanup(function()
+    for maid in pairs(FX.greenMaids) do
+        pcall(function() maid:Destroy() end)
+        FX.greenMaids[maid] = nil
+    end
+end)
+
+-- Reprodução nativa: não desenha aproximações dos efeitos.
+-- Cópia local da Supernova fornecida, com a única chamada a Pull removida.
+local supernovaWithoutPull = [=[-- [[ luacid.dev ]] v0.2.16 decompiled (ReplicatedStorage.Assets.ScoreEffect.SupernovaScoreEffect) at 2026-11-30T02:24:27Z
+-- Luau bytecode version: 14 | Luau type version: 3
+--!optimize 1
+local random = Random.new()
+local Debris = game:GetService("Debris")
+local LocalPlayer = game:GetService("Players").LocalPlayer
+local Lighting = game:GetService("Lighting")
+
+local TweenService = game:GetService("TweenService")
+local _RunService = game:GetService("RunService")
+
+local State = require(game.ReplicatedStorage.Common.State)
+local ScreenShakeModule = require(game.ReplicatedStorage.Assets.Misc.SpecialEffects.Modules.ScreenShakeModule)
+
+local function Toggle(arg1, descendantEnabled: boolean)
+	for _, descendant in arg1:GetDescendants() do
+		if descendant:IsA("ParticleEmitter") or descendant:IsA("Trail") or descendant:IsA("Beam") then
+			descendant.Enabled = descendantEnabled
+		end
+	end
+end
+
+local function Emit(startUpFx)
+	for _, descendant in startUpFx:GetDescendants() do
+		if descendant:IsA("ParticleEmitter") then
+			task.delay(descendant:GetAttribute("EmitDelay"), function()
+				descendant:Emit(descendant:GetAttribute("EmitCount"))
+			end)
+		end
+	end
+end
+
+local function Scaler(arg1, parent: Instance?, _: string, num1: number, num2: number, num3: number, str1: string)
+	local model = Instance.new("Model", parent)
+	local startTime = os.clock()
+
+	local function QuadEaseIn(num4: number): number -- Luacid: Inlined by compiler; 2 call sites recovered
+		return num4 ^ 2
+	end
+
+	local function QuadEaseOut(num4: number): number -- Luacid: Inlined by compiler; 2 call sites recovered
+		return 1 - (1 - num4) ^ 2
+	end
+
+	local function QuadEaseInOut(num4: number): number -- Luacid: Inlined by compiler; 2 call sites recovered
+		return num4 < 0.5 and 2 * num4 ^ 2 or 1 - (-2 * num4 + 2) ^ 2 / 2
+	end
+
+	local function GetEasedValue(num4: number) -- Luacid: Inlined by compiler; 1 call site recovered
+		if str1 == "EaseIn" then
+			return QuadEaseIn(num4)
+		elseif str1 == "EaseOut" then
+			return QuadEaseOut(num4)
+		elseif str1 == "EaseInOut" then
+			return (QuadEaseInOut(num4))
+		end
+
+		return num4
+	end
+
+	arg1.Parent = model
+
+	repeat
+		local num4 = os.clock() - startTime
+		local easedValue = GetEasedValue(math.clamp(num4 / num3, 0, 1))
+
+		model:ScaleTo(num1 + (num2 - num1) * easedValue)
+
+		task.wait(0.01)
+	until num3 <= num4
+
+	arg1.Parent = parent
+	model:Destroy()
+end
+
+local function Pull(alignPositionPosition: vector)
+	if not State.get(LocalPlayer, State.Id.Gameplay, "InGame") then
+		return
+	end
+
+	local character = LocalPlayer.Character
+
+	if not character then
+		return
+	end
+
+	local primaryPart = character.PrimaryPart
+	if not primaryPart then
+		return
+	end
+
+	local attachment = Instance.new("Attachment", primaryPart)
+	Debris:AddItem(attachment, 5)
+	local alignPosition = Instance.new("AlignPosition", attachment)
+	alignPosition.ApplyAtCenterOfMass = true
+	alignPosition.Mode = Enum.PositionAlignmentMode.OneAttachment
+	alignPosition.Position = alignPositionPosition
+	alignPosition.MaxForce = 9000
+	alignPosition.MaxVelocity = 20
+	alignPosition.Attachment0 = attachment
+end
+
+return function(position: vector)
+	local screenShakeModule = ScreenShakeModule.new(Enum.RenderPriority.Camera.Value, function(arg1)
+        local camera=workspace.CurrentCamera
+        if camera then camera.CFrame=camera.CFrame*arg1 end
+	end)
+
+	screenShakeModule:Start()
+	task.delay(10, function()
+		if screenShakeModule and screenShakeModule.Stop then
+			screenShakeModule:Stop()
+		end
+	end)
+
+	local totalAbyssClone = script.TotalAbyss:Clone()
+	Debris:AddItem(totalAbyssClone, 10)
+
+	local startUpFx = totalAbyssClone.StartUpFX
+	local blackhole = totalAbyssClone.Blackhole
+
+	totalAbyssClone.Parent = workspace.Effects
+
+	startUpFx.CFrame = CFrame.new(position + Vector3.new(0, 3, 0))
+	Emit(startUpFx)
+	-- Puxão omitido na cópia local para o modo sem interação.
+
+	screenShakeModule:Shake(ScreenShakeModule.Presets.SmallExplosion)
+
+	task.wait(0.25)
+
+	blackhole.CFrame = startUpFx.CFrame
+
+	Toggle(blackhole, true)
+	TweenService:Create(blackhole, TweenInfo.new(0.25, Enum.EasingStyle.Linear), { Transparency = 0 }):Play()
+	TweenService:Create(
+		blackhole,
+		TweenInfo.new(1.8, Enum.EasingStyle.Sine),
+		{
+			CFrame = blackhole.CFrame * CFrame.new(0, 8, 0)
+		}
+	):Play()
+
+	for _, descendant in blackhole:GetDescendants() do
+		if descendant:IsA("Beam") then
+			TweenService:Create(descendant, TweenInfo.new(0.75, Enum.EasingStyle.Linear), { Width0 = 7.5, Width1 = 0 }):Play()
+		end
+	end
+
+	TweenService:Create(Lighting, TweenInfo.new(2, Enum.EasingStyle.Linear), { ExposureCompensation = -0.5 }):Play()
+
+	task.spawn(function()
+		local num1 = os.clock() + 2.25 + 3
+
+		repeat
+			screenShakeModule:Shake(ScreenShakeModule.Presets.SoftVibration)
+			task.wait(0.5)
+		until num1 <= os.clock()
+	end)
+
+	task.spawn(function()
+		local num1 = os.clock() + 2.25 + 2
+		local time = random:NextNumber(0.1, 0.2)
+
+		repeat
+			TweenService:Create(Lighting, TweenInfo.new(time, Enum.EasingStyle.Linear), { ExposureCompensation = -1 }):Play()
+			task.wait(time)
+			TweenService:Create(Lighting, TweenInfo.new(time, Enum.EasingStyle.Linear), { ExposureCompensation = -0.5 }):Play()
+			task.wait(time)
+		until num1 <= os.clock()
+	end)
+
+	task.wait(1.5)
+
+	local pullFx = totalAbyssClone.PullFX
+	pullFx.CFrame = blackhole.CFrame
+
+	task.spawn(function()
+		Scaler(blackhole, totalAbyssClone, "Add", 1, 1.75, 1.75, "EaseInOut")
+	end)
+
+	task.spawn(function()
+		Scaler(pullFx, totalAbyssClone, "Add", 1, 1.75, 1.75, "EaseInOut")
+	end)
+
+	pullFx.Anchored = false
+	local weldConstraint = Instance.new("WeldConstraint")
+	weldConstraint.Parent = pullFx
+	weldConstraint.Part0 = blackhole
+	weldConstraint.Part1 = pullFx
+	weldConstraint.Enabled = true
+
+	Toggle(pullFx, true)
+
+	task.delay(2.25, function()
+		task.spawn(function()
+			Scaler(blackhole, totalAbyssClone, "Minus", 1, 0.001, 2, "EaseIn")
+		end)
+
+		task.spawn(function()
+			Scaler(pullFx, totalAbyssClone, "Minus", 1, 0.75, 2, "EaseIn")
+		end)
+
+		for _, descendant in blackhole:GetDescendants() do
+			if descendant:IsA("Beam") then
+				TweenService:Create(descendant, TweenInfo.new(0.75, Enum.EasingStyle.Linear), { Width0 = 0, Width1 = 0 }):Play()
+			end
+		end
+
+		Toggle(blackhole, false)
+
+		task.wait(0.5)
+
+		task.delay(0.35, function()
+			Toggle(pullFx, false)
+		end)
+
+		task.wait(1)
+
+		TweenService:Create(blackhole, TweenInfo.new(1, Enum.EasingStyle.Linear), { Transparency = 1 }):Play()
+
+		task.wait(1.5)
+
+		TweenService:Create(Lighting, TweenInfo.new(1, Enum.EasingStyle.Linear), { ExposureCompensation = 0 }):Play()
+		totalAbyssClone:Destroy()
+		screenShakeModule:Stop()
+	end)
+end]=]
+local function loadSafeSupernova(module)
+    if type(loadstring) ~= "function" or type(setfenv) ~= "function" or type(getfenv) ~= "function" then return nil end
+    local ok, chunk = pcall(loadstring, supernovaWithoutPull, "DaishynSupernovaLocal")
+    if not ok or type(chunk) ~= "function" then return nil end
+    local env = setmetatable({script = module}, {__index = getfenv()})
+    local configured = pcall(setfenv, chunk, env)
+    if not configured then return nil end
+    local loaded, play = pcall(chunk)
+    return loaded and type(play) == "function" and play or nil
+end
+
+-- Usa o mesmo teste de linhas empregado pelo marcador de queda.
+local function fxOutsideCourt(position)
+    if typeof(position) ~= "Vector3" then return false end
+    local ok, outside = pcall(function()
+        local physics = require(RS.Common.Physics)
+        if type(physics._getCourtlines) ~= "function" or type(physics.isPositionInCourt) ~= "function"
+            or not physics._getCourtlines() then return false end
+        -- Usa o raio da bola quando disponível, como no marcador de queda.
+        local nearest, distance
+        for _, model in ipairs(workspace:GetChildren()) do
+            if model:IsA("Model") and model.Name:match("^CLIENT_BALL_%d+$") then
+                local part = model.PrimaryPart or model:FindFirstChildWhichIsA("BasePart")
+                if part then
+                    local delta = (part.Position - position).Magnitude
+                    if not distance or delta < distance then nearest, distance = part, delta end
+                end
+            end
+        end
+        local radius = nearest and distance < 30 and math.clamp(nearest.Size.X * 0.5, 0, 5) or 0
+        local inside = physics.isPositionInCourt(position, nil, radius, nil)
+        return inside == false
+    end)
+    return ok and outside == true
+end
+
+local function fxFire(position)
+    if not mine() then return end
+    if fxOutsideCourt(position) then FX.hit = false; return end
+    if not FX.hit or os.clock() - FX.hitAt > 4 then return end
+    if FX.busy then
+        local pendingAt = FX.hitAt
+        if FX.queuedAt ~= pendingAt then
+            FX.queuedAt = pendingAt
+            task.delay(0.55, function()
+                if mine() and FX.hit and FX.hitAt == pendingAt then fxFire(position) end
+                if FX.queuedAt == pendingAt then FX.queuedAt = nil end
+            end)
+        end
+        return
+    end
+    if FX.lastOwnReplay and os.clock() - FX.lastOwnReplay < 0.45 and FX.lastReplayPosition
+        and (position - FX.lastReplayPosition).Magnitude < 8 then FX.hit = false; return end
+    if not (Cfg.EffectOn or Cfg.EffectRandom or FXPreview.enabled) or not HitGround then return end
+    FX.busy = true
+    local currentHitAt = FX.hitAt
+    local function finishHit()
+        if FX.hitAt == currentHitAt then FX.hit = false end
+        FX.busy = false
+    end
+    FX.lastOwnReplay = os.clock()
+    FX.lastReplayPosition = position
+
+    local effect = Cfg.Effect
+    if Cfg.EffectRandom then effect = pickEffect() or effect end
+    FX.lastChosenEffect = effect
+    FXPalette.startFlow(effect, position)
+    FX.suppressInventoryAudio(FX.originalEffect, effect, position)
+    if SyncJersey and SyncJersey.enabled and SyncJersey.sendScore then
+        SyncJersey.sendScore(effect, position)
+    end
+    -- Divine Strike original: função(position, _, maid), conforme módulo do jogo.
+    if FXPreview.enabled and effect == "DivineStrikeScoreEffect" then
+        local module = path(RS:FindFirstChild("Assets"), "ScoreEffect", effect)
+        local maidModule = path(RS, "Packages", "Maid")
+        if not module or not maidModule then
+            finishHit()
+            notify("ScoreFX", "Divine Strike ou Maid indisponível.")
+            return
+        end
+        local okModule, play = pcall(require, module)
+        local okMaid, maidClass = pcall(require, maidModule)
+        if not okModule or type(play) ~= "function" or not okMaid
+            or type(maidClass) ~= "table" or type(maidClass.new) ~= "function" then
+            finishHit()
+            notify("ScoreFX", "Não foi possível carregar Divine Strike.")
+            return
+        end
+        local created, maid = pcall(maidClass.new)
+        if not created or not maid then
+            finishHit()
+            notify("ScoreFX", "Não foi possível iniciar a limpeza do efeito.")
+            return
+        end
+        FX.greenMaids[maid] = true
+        FXPalette.apply(effect)
+        FX.playObservedAudio(effect, position)
+        task.spawn(function()
+            local ok, err = pcall(play, position, nil, maid)
+            if not ok then
+                warn("[Daishyn Zoom] Divine Strike: " .. tostring(err))
+                if FX.greenMaids[maid] then
+                    FX.greenMaids[maid] = nil
+                    pcall(function() maid:Destroy() end)
+                end
+            else
+                task.delay(3, function()
+                    if FX.greenMaids[maid] then
+                        FX.greenMaids[maid] = nil
+                        pcall(function() maid:Destroy() end)
+                    end
+                end)
+            end
+        end)
+        task.wait(0.15)
+        FXPalette.restore()
+        finishHit()
+        return
+    end
+    -- A biblioteca do BlackHole ignora Pull/Fling quando IsPreview é verdadeiro,
+    -- mas mantém a animação e o camera shake do próprio módulo.
+    if (FXPreview.enabled or FX.noInteraction) and effect == "BlackHoleScoreEffect" then
+        local module = path(RS:FindFirstChild("Assets"), "ScoreEffect", effect, "Lib")
+        local maidModule = path(RS, "Packages", "Maid")
+        if not module or not maidModule then
+            finishHit()
+            notify("ScoreFX", "Biblioteca BlackHole ou Maid indisponível.")
+            return
+        end
+        local okLib, lib = pcall(require, module)
+        local okMaid, maidClass = pcall(require, maidModule)
+        if not okLib or type(lib) ~= "table" or type(lib.PlayEffect) ~= "function"
+            or not okMaid or type(maidClass) ~= "table" or type(maidClass.new) ~= "function" then
+            finishHit()
+            notify("ScoreFX", "Não foi possível carregar BlackHole.")
+            return
+        end
+        local created, maid = pcall(maidClass.new)
+        if not created or not maid then
+            finishHit()
+            notify("ScoreFX", "Não foi possível iniciar a limpeza do efeito.")
+            return
+        end
+        FX.greenMaids[maid] = true
+        FXPalette.apply(effect)
+        local played, err = pcall(lib.PlayEffect, maid, {Position = position, ShakeCamera = true, IsPreview = FX.noInteraction})
+        if played then FX.playObservedAudio(effect, position) end
+        FXPalette.restore()
+        if not played then
+            FX.greenMaids[maid] = nil
+            pcall(function() maid:Destroy() end)
+            warn("[Daishyn Zoom] BlackHole: " .. tostring(err))
+        else
+            -- O próprio módulo encerra seu visual; esta limpeza serve de retaguarda.
+            task.delay(30, function()
+                if FX.greenMaids[maid] then
+                    FX.greenMaids[maid] = nil
+                    pcall(function() maid:Destroy() end)
+                end
+            end)
+        end
+        finishHit()
+        return
+    end
+    -- A biblioteca original separa PlayEffect de Pull. Reproduz o visual sem chamar Pull.
+    if FX.noInteraction and effect == "GreenEnergyScoreEffect" then
+        local module = path(RS:FindFirstChild("Assets"), "ScoreEffect", effect, "Lib")
+        local maidModule = path(RS, "Packages", "Maid")
+        if not module or not maidModule then
+            finishHit()
+            notify("ScoreFX", "Biblioteca Green Energy ou Maid indisponível.")
+            return
+        end
+        local okLib, lib = pcall(require, module)
+        local okMaid, maidClass = pcall(require, maidModule)
+        if not okLib or type(lib) ~= "table" or type(lib.PlayEffect) ~= "function"
+            or not okMaid or type(maidClass) ~= "table" or type(maidClass.new) ~= "function" then
+            finishHit()
+            notify("ScoreFX", "Não foi possível carregar Green Energy.")
+            return
+        end
+        local created, maid = pcall(maidClass.new)
+        if not created or not maid then
+            finishHit()
+            notify("ScoreFX", "Não foi possível iniciar a limpeza do efeito.")
+            return
+        end
+        FX.greenMaids[maid] = true
+        FXPalette.apply(effect)
+        local played, err = pcall(lib.PlayEffect, maid, {Position = position, CanCameraShake = true})
+        if played then FX.playObservedAudio(effect, position) end
+        FXPalette.restore()
+        if not played then
+            FX.greenMaids[maid] = nil
+            pcall(function() maid:Destroy() end)
+            warn("[Daishyn Zoom] Green Energy: " .. tostring(err))
+        else
+            -- O visual clona o efeito e termina após aproximadamente 12 segundos.
+            task.delay(13, function()
+                if FX.greenMaids[maid] then
+                    FX.greenMaids[maid] = nil
+                    pcall(function() maid:Destroy() end)
+                end
+            end)
+        end
+        finishHit()
+        return
+    end
+    -- Ambos os módulos TimeStop fornecem IsPreview para omitir Slowdown.
+    if (FXPreview.enabled or FX.noInteraction) and (effect == "TimeStopperScoreEffect" or effect == "TimeStopperEasterScoreEffect") then
+        local module = path(RS:FindFirstChild("Assets"), "ScoreEffect", effect)
+        local maidModule = path(RS, "Packages", "Maid")
+        local okModule, effectModule = pcall(function() return require(module) end)
+        local okMaid, maidClass = pcall(function() return require(maidModule) end)
+        if not okModule or type(effectModule) ~= "table" or type(effectModule.Execute) ~= "function"
+            or not okMaid or type(maidClass) ~= "table" or type(maidClass.new) ~= "function" then
+            finishHit()
+            notify("ScoreFX", "Módulo TimeStop indisponível.")
+            return
+        end
+        local made, maid = pcall(maidClass.new)
+        if not made or not maid then finishHit(); notify("ScoreFX", "Falha ao iniciar o efeito."); return end
+        FX.greenMaids[maid] = true
+        FXPalette.apply(effect)
+        FX.playObservedAudio(effect, position)
+        local played, err = pcall(effectModule.Execute, {Context = {Maid = maid, Origin = position, IsPreview = FX.noInteraction}})
+        FXPalette.restore()
+        if not played then
+            FX.greenMaids[maid] = nil; pcall(function() maid:Destroy() end)
+            warn("[Daishyn Zoom] TimeStop: " .. tostring(err))
+        else
+            task.delay(20, function()
+                if FX.greenMaids[maid] then FX.greenMaids[maid] = nil; pcall(function() maid:Destroy() end) end
+            end)
+        end
+        finishHit()
+        return
+    end
+    -- Interface confirmada pelo módulo original: Supernova(position).
+    -- A execução original cuida dos próprios efeitos e tempos.
+    if (FXPreview.enabled or FX.noInteraction) and effect == "SupernovaScoreEffect" then
+        local assets = RS:FindFirstChild("Assets")
+        local module = path(assets, "ScoreEffect", effect)
+        if not module or not module:IsA("ModuleScript") then
+            finishHit()
+            notify("ScoreFX", "Módulo da Supernova indisponível.")
+            return
+        end
+        local loaded, play
+        if FX.noInteraction then
+            play = loadSafeSupernova(module)
+            loaded = play ~= nil
+        else
+            loaded, play = pcall(require, module)
+        end
+        if not loaded or type(play) ~= "function" then
+            finishHit()
+            notify("ScoreFX", "Não foi possível carregar o módulo da Supernova.")
+            return
+        end
+        FXPalette.apply(effect)
+        FX.playObservedAudio(effect, position)
+        task.spawn(function()
+            local ok, err = pcall(play, position)
+            if not ok then warn("[Daishyn Zoom] Supernova: " .. tostring(err)) end
+        end)
+        task.wait(0.15)
+        FXPalette.restore()
+        finishHit()
+        return
+    end
+    if not firesignal then
+        finishHit()
+        notify("ScoreFX", "Seu executor não oferece reprodução do evento local.")
+        return
+    end
+
+    local strong = true
+    if effect == "GroundHit1" or effect == "GroundHit2" then
+        strong = (effect == "GroundHit2")
+        effect = nil
+    end
+
+    local char = workspace:FindFirstChild(LP.Name) or LP.Character
+    FXPalette.apply(effect)
+    if FXPreview.enabled or FX.noInteraction then
+        FX.playObservedAudio(effect, position)
+    elseif FX.observedAudio[effect] then
+        -- Reproduz o selecionado se o jogo tiver enviado apenas o áudio do inventário.
+        FX.playObservedAudio(effect, position, true)
+    end
+    if SyncJersey and effect then
+        SyncJersey.expectedEffects = SyncJersey.expectedEffects or {}
+        SyncJersey.expectedEffects[LP.UserId] = {effect = effect, untilTime = os.clock() + 1}
+    end
+    FX.selfFiring = true
+    local fired, fireError = pcall(firesignal, HitGround.OnClientEvent, position, strong, false, 5, effect, char,
+        Vector3.new(-0.0000020885916001134, 1, -0.000004710930170404))
+    FX.selfFiring = false
+    if not fired then
+        if SyncJersey and SyncJersey.expectedEffects then SyncJersey.expectedEffects[LP.UserId] = nil end
+        warn("[Daishyn] Não foi possível reproduzir o score effect: " .. tostring(fireError))
+        notify("ScoreFX", "Falha ao reproduzir o efeito; verifique o console.")
+    end
+
+    task.wait(0.5)
+    FXPalette.restore()
+    finishHit()
+end
+
+local fxConns = {}
+local fxIndicators = {}
+local function fxTryIndicator(indicator)
+    if not FX.hit or not indicator.Parent or indicator.Color ~= Color3.fromRGB(0, 255, 0) then return end
+    local position = FX.hitPosition or indicator.Position
+    if FX.hitPosition and (FX.hitPosition - indicator.Position).Magnitude > 15 then return end
+    task.spawn(fxFire, position)
+end
+local function fxWatchIndicator(indicator)
+    if indicator.Name ~= "HitIndicator" or not indicator:IsA("BasePart") or fxIndicators[indicator] then return end
+    local entry = {created = os.clock(), connections = {}}
+    fxIndicators[indicator] = entry
+    local function check() if mine() and fxIndicators[indicator] == entry then fxTryIndicator(indicator) end end
+    entry.connections[#entry.connections+1] = indicator:GetPropertyChangedSignal("Color"):Connect(check)
+    entry.connections[#entry.connections+1] = indicator:GetPropertyChangedSignal("Position"):Connect(check)
+    task.defer(check)
+end
+local function fxClearIndicators()
+    for indicator, entry in pairs(fxIndicators) do
+        for _, connection in ipairs(entry.connections) do connection:Disconnect() end
+        fxIndicators[indicator] = nil
+    end
+end
+local function fxUpdate()
+    local want = (Cfg.EffectOn or Cfg.EffectRandom or FXPreview.enabled) and HitGround ~= nil
+    if want and #fxConns == 0 then
+        fxConns[1] = HitGround.OnClientEvent:Connect(function(...)
+            if FX.selfFiring then return end
+            local args = table.pack(...)
+            if not hitIsMine(args) then return end
+            FX.hit = true
+            if type(args[5]) == "string" and args[5] ~= "" then
+                FX.originalEffect = args[5]
+                FX.originalEffectAt = os.clock()
+            elseif not FX.originalEffectAt or os.clock() - FX.originalEffectAt > 5 then
+                FX.originalEffect = nil
+            end
+            FX.hitPosition = FX.hit and typeof(args[1]) == "Vector3" and args[1] or nil
+            FX.hitAt = os.clock()
+            -- O indicador pode ser criado antes ou depois do evento da bola.
+            if FX.hit then
+                for indicator, entry in pairs(fxIndicators) do
+                    if os.clock() - entry.created <= 4 then fxTryIndicator(indicator) end
+                end
+            end
+        end)
+        fxConns[2] = workspace.DescendantAdded:Connect(fxWatchIndicator)
+        fxConns[3] = workspace.DescendantRemoving:Connect(function(d)
+            local entry = fxIndicators[d]
+            if entry then
+                for _, connection in ipairs(entry.connections) do connection:Disconnect() end
+                fxIndicators[d] = nil
+            end
+        end)
+        for _, node in ipairs(workspace:GetDescendants()) do
+            if node.Name == "HitIndicator" and node:IsA("BasePart") then fxWatchIndicator(node) end
+        end
+    elseif not want and #fxConns > 0 then
+        for _, c in ipairs(fxConns) do c:Disconnect() end
+        fxConns = {}
+        fxClearIndicators()
+        FX.hit, FX.busy = false, false
+        FXPreview.clear()
+    end
+end
+-- Alguns serviços só aparecem depois que a interface já carregou a config.
+task.spawn(function()
+    for _ = 1, 120 do
+        if not mine() then return end
+        Services = path(RS, "Packages", "_Index", "sleitnick_knit@1.7.0", "knit", "Services")
+        local hit = path(Services, "BallService", "RE", "HitGround")
+        local card = path(Services, "PlayerCardService", "RE", "OnFlashCard")
+        if hit and hit ~= HitGround then
+            for _, conn in ipairs(fxConns) do conn:Disconnect() end
+            fxConns = {}
+            fxClearIndicators()
+            HitGround = hit
+            fxUpdate()
+        end
+        if card then OnFlashCard = card end
+        if HitGround and OnFlashCard then return end
+        task.wait(0.5)
+    end
+end)
+STATE.onCleanup(function()
+    for _, c in ipairs(fxConns) do c:Disconnect() end
+    fxConns = {}
+    fxClearIndicators()
+end)
+
+-- Proteção apenas de apresentação: mantém os textos recebidos do jogo para restauração.

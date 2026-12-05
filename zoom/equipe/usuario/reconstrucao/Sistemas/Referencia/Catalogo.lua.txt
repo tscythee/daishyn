@@ -1,0 +1,155 @@
+-- TRECHO DE REFERÊNCIA, NÃO É MÓDULO AUTÔNOMO.
+-- Origem: b3bce3b (source da área do usuário; SHA-256 aab240c1e5acd5c55626452202a4dc63f467723ab3ff0bf2e6682026a77ebe2e); linhas 2605–2755.
+-- Catálogo da source original; depende do contexto anterior.
+
+-- ============================================================
+-- 04 | Catalogo dinamico
+-- ============================================================
+local Catalog = { lists = {}, last = {}, ui = {}, dirty = {}, generation = 0, connections = {} }
+function Catalog.scan(kind)
+    local out, seen = {}, {}
+    local function add(name)
+        if type(name) == "string" and name ~= "" and not seen[name] then
+            seen[name] = true; out[#out+1] = name
+        end
+    end
+    Assets = RS:FindFirstChild("Assets")
+    local folder = path(Assets, kind)
+    if folder then
+        for _, v in ipairs(folder:GetChildren()) do
+            if kind == "Ball" then
+                if v:IsA("Model") or v:IsA("BasePart") then add(v.Name) end
+            elseif kind == "ScoreEffect" then
+                if v:IsA("ModuleScript") or ((v:IsA("Folder") or v:IsA("Model")) and v.Name:match("ScoreEffect$")) then add(v.Name) end
+            elseif v:IsA("Folder") or v:IsA("Model") or v:IsA("ModuleScript") or v:IsA("GuiObject") then
+                add(v.Name)
+            end
+        end
+    end
+    -- Existing content names supplement the card catalogue; folder assets take priority.
+    if kind == "PlayerCard" then
+        local ent = path(RS, "Content", "Item", "Entities")
+        if ent then for _, v in ipairs(ent:GetChildren()) do
+            if v:IsA("ModuleScript") and v.Name:match("Card") then add(v.Name) end
+        end end
+    elseif kind == "Jersey" then
+        -- Preserve os identificadores do catalogo nativo quando forem acessiveis.
+        local ent = path(RS, "Content", "Item", "Entities")
+        if ent then
+            pcall(function()
+                local item = require(path(RS, "Content", "Item"))
+                if not item or not item.Type then return end
+                for _, v in ipairs(ent:GetChildren()) do
+                    if v:IsA("ModuleScript") and v.Name:lower():find("jersey", 1, true) then
+                        local ok, meta = pcall(require, v)
+                        if ok and type(meta) == "table" and meta.Type == item.Type.Jersey then add(tostring(meta.Id or v.Name)) end
+                    end
+                end
+            end)
+        end
+    elseif kind == "ScoreEffect" then
+        local fx = path(Assets, "Effects")
+        for _, n in ipairs({"GroundHit1", "GroundHit2", "SupernovaScoreEffect"}) do if fx and fx:FindFirstChild(n) then add(n) end end
+    end
+    table.sort(out, function(a,b) return a:lower() < b:lower() end)
+    return out
+end
+function Catalog.get(kind)
+    local now = os.clock()
+    if Catalog.dirty[kind] or not Catalog.lists[kind] or now - (Catalog.last[kind] or 0) >= 30 then
+        local scanned = Catalog.scan(kind)
+        if #scanned > 0 or not Catalog.lists[kind] then Catalog.lists[kind] = scanned end
+        Catalog.last[kind] = now
+        Catalog.dirty[kind] = nil
+    end
+    return Catalog.lists[kind]
+end
+local function listEffects() return Catalog.get("ScoreEffect") end
+local function listBalls() return Catalog.get("Ball") end
+local function listCards() return Catalog.get("PlayerCard") end
+local function listJerseys() return Catalog.get("Jersey") end
+
+local effects, balls, cards, jerseys = listEffects(), listBalls(), listCards(), listJerseys()
+local function firstOr(list, want) return table.find(list, want) and want or list[1] or want end
+Cfg.Effect = firstOr(effects, Cfg.Effect)
+Cfg.Ball   = firstOr(balls, Cfg.Ball)
+Cfg.Card   = firstOr(cards, Cfg.Card)
+Cfg.Jersey = firstOr(jerseys, Cfg.Jersey)
+function Catalog.refresh(kind)
+    local list = Catalog.get(kind)
+    if kind == "ScoreEffect" then effects = list elseif kind == "Ball" then balls = list
+    elseif kind == "PlayerCard" then cards = list elseif kind == "Jersey" then jerseys = list end
+    return list
+end
+function Catalog.bind()
+    for _, c in ipairs(Catalog.connections) do c:Disconnect() end
+    Catalog.connections = {}
+    local function watch(root, kind)
+        if not root then return end
+        local function changed()
+            if not mine() then return end
+            Catalog.dirty[kind] = true
+            if Catalog.ui[kind] then
+                Catalog.generation += 1
+                local generation = Catalog.generation
+                task.delay(0.35, function()
+                    if not mine() or generation ~= Catalog.generation then return end
+                    for k, controls in pairs(Catalog.ui) do
+                        local list = Catalog.refresh(k)
+                        for _, control in ipairs(controls) do control:SetOptions(list) end
+                    end
+                end)
+            end
+        end
+        for _, signal in ipairs({root.ChildAdded,root.ChildRemoved}) do Catalog.connections[#Catalog.connections+1] = signal:Connect(changed) end
+    end
+    Assets = RS:FindFirstChild("Assets")
+    for _, kind in ipairs({"ScoreEffect","Ball","Jersey","PlayerCard"}) do
+        Catalog.dirty[kind] = true; watch(path(Assets,kind), kind)
+    end
+    watch(path(RS,"Content","Item","Entities"),"PlayerCard")
+    watch(path(RS,"Content","Item","Entities"),"Jersey")
+    if Assets then
+        local function changed(child)
+            if child.Name == "ScoreEffect" or child.Name == "Ball" or child.Name == "Jersey" or child.Name == "PlayerCard" then Catalog.bind() end
+        end
+        Catalog.connections[#Catalog.connections+1] = Assets.ChildAdded:Connect(changed)
+        Catalog.connections[#Catalog.connections+1] = Assets.ChildRemoved:Connect(changed)
+    end
+end
+STATE.connect(RS.ChildAdded,function(child) if child.Name == "Assets" or child.Name == "Content" then Catalog.bind() end end)
+STATE.connect(RS.ChildRemoved,function(child) if child.Name == "Assets" or child.Name == "Content" then Catalog.bind() end end)
+Catalog.bind()
+STATE.onCleanup(function() for _, c in ipairs(Catalog.connections) do c:Disconnect() end; Catalog.connections = {} end)
+
+Cfg.EffectWeights = {}
+local function pickEffect()
+    local list = Cfg.EffectWeights
+    if type(list) == "table" and #list > 0 then
+        local total = 0
+        for _, e in ipairs(list) do total += math.max(tonumber(e.pct) or 0, 0) end
+        if total > 0 then
+            local r, acc = math.random() * total, 0
+            for _, e in ipairs(list) do
+                acc += math.max(tonumber(e.pct) or 0, 0)
+                if r <= acc then return e.name end
+            end
+            return list[#list].name
+        end
+    end
+    return pick(Catalog.refresh("ScoreEffect"))
+end
+
+local function hitIsMine(args)
+    local c = args[6]
+    if typeof(c) == "Instance" then
+        local p = Players:GetPlayerFromCharacter(c)
+        if p then return p == LP end
+    end
+    for i = 1, args.n do
+        if tostring(args[i]) == LP.Name then return true end
+    end
+    return false
+end
+
+-- Cores temporárias dos recursos usados apenas ao disparar o efeito escolhido.

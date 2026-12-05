@@ -1,0 +1,9 @@
+-- TRECHO DE REGISTRO DA OPÇÃO; NÃO É MÓDULO AUTÔNOMO.
+-- Origem: daishyn-zoom.lua, linha 9006, source b3bce3b.
+-- Controle: input; grupo: gNameStats. As funções e estados chamados permanecem no código compartilhado; revisar dependências antes de reutilizar.
+
+gNameStats:input({Title = "Winstreak", Id = "identity_streak_value", Value = "0", Placeholder = "Número",
+    Callback = function(v)
+        local n = tonumber(v)
+        if n and n == n and n >= 0 and n <= 999999999 then NameStats.streak = math.floor(n); NameStats.refresh() end
+    end})

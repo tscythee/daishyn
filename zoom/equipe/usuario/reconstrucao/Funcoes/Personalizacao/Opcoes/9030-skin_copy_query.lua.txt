@@ -1,0 +1,6 @@
+-- TRECHO DE REGISTRO DA OPÇÃO; NÃO É MÓDULO AUTÔNOMO.
+-- Origem: daishyn-zoom.lua, linha 9030, source b3bce3b.
+-- Controle: input; grupo: group. As funções e estados chamados permanecem no código compartilhado; revisar dependências antes de reutilizar.
+
+group:input({Title = "Usuário ou ID", Id = "skin_copy_query", Value = "", Placeholder = "@usuario ou ID",
+        Callback = function(value) query = tostring(value or "") end})

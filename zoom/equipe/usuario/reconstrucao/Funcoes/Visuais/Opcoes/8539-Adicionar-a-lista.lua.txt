@@ -1,0 +1,12 @@
+-- TRECHO DE REGISTRO DA OPÇÃO; NÃO É MÓDULO AUTÔNOMO.
+-- Origem: daishyn-zoom.lua, linha 8539, source b3bce3b.
+-- Controle: dropdown; grupo: gList. As funções e estados chamados permanecem no código compartilhado; revisar dependências antes de reutilizar.
+
+gList:dropdown({
+    Title = "Adicionar à lista", NoConfig = true, Desc = "Escolha um efeito pra entrar no sorteio.",
+    Options = effects, Value = addKey, Refresh = function() return Catalog.refresh("ScoreEffect") end,
+    Callback = function(v)
+        if effectWeights and not effectWeights:Add(v) then notify("Config", "Já está na lista.") end
+        addDD:Set(addKey)
+    end,
+})

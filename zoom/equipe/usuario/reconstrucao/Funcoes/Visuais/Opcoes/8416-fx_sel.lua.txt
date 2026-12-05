@@ -1,0 +1,13 @@
+-- TRECHO DE REGISTRO DA OPÇÃO; NÃO É MÓDULO AUTÔNOMO.
+-- Origem: daishyn-zoom.lua, linha 8416, source b3bce3b.
+-- Controle: dropdown; grupo: gFx. As funções e estados chamados permanecem no código compartilhado; revisar dependências antes de reutilizar.
+
+gFx:dropdown({
+    Title = "Efeito escolhido", Desc = "Pesquise ou favorite com a estrela.",
+    Id = "fx_sel", Options = effects, Value = Cfg.Effect, Favorites = true, Refresh = function() return Catalog.refresh("ScoreEffect") end,
+    Callback = function(v)
+        Cfg.Effect = v
+        if refreshFxColorSummary then refreshFxColorSummary() end
+        if UI.paletteEffectName and UI.openEffectPalette then UI.openEffectPalette(v) end
+    end,
+})

@@ -1,0 +1,9 @@
+-- TRECHO DE REGISTRO DA OPÇÃO; NÃO É MÓDULO AUTÔNOMO.
+-- Origem: daishyn-zoom.lua, linha 8232, source b3bce3b.
+-- Controle: slider; grupo: gLines. As funções e estados chamados permanecem no código compartilhado; revisar dependências antes de reutilizar.
+
+gLines:slider({
+    Title = "Distância da linha", Desc = "Comprimento em studs.",
+    Id = "lines_dist", Min = 10, Max = 200, Step = 5, Value = 50,
+    Callback = function(v) LN.dist = v end,
+})

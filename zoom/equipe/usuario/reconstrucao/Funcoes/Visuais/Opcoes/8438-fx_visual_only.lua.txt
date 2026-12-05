@@ -1,0 +1,9 @@
+-- TRECHO DE REGISTRO DA OPÇÃO; NÃO É MÓDULO AUTÔNOMO.
+-- Origem: daishyn-zoom.lua, linha 8438, source b3bce3b.
+-- Controle: toggle; grupo: gFx. As funções e estados chamados permanecem no código compartilhado; revisar dependências antes de reutilizar.
+
+gFx:toggle({Title="Efeito nativo com Ultra Fast", Desc="Tenta acionar o efeito escolhido; o jogo pode ocultá-lo.", Id="fx_visual_only", Callback=function(v)
+    FXPreview.enabled=v
+    if not v then FXPreview.clear() end
+    fxUpdate()
+end})

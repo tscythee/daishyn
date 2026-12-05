@@ -1,0 +1,7 @@
+-- TRECHO DE REGISTRO DA OPÇÃO; NÃO É MÓDULO AUTÔNOMO.
+-- Origem: daishyn-zoom.lua, linha 8391, source b3bce3b.
+-- Controle: slider; grupo: gChar. As funções e estados chamados permanecem no código compartilhado; revisar dependências antes de reutilizar.
+
+gChar:slider({Title = "Delay do Auto Shift (ms)", Desc = "Atraso antes de virar após o pulo. Zero desativa o atraso.",
+    Id = "autoshift_delay_ms", Min = 0, Max = 40, Step = 1, TypeStep = 1, Value = 30,
+    Callback = function(value) SL.delayMs = math.clamp(math.floor(tonumber(value) or 30), 0, 40);updateShiftWarning(SL.delayMs) end})

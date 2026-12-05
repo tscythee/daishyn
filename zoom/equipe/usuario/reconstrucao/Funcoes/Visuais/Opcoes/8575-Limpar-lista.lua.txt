@@ -1,0 +1,8 @@
+-- TRECHO DE REGISTRO DA OPÇÃO; NÃO É MÓDULO AUTÔNOMO.
+-- Origem: daishyn-zoom.lua, linha 8575, source b3bce3b.
+-- Controle: button; grupo: gList. As funções e estados chamados permanecem no código compartilhado; revisar dependências antes de reutilizar.
+
+gList:button({
+    Title = "Limpar lista", Desc = "Remove todos os efeitos da lista.",
+    Callback = function() effectWeights:Clear() end,
+})

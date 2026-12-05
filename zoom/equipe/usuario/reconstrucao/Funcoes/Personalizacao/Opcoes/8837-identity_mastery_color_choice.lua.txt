@@ -1,0 +1,11 @@
+-- TRECHO DE REGISTRO DA OPÇÃO; NÃO É MÓDULO AUTÔNOMO.
+-- Origem: daishyn-zoom.lua, linha 8837, source b3bce3b.
+-- Controle: dropdown; grupo: gIdentity. As funções e estados chamados permanecem no código compartilhado; revisar dependências antes de reutilizar.
+
+gIdentity:dropdown({Title = "Cor da maestria", Id = "identity_mastery_color_choice", Value = "Dourado",
+    Options = {"Dourado", "Branco", "Verde", "Azul", "Vermelho", "Amarelo", "Roxo", "Laranja", "Rosa"},
+    Callback = function(v)
+        local preset = HB_COLORS[v]
+        Prot.masteryColor = preset and preset[1] or Color3.fromRGB(255, 191, 0)
+        protNametag()
+    end})

@@ -1,0 +1,5 @@
+-- TRECHO DE REGISTRO DA OPÇÃO; NÃO É MÓDULO AUTÔNOMO.
+-- Origem: daishyn-zoom.lua, linha 8962, source b3bce3b.
+-- Controle: button; grupo: group. As funções e estados chamados permanecem no código compartilhado; revisar dependências antes de reutilizar.
+
+group:button({Title = "Teclas de referência", Desc = "Preenche E, R e mouse; não representa a leitura real do jogo.", Callback = function() setDraft({Block="E", Dive="R", Set="MouseButton1", JumpSet="MouseButton2"}) end})

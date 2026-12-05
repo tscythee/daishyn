@@ -1,0 +1,262 @@
+-- TRECHO DE REFERÊNCIA, NÃO É MÓDULO AUTÔNOMO.
+-- Origem: b3bce3b (source da área do usuário; SHA-256 aab240c1e5acd5c55626452202a4dc63f467723ab3ff0bf2e6682026a77ebe2e); linhas 7633–7890.
+-- Persistência e perfis originais; dependências da source completa.
+
+-- ============================================================
+-- 08 | Persistencia e perfis
+-- ============================================================
+local FOLDER = "Daishyn"
+local function fsReady()
+    if not (writefile and readfile and isfolder and makefolder) then return false end
+    pcall(function()
+        if not isfolder(FOLDER) then makefolder(FOLDER) end
+        if not isfolder(FOLDER .. "/configs") then makefolder(FOLDER .. "/configs") end
+    end)
+    return true
+end
+local function migrateOld()
+    if not (isfolder and listfiles and readfile and writefile) then return end
+    pcall(function()
+        if isfolder("ScyFeVisuals/configs") and fsReady() and #listfiles(FOLDER .. "/configs") == 0 then
+            for _, f in ipairs(listfiles("ScyFeVisuals/configs")) do
+                local name = tostring(f):match("([^/\\]+%.json)$")
+                if name then writefile(FOLDER .. "/configs/" .. name, readfile(f)) end
+            end
+            -- Perfis antigos permanecem disponíveis, mas não são ativados automaticamente.
+            -- O usuário pode revisá-los e definir um novo carregamento automático.
+        end
+    end)
+end
+migrateOld()
+
+local FAV_FILE = FOLDER .. "/favorites.json"
+local favData = {}
+local function loadFavorites()
+    if not (isfile and readfile) then return end
+    local ok, raw = pcall(function()
+        if isfile(FAV_FILE) then return readfile(FAV_FILE) end
+        return nil
+    end)
+    if ok and raw then
+        local ok2, data = pcall(HttpService.JSONDecode, HttpService, raw)
+        if ok2 and type(data) == "table" then favData = data end
+    end
+end
+local function saveFavorites()
+    if not fsReady() then return end
+    local ok, json = pcall(HttpService.JSONEncode, HttpService, favData)
+    if ok then pcall(writefile, FAV_FILE, json) end
+end
+loadFavorites()
+UI.favStore = {
+    get = function(id) return favData[id] end,
+    set = function(id, list)
+        favData[id] = list
+        saveFavorites()
+    end,
+}
+
+local function cfgPath(name) return FOLDER .. "/configs/" .. name .. ".json" end
+local function cleanName(name)
+    return (tostring(name or ""):gsub("[^%w%-_ ]", ""):gsub("^%s+", ""):gsub("%s+$", ""))
+end
+local function cfgExists(name)
+    return isfile and isfile(cfgPath(name)) or false
+end
+local function listConfigs()
+    local out = {}
+    if not fsReady() or not listfiles then return out end
+    local ok, files = pcall(listfiles, FOLDER .. "/configs")
+    if ok and type(files) == "table" then
+        for _, f in ipairs(files) do
+            local n = tostring(f):match("([^/\\]+)%.json$")
+            if n then table.insert(out, n) end
+        end
+    end
+    table.sort(out)
+    return out
+end
+local refreshFxColorSummary
+local function collect()
+    local data = {__daishyn_profile_version = 1}
+    for id, c in pairs(UI.controls) do
+        if not string.find(id, "#fav", 1, true) then
+            local ok, v = pcall(c.get)
+            if ok and v ~= nil then data[id] = v end
+        end
+    end
+    data.__effect_colors = {}
+    for name, item in pairs(FXPalette.settings) do
+        local color = item.custom
+        data.__effect_colors[name] = {enabled = item.enabled == true, choice = item.choice,
+            r = color and color.R or nil, g = color and color.G or nil, b = color and color.B or nil}
+    end
+    if FXPalette.sharedColor then
+        local c = FXPalette.sharedColor
+        data.__effect_shared = {r = c.R, g = c.G, b = c.B}
+    end
+    local a,b=FXPalette.gradientA,FXPalette.gradientB
+    data.__gradient_colors={{r=a.R,g=a.G,b=a.B},{r=b.R,g=b.G,b=b.B}}
+    data.__skin_avatar_id = SkinCopy.currentId or 0
+    return data
+end
+local function saveConfig(name)
+    if not fsReady() then notify("Config", "Seu executor não suporta salvar arquivos.") return false end
+    local ok, json = pcall(HttpService.JSONEncode, HttpService, collect())
+    if not ok then notify("Config", "Falha ao montar a configuração.") return false end
+    local ok2 = pcall(writefile, cfgPath(name), json)
+    if not ok2 then notify("Config", "Falha ao gravar o arquivo.") return false end
+    return true
+end
+local function loadConfig(name, silent)
+    if not fsReady() or not cfgExists(name) then
+        if not silent then notify("Config", "Config não encontrada.") end
+        return false
+    end
+    local ok, raw = pcall(readfile, cfgPath(name))
+    if not ok then return false end
+    if type(raw) ~= "string" or #raw > 1024*1024 then
+        notify("Config", "Configuração inválida ou grande demais; arquivo preservado.")
+        return false
+    end
+    local ok2, data = pcall(HttpService.JSONDecode, HttpService, raw)
+    if not ok2 or type(data) ~= "table" then
+        notify("Config", "Arquivo de config inválido; arquivo preservado.")
+        return false
+    end
+    local version=data.__daishyn_profile_version
+    if version ~= nil and (type(version) ~= "number" or version ~= 1) then
+        notify("Config", "Versão de configuração incompatível; arquivo preservado.")
+        return false
+    end
+    if silent and version == nil then
+        notify("Config", "Config antiga não foi carregada automaticamente. Revise e salve novamente para ativar o auto load.")
+        return false
+    end
+    -- Migra a antiga opção duplicada de cenário para o controle único.
+    if data.antilag == nil and data.hide_volleyball_lobby ~= nil then data.antilag = data.hide_volleyball_lobby == true end
+    -- Preserva atalhos de versões anteriores quando uma aba muda de posição.
+    local migrated = {}
+    for oldId, value in pairs(data) do
+        if type(oldId) == "string" and not UI.controls[oldId] then
+            local kind, title = oldId:match("^(%a+):%d+:(.-)#key$")
+            if (kind == "action" or kind == "toggle") and title then
+                local matchId, ambiguous
+                for currentId in pairs(UI.controls) do
+                    local currentKind, currentTitle = currentId:match("^(%a+):%d+:(.-)#key$")
+                    if currentKind == kind and currentTitle == title then
+                        if matchId then ambiguous = true; break end
+                        matchId = currentId
+                    end
+                end
+                if matchId and not ambiguous and data[matchId] == nil then migrated[matchId] = value end
+            end
+        end
+    end
+    for id, value in pairs(migrated) do data[id] = value end
+    -- Desativa primeiro, carrega números/textos/seleções e só então ativa.
+    -- Os callbacks dos componentes usam task.spawn; a espera permite que os
+    -- valores de identidade sejam aplicados antes dos toggles dependentes.
+    if silent then data.antilag=false end
+    local groups = {{}, {}, {}}
+    for id, value in pairs(data) do
+        if type(id) == "string" and UI.controls[id] and not string.find(id, "#fav", 1, true) then
+            local control=UI.controls[id]
+            local okCurrent,current=pcall(control.get)
+            local valid=okCurrent and (current == nil or type(current)==type(value))
+            if type(value)=="number" and (value~=value or value==math.huge or value==-math.huge) then valid=false end
+            if valid then
+                local phase = type(value) == "boolean" and (value and 3 or 1) or 2
+                table.insert(groups[phase], id)
+            else
+                warn("[Daishyn] Valor incompatível ignorado na config: "..id)
+            end
+        end
+    end
+    if type(data.__effect_colors) == "table" then
+        FXPalette.restore()
+        table.clear(FXPalette.settings)
+        for effect, item in pairs(data.__effect_colors) do
+            if type(effect) == "string" and type(item) == "table" then
+                local r, g, b = tonumber(item.r), tonumber(item.g), tonumber(item.b)
+                local color = r and g and b and Color3.new(math.clamp(r, 0, 1), math.clamp(g, 0, 1), math.clamp(b, 0, 1)) or nil
+                FXPalette.settings[effect] = {enabled = item.enabled == true, choice = item.choice, custom = color}
+            end
+        end
+    end
+    if type(data.__effect_shared) == "table" then
+        local c=data.__effect_shared
+        local r,g,b=tonumber(c.r),tonumber(c.g),tonumber(c.b)
+        FXPalette.sharedColor = r and g and b and Color3.new(math.clamp(r,0,1),math.clamp(g,0,1),math.clamp(b,0,1)) or nil
+    else
+        FXPalette.sharedColor = nil
+    end
+    if type(data.__gradient_colors)=="table" then
+        local function readGradient(c, fallback)
+            if type(c)~="table" then return fallback end
+            local r,g,b=tonumber(c.r),tonumber(c.g),tonumber(c.b)
+            if not (r and g and b) then return fallback end
+            return Color3.new(math.clamp(r,0,1),math.clamp(g,0,1),math.clamp(b,0,1))
+        end
+        FXPalette.gradientA=readGradient(data.__gradient_colors[1],FXPalette.gradientA)
+        FXPalette.gradientB=readGradient(data.__gradient_colors[2],FXPalette.gradientB)
+    end
+    if FXPalette.persist then FXPalette.persist() end
+    if refreshFxColorSummary then refreshFxColorSummary() end
+    SkinCopy.configToken = (SkinCopy.configToken or 0) + 1
+    local configToken = SkinCopy.configToken
+    UI.restoring = true
+    for _, ids in ipairs(groups) do
+        table.sort(ids)
+        for _, id in ipairs(ids) do
+            local control = UI.controls[id]
+            local applied, err = pcall(control.set, data[id])
+            if not applied then warn("[Daishyn] Falha ao carregar " .. id .. ": " .. tostring(err)) end
+        end
+        task.wait()
+        if not mine() then UI.restoring = false; return false end
+    end
+    UI.restoring = false
+    local avatarId = tonumber(data.__skin_avatar_id)
+    if avatarId and avatarId >= 0 and avatarId % 1 == 0 then
+        if avatarId == 0 then
+            SkinCopy.restore()
+        else
+            task.spawn(function()
+                local deadline = os.clock() + 30
+                while mine() and SkinCopy.configToken == configToken and os.clock() < deadline do
+                    local character = LP.Character
+                    if not SkinCopy.busy and character and character:FindFirstChildOfClass("Humanoid") then
+                        SkinCopy.apply(avatarId, false, function(applied, message)
+                            if not applied and SkinCopy.configToken == configToken then notify("Skin", message) end
+                        end)
+                        return
+                    end
+                    task.wait(0.2)
+                end
+                if mine() and SkinCopy.configToken == configToken then notify("Skin", "Não foi possível carregar o avatar salvo.") end
+            end)
+        end
+    end
+    -- A nametag pode ter sido montada enquanto a config era carregada.
+    local refreshed,refreshError=pcall(protNametag)
+    if not refreshed then warn("[Daishyn] Falha ao atualizar nametag após carregar config: "..tostring(refreshError)) end
+    local bound,bindError=pcall(NameStats.bindCurrent)
+    if not bound then warn("[Daishyn] Falha ao atualizar identificação após carregar config: "..tostring(bindError)) end
+    notify("Config", UI.trf("Carregada: %s", name))
+    return true
+end
+local function readAutoload()
+    if not (isfile and readfile) then return nil end
+    local ok, v = pcall(function()
+        if isfile(FOLDER .. "/autoload.txt") then return readfile(FOLDER .. "/autoload.txt") end
+        return nil
+    end)
+    if ok and v and v ~= "" then return v end
+    return nil
+end
+local function writeAutoload(name)
+    if not fsReady() then return false end
+    return (pcall(writefile, FOLDER .. "/autoload.txt", name or ""))
+end
+

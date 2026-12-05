@@ -1,0 +1,6 @@
+-- TRECHO DE REGISTRO DA OPÇÃO; NÃO É MÓDULO AUTÔNOMO.
+-- Origem: daishyn-zoom.lua, linha 9048, source b3bce3b.
+-- Controle: button; grupo: group. As funções e estados chamados permanecem no código compartilhado; revisar dependências antes de reutilizar.
+
+group:button({Title = "Buscar avatar", Desc = "Carrega a prévia 3D; arraste para girar.",
+        Callback = function() requestPreview(query) end})

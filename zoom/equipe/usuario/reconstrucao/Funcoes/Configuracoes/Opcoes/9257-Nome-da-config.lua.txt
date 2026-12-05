@@ -1,0 +1,8 @@
+-- TRECHO DE REGISTRO DA OPÇÃO; NÃO É MÓDULO AUTÔNOMO.
+-- Origem: daishyn-zoom.lua, linha 9257, source b3bce3b.
+-- Controle: input; grupo: gCfg. As funções e estados chamados permanecem no código compartilhado; revisar dependências antes de reutilizar.
+
+gCfg:input({
+    Title = "Nome da config", NoConfig = true, Desc = "Nome pra criar ou renomear uma config.",
+    Placeholder = "minha-config",
+})

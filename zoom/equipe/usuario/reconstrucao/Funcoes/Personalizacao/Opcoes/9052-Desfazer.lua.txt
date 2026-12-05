@@ -1,0 +1,6 @@
+-- TRECHO DE REGISTRO DA OPÇÃO; NÃO É MÓDULO AUTÔNOMO.
+-- Origem: daishyn-zoom.lua, linha 9052, source b3bce3b.
+-- Controle: button; grupo: group. As funções e estados chamados permanecem no código compartilhado; revisar dependências antes de reutilizar.
+
+group:button({Title = "Desfazer", Desc = "Volta à aparência anterior.",
+        Callback = function() SkinCopy.configToken = (SkinCopy.configToken or 0) + 1; task.spawn(SkinCopy.undo, report) end})

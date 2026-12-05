@@ -1,0 +1,9 @@
+-- TRECHO DE REGISTRO DA OPÇÃO; NÃO É MÓDULO AUTÔNOMO.
+-- Origem: daishyn-zoom.lua, linha 9204, source b3bce3b.
+-- Controle: dropdown; grupo: gLook. As funções e estados chamados permanecem no código compartilhado; revisar dependências antes de reutilizar.
+
+gLook:dropdown({
+    Title = "Fonte", Desc = "Fonte usada em toda a GUI.",
+    Id = "ui_font", Options = UI.fontNames, Value = "Source Sans",
+    Callback = function(v) UI.setFont(v) end,
+})

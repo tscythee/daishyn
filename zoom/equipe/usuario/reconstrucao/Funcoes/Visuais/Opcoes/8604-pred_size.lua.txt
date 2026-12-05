@@ -1,0 +1,9 @@
+-- TRECHO DE REGISTRO DA OPÇÃO; NÃO É MÓDULO AUTÔNOMO.
+-- Origem: daishyn-zoom.lua, linha 8604, source b3bce3b.
+-- Controle: slider; grupo: gPred. As funções e estados chamados permanecem no código compartilhado; revisar dependências antes de reutilizar.
+
+gPred:slider({
+    Title = "Tamanho da marcação", Desc = "Tamanho do círculo no chão.",
+    Id = "pred_size", Min = 2, Max = 20, Step = 0.5, TypeStep = 0.1, Value = 6,
+    Callback = function(v) PR.size = v end,
+})

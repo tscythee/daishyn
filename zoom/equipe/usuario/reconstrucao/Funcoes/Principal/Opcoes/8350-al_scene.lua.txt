@@ -1,0 +1,8 @@
+-- TRECHO DE REGISTRO DA OPÇÃO; NÃO É MÓDULO AUTÔNOMO.
+-- Origem: daishyn-zoom.lua, linha 8350, source b3bce3b.
+-- Controle: toggle; grupo: gPerf. As funções e estados chamados permanecem no código compartilhado; revisar dependências antes de reutilizar.
+
+gPerf:toggle({Title="Cenário",Id="al_scene",Value=true,Desc="Oculta o cenário fora da quadra e suas sombras.",Callback=function(v)
+    AL.opts.scene=v
+    if Cfg.AntiLag then alRestore();setSceneAntiLag(v);alRefresh() end
+end})

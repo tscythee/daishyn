@@ -1,0 +1,5 @@
+-- TRECHO DE REGISTRO DA OPÇÃO; NÃO É MÓDULO AUTÔNOMO.
+-- Origem: daishyn-zoom.lua, linha 8968, source b3bce3b.
+-- Controle: dropdown; grupo: presets. As funções e estados chamados permanecem no código compartilhado; revisar dependências antes de reutilizar.
+
+presets:dropdown({Title = "Selecionar preset", Options = presetNames(), Value = "-", Callback = function(v) keys.presetName = v; presetNameInput:Set(v) end})

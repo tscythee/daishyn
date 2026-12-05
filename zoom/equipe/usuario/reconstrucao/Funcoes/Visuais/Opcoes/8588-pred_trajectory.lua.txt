@@ -1,0 +1,9 @@
+-- TRECHO DE REGISTRO DA OPÇÃO; NÃO É MÓDULO AUTÔNOMO.
+-- Origem: daishyn-zoom.lua, linha 8588, source b3bce3b.
+-- Controle: toggle; grupo: gPred. As funções e estados chamados permanecem no código compartilhado; revisar dependências antes de reutilizar.
+
+gPred:toggle({
+    Title = "Trajetória da bola", Desc = "Mostra a curva prevista até o local da queda.",
+    Id = "pred_trajectory", Value = false,
+    Callback = function(v) PR.trajectory = v; if not v then PR.clearPath() end; prSet(PR.on) end,
+})

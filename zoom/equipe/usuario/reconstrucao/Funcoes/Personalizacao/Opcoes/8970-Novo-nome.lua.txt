@@ -1,0 +1,5 @@
+-- TRECHO DE REGISTRO DA OPÇÃO; NÃO É MÓDULO AUTÔNOMO.
+-- Origem: daishyn-zoom.lua, linha 8970, source b3bce3b.
+-- Controle: input; grupo: presets. As funções e estados chamados permanecem no código compartilhado; revisar dependências antes de reutilizar.
+
+presets:input({Title = "Novo nome", Placeholder = "Novo nome", Callback = function(v) keys.renameTo = cleanName(v) end})

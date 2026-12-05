@@ -1,0 +1,20 @@
+-- TRECHO DE REGISTRO DA OPÇÃO; NÃO É MÓDULO AUTÔNOMO.
+-- Origem: daishyn-zoom.lua, linha 9432, source b3bce3b.
+-- Controle: button; grupo: gCfg. As funções e estados chamados permanecem no código compartilhado; revisar dependências antes de reutilizar.
+
+gCfg:button({
+    Title = "Renomear", Desc = "Renomeia a escolhida pro nome digitado.",
+    Callback = function()
+        if not needSelected() then return end
+        local name = cleanName(cfgNameInput:Get())
+        if name == "" then notify("Config", "Digite um nome primeiro.") return end
+        if cfgExists(name) then notify("Config", "Já existe. Use Sobrescrever.") return end
+        if renameConfig(selectedCfg, name) then
+            notify("Config", UI.trf("Renomeada: %s", name))
+            refreshCfgList(name)
+            autoNote:SetText(autoText())
+        else
+            notify("Config", "Não consegui renomear.")
+        end
+    end,
+})

@@ -1,0 +1,9 @@
+-- TRECHO DE REGISTRO DA OPÇÃO; NÃO É MÓDULO AUTÔNOMO.
+-- Origem: daishyn-zoom.lua, linha 8201, source b3bce3b.
+-- Controle: toggle; grupo: gMove. As funções e estados chamados permanecem no código compartilhado; revisar dependências antes de reutilizar.
+
+gMove:toggle({
+    Title = "Só contorno", Desc = "Esconde o preenchimento do corpo.",
+    Id = "esp_outline",
+    Callback = function(v) ESP.outlineOnly = v end,
+})

@@ -1,0 +1,13 @@
+-- TRECHO DE REGISTRO DA OPÇÃO; NÃO É MÓDULO AUTÔNOMO.
+-- Origem: daishyn-zoom.lua, linha 8488, source b3bce3b.
+-- Controle: button; grupo: gFxColors. As funções e estados chamados permanecem no código compartilhado; revisar dependências antes de reutilizar.
+
+gFxColors:button({Title = "Cor do efeito selecionado", Desc = "Abre a paleta de cores do efeito escolhido.", Callback = function()
+        if type(Cfg.Effect) ~= "string" or Cfg.Effect == "" then
+            notify("Paleta", "Selecione um efeito primeiro.")
+        elseif UI.openEffectPalette then
+            UI.openEffectPalette(Cfg.Effect)
+        else
+            notify("Paleta", "A paleta ainda está carregando.")
+        end
+    end})

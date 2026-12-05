@@ -1,0 +1,28 @@
+-- TRECHO DE REGISTRO DA OPÇÃO; NÃO É MÓDULO AUTÔNOMO.
+-- Origem: daishyn-zoom.lua, linha 8547, source b3bce3b.
+-- Controle: weights; grupo: gList. As funções e estados chamados permanecem no código compartilhado; revisar dependências antes de reutilizar.
+
+gList:weights({
+    Id = "fx_list",
+    Callback = function(list) Cfg.EffectWeights = list end,
+    GetColor = function(name)
+        if name == Cfg.Effect and FXPalette.sharedColor then return FXPalette.sharedColor end
+        local item = FXPalette.settings[name]
+        if item and item.enabled and item.choice == "Personalizada" and typeof(item.custom) == "Color3" then return item.custom end
+        if item and item.enabled and FXPalette.colors[item.choice] then return FXPalette.colors[item.choice] end
+        return FXPalette.sharedColor or Color3.fromRGB(180, 100, 255)
+    end,
+    OnSetColor = function(name, color)
+        if color then
+            FXPalette.sharedColor = color
+            FXPalette.settings[name] = {enabled = true, choice = "Personalizada", custom = color}
+        else
+            FXPalette.sharedColor = nil
+            FXPalette.settings[name] = nil
+            FXPalette.restore()
+        end
+        local saved = FXPalette.persist and FXPalette.persist()
+        if refreshFxColorSummary then refreshFxColorSummary() end
+        notify("Paleta", saved and ("Cor salva para " .. name) or ("Cor aplicada nesta sessão para " .. name))
+    end,
+})

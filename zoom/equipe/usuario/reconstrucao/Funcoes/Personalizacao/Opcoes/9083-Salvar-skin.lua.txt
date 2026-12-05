@@ -1,0 +1,13 @@
+-- TRECHO DE REGISTRO DA OPÇÃO; NÃO É MÓDULO AUTÔNOMO.
+-- Origem: daishyn-zoom.lua, linha 9083, source b3bce3b.
+-- Controle: button; grupo: saved. As funções e estados chamados permanecem no código compartilhado; revisar dependências antes de reutilizar.
+
+saved:button({Title="Salvar skin", Hotkey=false, Desc="Salva a conta da prévia ou a aplicada.", Callback=function()
+        local name = cleanName(nameInput:Get()):sub(1,40)
+        local id = SkinCopy.previewId or SkinCopy.currentId
+        if name == "" or not id then notify("Skin", "Digite um nome e busque um avatar primeiro."); return end
+        if skins[name] then notify("Skin", "Já existe uma skin com esse nome."); return end
+        skins[name]=id
+        if not persistSkins() then skins[name]=nil; notify("Skin", "Não consegui salvar a skin."); return end
+        refresh(name); notify("Skin", "Skin salva.")
+    end})

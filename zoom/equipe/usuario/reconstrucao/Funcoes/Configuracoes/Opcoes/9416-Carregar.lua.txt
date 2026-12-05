@@ -1,0 +1,10 @@
+-- TRECHO DE REGISTRO DA OPÇÃO; NÃO É MÓDULO AUTÔNOMO.
+-- Origem: daishyn-zoom.lua, linha 9416, source b3bce3b.
+-- Controle: button; grupo: gCfg. As funções e estados chamados permanecem no código compartilhado; revisar dependências antes de reutilizar.
+
+gCfg:button({
+    Title = "Carregar", Desc = "Aplica a config escolhida.",
+    Callback = function()
+        if needSelected() then loadConfig(selectedCfg) end
+    end,
+})

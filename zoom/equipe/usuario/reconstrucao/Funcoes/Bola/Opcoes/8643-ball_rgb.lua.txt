@@ -1,0 +1,5 @@
+-- TRECHO DE REGISTRO DA OPÇÃO; NÃO É MÓDULO AUTÔNOMO.
+-- Origem: daishyn-zoom.lua, linha 8643, source b3bce3b.
+-- Controle: toggle; grupo: gBall. As funções e estados chamados permanecem no código compartilhado; revisar dependências antes de reutilizar.
+
+gBall:toggle({Title="RGB da Bola / VFX", Desc="Anima as cores da bola e efeitos compatíveis.", Id="ball_rgb", Callback=function(v) BallRGB.set(v) end})

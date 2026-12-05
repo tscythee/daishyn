@@ -1,0 +1,9 @@
+-- TRECHO DE REGISTRO DA OPÇÃO; NÃO É MÓDULO AUTÔNOMO.
+-- Origem: daishyn-zoom.lua, linha 9189, source b3bce3b.
+-- Controle: dropdown; grupo: gLook. As funções e estados chamados permanecem no código compartilhado; revisar dependências antes de reutilizar.
+
+gLook:dropdown({
+    Title = "Estilo da GUI", Desc = "Clean: simples. Soft: brilho e degradê.",
+    Id = "ui_style", Options = { "Clean", "Soft" }, Value = "Soft",
+    Callback = function(v) UI.setStyle(v) end,
+})

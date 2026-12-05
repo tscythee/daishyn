@@ -1,0 +1,8 @@
+-- TRECHO DE REGISTRO DA OPÇÃO; NÃO É MÓDULO AUTÔNOMO.
+-- Origem: daishyn-zoom.lua, linha 8777, source b3bce3b.
+-- Controle: button; grupo: gRew. As funções e estados chamados permanecem no código compartilhado; revisar dependências antes de reutilizar.
+
+gRew:button({
+    Title = "Coletar Recompensas de Nível", Desc = "Resgata as recompensas de nível disponíveis.",
+    Callback = claimLevel,
+})

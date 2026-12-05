@@ -1,0 +1,13 @@
+-- TRECHO DE REGISTRO DA OPÇÃO; NÃO É MÓDULO AUTÔNOMO.
+-- Origem: daishyn-zoom.lua, linha 9517, source b3bce3b.
+-- Controle: button; grupo: darei. As funções e estados chamados permanecem no código compartilhado; revisar dependências antes de reutilizar.
+
+darei:button({Title = "Copiar script do Darei", Desc = "Copia o comando para a área de transferência.", Callback = function()
+        local command = 'loadstring(game:HttpGet("https://darei-vbl.netlify.app"))()'
+        local copied = false
+        for _, name in ipairs({"setclipboard", "toclipboard", "set_clipboard"}) do
+            local fn = getgenv()[name]
+            if type(fn) == "function" and pcall(fn, command) then copied = true; break end
+        end
+        notify("Script do Darei", copied and "Comando copiado." or "Não foi possível copiar o comando.")
+    end})

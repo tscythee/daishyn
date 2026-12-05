@@ -1,0 +1,11 @@
+-- TRECHO DE REGISTRO DA OPÇÃO; NÃO É MÓDULO AUTÔNOMO.
+-- Origem: daishyn-zoom.lua, linha 8581, source b3bce3b.
+-- Controle: toggle; grupo: gPred. As funções e estados chamados permanecem no código compartilhado; revisar dependências antes de reutilizar.
+
+gPred:toggle({
+    Title = "Marcador de Queda", Desc = "Mostra onde a bola cai: dentro, fora ou rede.",
+    Id = "pred", Hotkey = true,
+    Callback = function(v)
+        prSet(v)
+    end,
+})

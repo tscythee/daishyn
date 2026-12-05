@@ -1,0 +1,14 @@
+-- TRECHO DE REGISTRO DA OPÇÃO; NÃO É MÓDULO AUTÔNOMO.
+-- Origem: daishyn-zoom.lua, linha 8752, source b3bce3b.
+-- Controle: button; grupo: rejoinGroup. As funções e estados chamados permanecem no código compartilhado; revisar dependências antes de reutilizar.
+
+rejoinGroup:button({Title = "Rollback", Desc = "Tenta reverter ações recentes e entrar novamente.", Emphasize = true, Confirm = true, Destructive = true, ConfirmMessage = "Deseja tentar o rollback e reentrar?", Callback = function()
+        local remote = path(RS, "Packages", "_Index", "sleitnick_knit@1.7.0", "knit", "Services", "SettingsService", "RF", "UpdateKeybind")
+        if not remote or not remote:IsA("RemoteFunction") then notify("Rollback", "Remote indisponível."); return end
+        local ok, result = pcall(remote.InvokeServer, remote, "MouseButton1", true, "Spike\226\128\139\143")
+        if not ok or result == false then notify("Rollback", "O pedido falhou ou foi recusado."); return end
+        notify("Rollback", "Pedido enviado; reentrando. O rollback não foi confirmado.")
+        task.wait(0.5)
+        local joined, err = pcall(function() game:GetService("TeleportService"):Teleport(game.PlaceId, LP) end)
+        if not joined then notify("Rollback", "Não foi possível reentrar: " .. tostring(err)) end
+    end})

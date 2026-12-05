@@ -1,0 +1,7 @@
+-- TRECHO DE REGISTRO DA OPÇÃO; NÃO É MÓDULO AUTÔNOMO.
+-- Origem: daishyn-zoom.lua, linha 8435, source b3bce3b.
+-- Controle: toggle; grupo: gFx. As funções e estados chamados permanecem no código compartilhado; revisar dependências antes de reutilizar.
+
+gFx:toggle({Title = "Efeito sem interação no jogador", Id = "fx_no_player_interaction",
+    Desc = "Supernova, BlackHole, Green Energy e TimeStop selecionados.",
+    Callback = function(v) FX.noInteraction = v end})

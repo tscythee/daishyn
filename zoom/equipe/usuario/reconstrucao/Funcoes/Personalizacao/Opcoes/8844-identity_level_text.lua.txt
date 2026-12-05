@@ -1,0 +1,6 @@
+-- TRECHO DE REGISTRO DA OPÇÃO; NÃO É MÓDULO AUTÔNOMO.
+-- Origem: daishyn-zoom.lua, linha 8844, source b3bce3b.
+-- Controle: input; grupo: gIdentity. As funções e estados chamados permanecem no código compartilhado; revisar dependências antes de reutilizar.
+
+gIdentity:input({Title = "Nível visual", Id = "identity_level_text", Value = "1", Placeholder = "Número",
+    Callback = function(v) local n = tonumber(v); if n and n >= 0 and n < 1000000 then Prot.level = tostring(math.floor(n)); protRefresh() end end})

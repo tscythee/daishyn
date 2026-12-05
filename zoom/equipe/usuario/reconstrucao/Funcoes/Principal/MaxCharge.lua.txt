@@ -1,0 +1,86 @@
+-- TRECHO DE REFERÊNCIA, NÃO É MÓDULO AUTÔNOMO.
+-- Origem: b3bce3b (source da área do usuário; SHA-256 aab240c1e5acd5c55626452202a4dc63f467723ab3ff0bf2e6682026a77ebe2e); linhas 6392–6473.
+-- Hook compartilhado com Max Serve. Depende de Cfg, Services, path, STATE, mine e notify; conflito de stack overflow relatado. Não executar isoladamente.
+
+
+local Interact = path(Services, "BallService", "RF", "Interact")
+local Serve = path(Services, "GameService", "RF", "Serve")
+local Hook = { installed = false }
+local function uninstallHook()
+    if not Hook.installed or not Hook.metatable then return true end
+    local mt,previous,wrapper=Hook.metatable,Hook.previous,Hook.wrapper
+    local ok,result=pcall(function()
+        if mt.__namecall~=wrapper then return false end
+        setreadonly(mt,false)
+        local wrote,writeError=pcall(function() mt.__namecall=previous end)
+        local locked,lockError=pcall(setreadonly,mt,true)
+        if not wrote then error(writeError) end
+        if not locked then warn("[Daishyn] Falha ao proteger a metatable: "..tostring(lockError)) end
+        return true
+    end)
+    if not ok then warn("[Daishyn] Falha ao remover hook: "..tostring(result));return false end
+    if not result then
+        warn("[Daishyn] Hook posterior detectado; a camada do Zoom permanece inativa para não removê-lo.")
+        return false
+    end
+    Hook.installed=false;Hook.metatable=nil;Hook.previous=nil;Hook.wrapper=nil
+    return true
+end
+STATE.onCleanup(function()
+    Cfg.MaxCharge=false;Cfg.MaxServe=false
+    uninstallHook()
+end)
+
+local function installHook()
+    if Hook.installed then return true end
+    if not (getrawmetatable and setreadonly and getnamecallmethod) then
+        notify("Aviso", "Seu executor não suporta hooks.")
+        return false
+    end
+    local ok, err = pcall(function()
+        local mt = getrawmetatable(game)
+        local old = mt.__namecall
+        local wrap = newcclosure or function(f) return f end
+        local replacement = wrap(function(self, ...)
+            -- Filtra o objeto antes de consultar o executor ou a geracao: a
+            -- metatable e global e tambem recebe chamadas de camera/UI.
+            if not ((Cfg.MaxCharge and Interact and self == Interact)
+                or (Cfg.MaxServe and Serve and self == Serve)) then
+                return old(self, ...)
+            end
+            if not mine() then return old(self, ...) end
+            local method = getnamecallmethod()
+            if method == "InvokeServer" then
+                if Cfg.MaxCharge and self == Interact then
+                    local args = table.pack(...)
+                    local a = args[1]
+                    if type(a) == "table" and a.Move == "Spike" then
+                        local cloned,copy=pcall(table.clone,a)
+                        if cloned and pcall(function() copy.SpecialCharge=1 end) then
+                            args[1]=copy
+                            return old(self,table.unpack(args,1,args.n))
+                        end
+                    end
+                elseif Cfg.MaxServe and self == Serve then
+                    local args = table.pack(...)
+                    if args.n >= 2 then args[2] = 5 end
+                    return old(self, table.unpack(args,1,args.n))
+                end
+            end
+            return old(self, ...)
+        end)
+        setreadonly(mt, false)
+        local wrote, writeError = pcall(function() mt.__namecall = replacement end)
+        local locked, lockError = pcall(setreadonly, mt, true)
+        if not wrote then error(writeError) end
+        Hook.metatable, Hook.previous, Hook.wrapper = mt, old, replacement
+        Hook.installed = true
+        if not locked then warn("[Daishyn] Não foi possível restaurar a proteção da metatable: " .. tostring(lockError)) end
+    end)
+    if not ok then
+        warn("[Daishyn] hook falhou: " .. tostring(err))
+        return false
+    end
+    return true
+end
+

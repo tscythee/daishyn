@@ -1,0 +1,6 @@
+-- TRECHO DE REGISTRO DA OPÇÃO; NÃO É MÓDULO AUTÔNOMO.
+-- Origem: daishyn-zoom.lua, linha 8242, source b3bce3b.
+-- Controle: dropdown; grupo: gLines. As funções e estados chamados permanecem no código compartilhado; revisar dependências antes de reutilizar.
+
+gLines:dropdown({Title = "Movimento: jogadores", Desc = "Quem recebe a linha de movimento.", Id = "lines_move_who",
+    Options = {"Inimigos", "Time", "Todos"}, Value = "Inimigos", Callback = function(v) LN.moveWho = v end})

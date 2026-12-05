@@ -1,0 +1,9 @@
+-- TRECHO DE REGISTRO DA OPÇÃO; NÃO É MÓDULO AUTÔNOMO.
+-- Origem: daishyn-zoom.lua, linha 9199, source b3bce3b.
+-- Controle: slider; grupo: gLook. As funções e estados chamados permanecem no código compartilhado; revisar dependências antes de reutilizar.
+
+gLook:slider({
+    Title = "Arredondamento", Desc = "Raio dos cantos dos cards.",
+    Id = "ui_radius", Min = 2, Max = 16, Step = 1, Value = 8,
+    Callback = function(v) UI.setRadius(v) end,
+})

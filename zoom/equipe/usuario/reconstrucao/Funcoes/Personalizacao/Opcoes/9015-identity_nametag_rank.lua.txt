@@ -1,0 +1,6 @@
+-- TRECHO DE REGISTRO DA OPÇÃO; NÃO É MÓDULO AUTÔNOMO.
+-- Origem: daishyn-zoom.lua, linha 9015, source b3bce3b.
+-- Controle: dropdown; grupo: gNameStats. As funções e estados chamados permanecem no código compartilhado; revisar dependências antes de reutilizar.
+
+gNameStats:dropdown({Title = "Rank da nametag", Id = "identity_nametag_rank", Options = choices, Value = "Bronze I",
+        Callback = function(v) NameStats.rank = v; NameStats.refresh() end})

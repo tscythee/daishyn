@@ -1,0 +1,12 @@
+-- TRECHO DE REGISTRO DA OPÇÃO; NÃO É MÓDULO AUTÔNOMO.
+-- Origem: daishyn-zoom.lua, linha 8995, source b3bce3b.
+-- Controle: button; grupo: presets. As funções e estados chamados permanecem no código compartilhado; revisar dependências antes de reutilizar.
+
+presets:button({Title = "Excluir", Callback = function()
+        local old = keys.presets[keys.presetName]
+        if not old then notify("Keybinds", "Preset não encontrado."); return end
+        keys.presets[keys.presetName] = nil
+        if not savePresets() then keys.presets[keys.presetName] = old; notify("Keybinds", "Falha ao salvar."); return end
+        refreshPresets(nil)
+        notify("Keybinds", "Preset excluído.")
+    end})

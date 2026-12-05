@@ -1,0 +1,25 @@
+-- TRECHO DE REGISTRO DA OPÇÃO; NÃO É MÓDULO AUTÔNOMO.
+-- Origem: daishyn-zoom.lua, linha 9352, source b3bce3b.
+-- Controle: button; grupo: gExport. As funções e estados chamados permanecem no código compartilhado; revisar dependências antes de reutilizar.
+
+gExport:button({
+    Title = "→ Exportar", Desc = "Copia o JSON da config escolhida.", Hotkey = false,
+    Callback = function()
+        if not needSelected() then return end
+        if type(readfile) ~= "function" then notify("Config", "Este executor não permite ler arquivos."); return end
+        local ok, raw = pcall(readfile, cfgPath(selectedCfg))
+        if not ok or type(raw) ~= "string" then notify("Config", "Não consegui ler a config escolhida."); return end
+        local decodeOk, decoded = pcall(HttpService.JSONDecode, HttpService, raw)
+        if not decodeOk or type(decoded) ~= "table" then notify("Config", "A config escolhida tem JSON inválido."); return end
+        local shared, why = sharedConfig(decoded)
+        if not shared then notify("Config", why); return end
+        local encoded, json = pcall(HttpService.JSONEncode, HttpService, shared)
+        if not encoded then notify("Config", "Não consegui montar o JSON."); return end
+        raw = json
+        local clipboard = (getgenv and getgenv().setclipboard) or (getgenv and getgenv().toclipboard)
+            or setclipboard or toclipboard
+        if type(clipboard) ~= "function" then notify("Config", "Este executor não permite copiar para a área de transferência."); return end
+        local copied = pcall(clipboard, raw)
+        notify("Config", copied and "JSON copiado. Compartilhe ou guarde o conteúdo." or "Não consegui copiar o JSON.")
+    end,
+})

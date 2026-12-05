@@ -1,0 +1,474 @@
+-- TRECHO DE REFERÊNCIA, NÃO É MÓDULO AUTÔNOMO.
+-- Origem: b3bce3b (source da área do usuário; SHA-256 aab240c1e5acd5c55626452202a4dc63f467723ab3ff0bf2e6682026a77ebe2e); linhas 3707–4176.
+-- Apresentação e identidade originais; depende de outras partes.
+
+-- ============================================================
+-- 06 | Identidade e apresentacao
+-- ============================================================
+local Prot = { conns = {}, labels = {}, applying = false, customStyle = false, style = "",
+    customLevel = false, level = "1", ogDesired = nil, ogRecords = {}, ogChildRecords = {}, styleDecor = {}, styleColor = nil, styleGradient = nil, gradientRecords = {}, masteryOn = false, masteryLevel = "1", masteryColor = Color3.fromRGB(255,191,0), masteryRecords = {}, masteryClones = {} }
+local function protDisconnect()
+    for c in pairs(Prot.conns) do c:Disconnect() end
+    table.clear(Prot.conns)
+end
+local function protWatch(signal, fn)
+    local c = signal:Connect(fn)
+    Prot.conns[c] = true
+end
+local function protNameText(text)
+    if not Cfg.ProtectOn then return text end
+    local value = text
+    for _, name in ipairs({LP.Name, LP.DisplayName}) do
+        if name and name ~= "" then value = value:gsub(esc(name), escRepl(Cfg.Name)) end
+    end
+    return value
+end
+-- Identifica um card somente por nome de usuário exato; DisplayName só quando único.
+local function cardBelongsToLocalPlayer(text)
+    local plain = tostring(text or ""):gsub("<[^>]->", ""):gsub("^%s+", ""):gsub("%s+$", "")
+    plain = plain:gsub("^@", ""):lower()
+    if plain == LP.Name:lower() then return true end
+    if LP.DisplayName == "" or plain ~= LP.DisplayName:lower() then return false end
+    for _, other in ipairs(Players:GetPlayers()) do
+        if other ~= LP and (other.Name:lower() == plain or other.DisplayName:lower() == plain) then return false end
+    end
+    return true
+end
+local function protStyleGradient(label)
+    local active = Prot.customStyle and Prot.style ~= "" and Prot.styleGradient ~= nil
+    local record = Prot.gradientRecords[label]
+    if active and not record then
+        record = {color = label.TextColor3, disabled = {}, writing = false}
+        Prot.gradientRecords[label] = record
+        record.colorConn = label:GetPropertyChangedSignal("TextColor3"):Connect(function()
+            if record.writing or Prot.gradientRecords[label] ~= record then return end
+            record.color = label.TextColor3
+            if Prot.customStyle and Prot.styleGradient then
+                record.writing = true; label.TextColor3 = Color3.new(1, 1, 1); record.writing = false
+            end
+        end)
+        local gradient = Instance.new("UIGradient")
+        gradient.Name = "DaishynStyleGradient"; gradient.Parent = label; record.gradient = gradient
+    end
+    if record and active then
+        for _, node in ipairs(label:GetChildren()) do
+            if node:IsA("UIGradient") and node ~= record.gradient and record.disabled[node] == nil then
+                record.disabled[node] = node.Enabled; node.Enabled = false
+            end
+        end
+        local data = Prot.styleGradient
+        record.gradient.Color = data.Color
+        record.gradient.Rotation = data.Rotation or 0
+        record.gradient.Offset = data.Offset or Vector2.new(0, 0)
+        if label.TextColor3 ~= Color3.new(1, 1, 1) then
+            record.writing = true; label.TextColor3 = Color3.new(1, 1, 1); record.writing = false
+        end
+    elseif record then
+        if record.colorConn then record.colorConn:Disconnect() end
+        if record.gradient then record.gradient:Destroy() end
+        for node, enabled in pairs(record.disabled) do if node.Parent then node.Enabled = enabled end end
+        label.TextColor3 = record.color
+        Prot.gradientRecords[label] = nil
+    end
+end
+local function protRender(label, entry)
+    if not label.Parent then return end
+    if entry.kind == "style" then protStyleGradient(label) end
+    local value = entry.original
+    if entry.kind == "name" and Cfg.ProtectOn then
+        value = Cfg.Name
+    elseif entry.kind == "card_username" and Cfg.ProtectOn then
+        value = Cfg.Name
+    elseif entry.kind == "card" and Cfg.ProtectOn then
+        value = protNameText(value)
+    elseif entry.kind == "style" and Prot.customStyle and Prot.style ~= "" then
+        local safeStyle = Prot.style:gsub("&", "&amp;"):gsub("<", "&lt;"):gsub(">", "&gt;")
+        -- Substitui o texto completo para evitar fragmentos de tags e sobreposição.
+        if Prot.styleGradient then
+            value = safeStyle
+        elseif typeof(Prot.styleColor) == "Color3" then
+            value = string.format('<font color="#%02X%02X%02X">%s</font>',
+                math.floor(Prot.styleColor.R*255+0.5), math.floor(Prot.styleColor.G*255+0.5), math.floor(Prot.styleColor.B*255+0.5), safeStyle)
+        else
+            local hex = entry.original:match("color%s*=%s*['\"](#[%x]+)['\"]")
+            value = hex and ('<font color="' .. hex .. '">' .. safeStyle .. '</font>') or safeStyle
+        end
+    elseif entry.kind == "level" and Prot.customLevel then
+        value = value:gsub("%d+", Prot.level, 1)
+    end
+    if label.Text ~= value then
+        entry.lastApplied = value
+        Prot.applying = true
+        label.Text = value
+        Prot.applying = false
+    end
+end
+local function protAttach(label, kind)
+    if not label or not label:IsA("TextLabel") or Prot.labels[label] then return end
+    local entry = { original = label.Text, kind = kind }
+    Prot.labels[label] = entry
+    local textConn = label:GetPropertyChangedSignal("Text"):Connect(function()
+        if Prot.applying or label.Text == entry.lastApplied then return end
+        entry.lastApplied = nil
+        entry.original = label.Text
+        protRender(label, entry)
+    end)
+    local destroyConn
+    destroyConn = label.Destroying:Connect(function()
+        Prot.labels[label] = nil
+        textConn:Disconnect()
+        destroyConn:Disconnect()
+        Prot.conns[textConn], Prot.conns[destroyConn] = nil, nil
+    end)
+    Prot.conns[textConn] = true
+    Prot.conns[destroyConn] = true
+    protRender(label, entry)
+end
+local function protRefresh()
+    for label, entry in pairs(Prot.labels) do
+        if label.Parent then
+            if entry.kind == "style" then
+                for _, name in ipairs({"EvoStyleName", "UltraStyleName"}) do
+                    local child = label:FindFirstChild(name)
+                    if child and child:IsA("GuiObject") then
+                        local record = Prot.styleDecor[child]
+                        if not record then
+                            record = {original = child.Visible, writing = false}; Prot.styleDecor[child] = record
+                            local conn = child:GetPropertyChangedSignal("Visible"):Connect(function()
+                                if record.writing then return end
+                                record.original = child.Visible
+                                if Prot.customStyle and Prot.style ~= "" and child.Visible then
+                                    record.writing = true; child.Visible = false; record.writing = false
+                                end
+                            end)
+                            Prot.conns[conn] = true
+                        end
+                        local wanted = Prot.customStyle and Prot.style ~= "" and false or record.original
+                        if Prot.customStyle and Prot.style ~= "" then wanted = false end
+                        if child.Visible ~= wanted then record.writing = true; child.Visible = wanted; record.writing = false end
+                    end
+                end
+            end
+            protRender(label, entry)
+        end
+    end
+end
+local function protBadge(icon)
+    if not icon or not icon:IsA("GuiObject") or Prot.ogDesired == nil then return end
+    local entry = Prot.ogRecords[icon]
+    if not entry then
+        entry = { original = icon.Visible, applying = false }
+        Prot.ogRecords[icon] = entry
+        local changeConn = icon:GetPropertyChangedSignal("Visible"):Connect(function()
+            if entry.applying or icon.Visible == entry.lastApplied then return end
+            entry.lastApplied = nil
+            entry.original = icon.Visible
+            if Prot.ogDesired ~= nil and icon.Visible ~= Prot.ogDesired then
+                entry.lastApplied = Prot.ogDesired
+                entry.applying = true
+                icon.Visible = Prot.ogDesired
+                entry.applying = false
+            end
+        end)
+        local destroyConn
+        destroyConn = icon.Destroying:Connect(function()
+            Prot.ogRecords[icon] = nil
+            changeConn:Disconnect()
+            destroyConn:Disconnect()
+            Prot.conns[changeConn], Prot.conns[destroyConn] = nil, nil
+        end)
+        Prot.conns[changeConn] = true
+        Prot.conns[destroyConn] = true
+    end
+    if icon.Visible ~= Prot.ogDesired then
+        entry.lastApplied = Prot.ogDesired
+        entry.applying = true
+        icon.Visible = Prot.ogDesired
+        entry.applying = false
+    end
+end
+local function protOGChild(child, wanted)
+    if not child or not child:IsA("GuiObject") then return end
+    local entry = Prot.ogChildRecords[child]
+    if not entry and Prot.ogDesired == true then
+        entry = {original = child.Visible, wanted = wanted, applying = false}
+        Prot.ogChildRecords[child] = entry
+        local changeConn = child:GetPropertyChangedSignal("Visible"):Connect(function()
+            if entry.applying then return end
+            entry.original = child.Visible
+            if Prot.ogDesired == true and child.Visible ~= entry.wanted then
+                entry.applying = true; child.Visible = entry.wanted; entry.applying = false
+            end
+        end)
+        local destroyConn
+        destroyConn = child.Destroying:Connect(function()
+            Prot.ogChildRecords[child] = nil
+            changeConn:Disconnect(); destroyConn:Disconnect()
+            Prot.conns[changeConn], Prot.conns[destroyConn] = nil, nil
+        end)
+        Prot.conns[changeConn], Prot.conns[destroyConn] = true, true
+    end
+    if not entry then return end
+    entry.wanted = wanted
+    if Prot.ogDesired == true then
+        if child.Visible ~= wanted then entry.applying = true; child.Visible = wanted; entry.applying = false end
+    elseif child.Visible == entry.wanted then
+        entry.applying = true; child.Visible = entry.original; entry.applying = false
+    end
+end
+local function protMasteryProperty(instance, field, desired)
+    if not instance then return end
+    local fields = Prot.masteryRecords[instance]
+    if not fields then fields = {}; Prot.masteryRecords[instance] = fields end
+    local record = fields[field]
+    if not record and Prot.masteryOn then
+        local ok, original = pcall(function() return instance[field] end)
+        if not ok then return end
+        record = {original = original, writing = false, desired = desired}
+        fields[field] = record
+        local conn = instance:GetPropertyChangedSignal(field):Connect(function()
+            if record.writing or instance[field] == record.applied then return end
+            record.original = instance[field]
+            if Prot.masteryOn and instance[field] ~= record.desired then
+                record.applied = record.desired
+                record.writing = true; instance[field] = record.desired; record.writing = false
+            end
+        end)
+        Prot.conns[conn] = true
+    end
+    if not record then return end
+    record.desired = desired
+    local target = if Prot.masteryOn then desired else record.original
+    if instance[field] ~= target then
+        record.applied = target
+        record.writing = true; instance[field] = target; record.writing = false
+    end
+end
+-- Usa a estrela do jogo quando disponível; fornece uma alternativa quando o
+-- estilo não cria LevelIcon ou a referência original não está carregada.
+local function makeMasteryIcon(styleName, original, name)
+    local source = original or path(RS, "Assets", "Misc", "Nametag", "Container", "StyleName", "LevelIcon")
+    local copy
+    if source and source:IsA("GuiObject") then
+        local ok, result = pcall(function() return source:Clone() end)
+        if ok then copy = result end
+    end
+    if not copy then
+        copy = Instance.new("TextLabel")
+        copy.BackgroundTransparency = 1
+        copy.Text = "★"
+        copy.Font = Enum.Font.GothamBold
+        copy.TextScaled = true
+        copy.TextStrokeTransparency = 0
+        copy.Size = UDim2.fromOffset(24, 24)
+        copy.Position = UDim2.new(1, 2, 0.5, -12)
+        local title = Instance.new("TextLabel")
+        title.Name = "Title"; title.BackgroundTransparency = 1
+        title.Size = UDim2.fromScale(1, 1); title.TextScaled = true
+        title.Font = Enum.Font.GothamBold; title.TextColor3 = Color3.new(1, 1, 1)
+        title.TextStrokeColor3 = Color3.new(0, 0, 0); title.TextStrokeTransparency = 0
+        title.Parent = copy
+    end
+    copy.Name = name
+    copy.Visible = true
+    copy.ZIndex = math.max(copy.ZIndex, styleName.ZIndex + 1)
+    -- A estrela é irmã do texto: alguns estilos escondem ou recortam seus filhos.
+    copy.Parent = styleName.Parent
+    local title = copy:FindFirstChild("Title")
+    if title and title:IsA("GuiObject") then title.ZIndex = math.max(title.ZIndex, copy.ZIndex + 1) end
+    return copy
+end
+local function placeMasteryIcon(icon, styleName)
+    local parent = styleName and styleName.Parent
+    if not parent or not parent:IsA("GuiObject") then return end
+    local area, box = parent.AbsoluteSize, styleName.AbsoluteSize
+    if area.X <= 0 or area.Y <= 0 or box.Y <= 0 then return end
+    local textWidth = styleName:IsA("TextLabel") and math.min(styleName.TextBounds.X, box.X) or box.X
+    if textWidth <= 0 then textWidth = box.X end
+    local left = styleName.AbsolutePosition.X - parent.AbsolutePosition.X
+    if styleName:IsA("TextLabel") then
+        if styleName.TextXAlignment == Enum.TextXAlignment.Center then left += (box.X-textWidth)*0.5
+        elseif styleName.TextXAlignment == Enum.TextXAlignment.Right then left += box.X-textWidth end
+    end
+    local size = math.max(12, math.min(box.Y * 0.9, area.Y * 0.65))
+    local top = styleName.AbsolutePosition.Y - parent.AbsolutePosition.Y + box.Y * 0.55
+    icon.AnchorPoint = Vector2.new(0, 0.5)
+    icon.Position = UDim2.fromScale((left + textWidth + 2) / area.X, top / area.Y)
+    icon.Size = UDim2.fromScale(size / area.X, size / area.Y)
+end
+
+local function colorMasteryIcon(icon, color)
+    if icon:IsA("ImageLabel") or icon:IsA("ImageButton") then
+        icon.ImageColor3 = color; icon.ImageTransparency = 0
+    elseif icon:IsA("TextLabel") or icon:IsA("TextButton") then
+        icon.TextColor3 = color; icon.TextTransparency = 0
+    end
+end
+
+local function protMastery(icon, styleName)
+    if not styleName then return end
+    if icon and icon:IsA("GuiObject") then protMasteryProperty(icon, "Visible", false) end
+    local copy = Prot.masteryClones[styleName]
+    if not Prot.masteryOn then
+        if copy then copy:Destroy(); Prot.masteryClones[styleName] = nil end
+        return
+    end
+    if not copy or not copy.Parent then
+        local source = icon or path(RS, "Assets", "Misc", "Nametag", "Container", "StyleName", "LevelIcon")
+        if not source or not source:IsA("GuiObject") then return end
+        local ok, result = pcall(function() return source:Clone() end)
+        if not ok or not result then return end
+        copy = result
+        copy.Name = "DaishynMasteryIcon"
+        copy.Parent = styleName
+        Prot.masteryClones[styleName] = copy
+    end
+    copy.Visible = true
+    if copy:IsA("ImageLabel") or copy:IsA("ImageButton") then copy.ImageColor3 = Prot.masteryColor end
+    local title = copy:FindFirstChild("Title")
+    if title and (title:IsA("TextLabel") or title:IsA("TextButton")) then title.Text = tostring(Prot.masteryLevel); title.Visible = true end
+end
+local function protNametag()
+    if not mine() then return end
+    local char = LP.Character
+    local tag = char and char:FindFirstChild("Nametag", true)
+    local container = tag and tag:FindFirstChild("Container")
+    protAttach(tag and tag:FindFirstChild("PlayerName"), "name")
+    local styleName = container and container:FindFirstChild("StyleName")
+    protAttach(styleName, "style")
+    protMastery(styleName and styleName:FindFirstChild("LevelIcon"), styleName)
+    protAttach(container and container:FindFirstChild("PlayerLvl"), "level")
+    local icon = container and container:FindFirstChild("NametagIcon")
+    protBadge(icon)
+    protOGChild(icon and icon:FindFirstChild("Text"), true)
+    protOGChild(icon and icon:FindFirstChild("Image"), false)
+    protRefresh()
+end
+local function protCandidate(node)
+    if node:IsDescendantOf(v2Shell.gui) or not node:IsA("TextLabel") then return end
+    local ancestor = node.Parent
+    while ancestor and ancestor ~= LP do
+        if ancestor.Name == "FlashPlayerCardFrame" and node.Name == "Username" then
+            if cardBelongsToLocalPlayer(node.Text) then
+                protAttach(node, "card_username")
+            end
+            return
+        end
+        -- Só altera a linha da tabela quando o contêiner identifica esta conta.
+        local parent = ancestor.Parent
+        if parent and (parent.Name == "Scoreboard" or parent.Name == "Leaderboard" or parent.Name == "PlayerList")
+            and (ancestor.Name == LP.Name or ancestor.Name == tostring(LP.UserId))
+            and (node.Name == "Username" or node.Name == "PlayerName") then
+            protAttach(node, "card")
+            return
+        end
+        if ancestor.Name == "Notifications" then
+            local text = node.Text or ""
+            if plainFind(text, LP.Name) then protAttach(node, "card") end
+            return
+        end
+        ancestor = parent
+    end
+end
+local function protCard()
+    local persistent = path(LP:FindFirstChild("PlayerGui"), "Interface", "Persistent")
+    if persistent then
+        for _, frame in ipairs(persistent:GetChildren()) do
+            if frame.Name == "FlashPlayerCardFrame" then
+                local u = frame:FindFirstChild("Username", true)
+                if u then protCandidate(u) end
+            end
+        end
+    end
+end
+local function protStart()
+    protDisconnect()
+    local gui = LP:FindFirstChild("PlayerGui")
+    if gui then
+        for _, node in ipairs(gui:GetDescendants()) do protCandidate(node) end
+        protWatch(gui.DescendantAdded, function(node)
+            if node:IsDescendantOf(v2Shell.gui) then return end
+            if node:IsA("TextLabel") then
+                protCandidate(node)
+                -- Em muitos cards o texto é definido depois da criação do label.
+                if node.Name == "Username" and not Prot.labels[node] then
+                    local c; c = node:GetPropertyChangedSignal("Text"):Connect(function()
+                        if Prot.labels[node] or not node.Parent then c:Disconnect(); Prot.conns[c] = nil; return end
+                        protCandidate(node)
+                        if Prot.labels[node] then c:Disconnect(); Prot.conns[c] = nil end
+                    end)
+                    Prot.conns[c] = true
+                end
+            end
+        end)
+    end
+    local charConn
+    local function attachCharacter(char)
+        if charConn then charConn:Disconnect() end
+        protNametag()
+        charConn = char.DescendantAdded:Connect(function(node)
+            if node.Name == "Nametag" or node.Name == "PlayerName" or node.Name == "StyleName" or node.Name == "PlayerLvl" or node.Name == "NametagIcon" or node.Name == "EvoStyleName" or node.Name == "UltraStyleName" or node.Name == "LevelIcon" or (node.Name == "Title" and node.Parent and node.Parent.Name == "LevelIcon") or ((node.Name == "Text" or node.Name == "Image") and node.Parent and node.Parent.Name == "NametagIcon") then
+                task.defer(protNametag)
+            end
+        end)
+    end
+    STATE.onCleanup(function() if charConn then charConn:Disconnect(); charConn = nil end end)
+    if LP.Character then attachCharacter(LP.Character) end
+    protWatch(LP.CharacterAdded, attachCharacter)
+end
+local function setProtect(on)
+    Cfg.ProtectOn = on and true or false
+    if not Cfg.ProtectOn then
+        -- Recupera também a nametag que uma sessão anterior já deixou modificada.
+        local tag = LP.Character and LP.Character:FindFirstChild("Nametag")
+        local label = tag and tag:FindFirstChild("PlayerName")
+        local entry = label and Prot.labels[label]
+        if entry and entry.original == Cfg.Name then entry.original = LP.Name end
+    end
+    protRefresh()
+    if Cfg.ProtectOn then protCard() end
+    if Prot.tabRefresh then Prot.tabRefresh() end
+end
+protStart()
+-- O jogo pode atualizar a nametag após a troca de estilo ou recriação do personagem.
+task.spawn(function()
+    while mine() do
+        if Prot.masteryOn then
+            local character = LP.Character
+            local tag = character and character:FindFirstChild("Nametag", true)
+            local container = tag and tag:FindFirstChild("Container")
+            local styleName = container and container:FindFirstChild("StyleName")
+            if styleName then protMastery(styleName:FindFirstChild("LevelIcon"), styleName) end
+        end
+        task.wait(0.25)
+    end
+end)
+STATE.onCleanup(function()
+    protDisconnect()
+    for label, entry in pairs(Prot.labels) do
+        if label.Parent then pcall(function() label.Text = entry.original end) end
+    end
+    for icon, entry in pairs(Prot.ogRecords) do
+        if icon.Parent then pcall(function() icon.Visible = entry.original end) end
+    end
+    table.clear(Prot.labels)
+    table.clear(Prot.ogRecords)
+    for instance, fields in pairs(Prot.masteryRecords) do
+        if instance.Parent then for field, record in pairs(fields) do pcall(function() instance[field] = record.original end) end end
+    end
+    table.clear(Prot.masteryRecords)
+    for _, copy in pairs(Prot.masteryClones) do pcall(function() copy:Destroy() end) end
+    table.clear(Prot.masteryClones)
+    for child, entry in pairs(Prot.ogChildRecords) do
+        if child.Parent and child.Visible == entry.wanted then pcall(function() child.Visible = entry.original end) end
+    end
+    table.clear(Prot.ogChildRecords)
+    for child, entry in pairs(Prot.styleDecor) do
+        if child.Parent then pcall(function() child.Visible = entry.original end) end
+    end
+    table.clear(Prot.styleDecor)
+    Prot.customStyle = false
+    for label in pairs(Prot.gradientRecords) do if label.Parent then protStyleGradient(label) end end
+    table.clear(Prot.gradientRecords)
+end)
+

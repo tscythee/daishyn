@@ -1,0 +1,42 @@
+-- TRECHO DE REFERÊNCIA, NÃO É MÓDULO AUTÔNOMO.
+-- Origem: b3bce3b (source da área do usuário; SHA-256 aab240c1e5acd5c55626452202a4dc63f467723ab3ff0bf2e6682026a77ebe2e); linhas 6823–6859.
+-- Depende de Cfg, LP, RS, RunService, STATE e mine; reproduz a lógica e limpeza originais.
+
+local LF = { conn=nil, generation=0 }
+local function lfStop()
+    LF.generation += 1
+    if LF.conn then LF.conn:Disconnect();LF.conn=nil end
+end
+local function leadFeet()
+    if not Cfg.LeadFeet then return end
+    local char=LP.Character
+    local root=char and char.PrimaryPart
+    local hum=char and char:FindFirstChildOfClass("Humanoid")
+    if not root or not hum or hum.Health<=0 or hum.FloorMaterial~=Enum.Material.Air then return end
+    lfStop()
+    local generation=LF.generation
+    local meta={Acceleration=-10000,TerminalVelocity=-300,Duration=2}
+    -- Efeito visual e metadados não devem atrasar o início da queda.
+    task.spawn(function()
+        local ok,mod=pcall(function() return require(RS.Content.Ability.LeadFeet) end)
+        if not mine() or generation~=LF.generation then return end
+        if ok and type(mod)=="table" and type(mod.Metadata)=="table" then
+            local m=mod.Metadata
+            if type(m.Acceleration)=="number" then meta.Acceleration=m.Acceleration end
+            if type(m.TerminalVelocity)=="number" then meta.TerminalVelocity=m.TerminalVelocity end
+            if type(m.Duration)=="number" and m.Duration>0 then meta.Duration=m.Duration end
+        end
+        pcall(function() require(RS.Content.Effect):Play("LeadFeetFX")({Player=LP}) end)
+    end)
+    local startedAt=os.clock()
+    LF.conn=RunService.Heartbeat:Connect(function(dt)
+        if not mine() or not Cfg.LeadFeet or generation~=LF.generation or LP.Character~=char
+            or not root.Parent or not hum.Parent or hum.Health<=0
+            or hum.FloorMaterial~=Enum.Material.Air or os.clock()-startedAt>=meta.Duration then lfStop();return end
+        local v=root.AssemblyLinearVelocity
+        root.AssemblyLinearVelocity=Vector3.new(v.X,math.max(v.Y+meta.Acceleration*math.min(dt,0.1),meta.TerminalVelocity),v.Z)
+    end)
+end
+STATE.connect(LP.CharacterAdded,lfStop)
+STATE.onCleanup(lfStop)
+

@@ -1,0 +1,5 @@
+-- TRECHO DE REGISTRO DA OPÇÃO; NÃO É MÓDULO AUTÔNOMO.
+-- Origem: daishyn-zoom.lua, linha 8535, source b3bce3b.
+-- Controle: slider; grupo: gList. As funções e estados chamados permanecem no código compartilhado; revisar dependências antes de reutilizar.
+
+gList:slider({Title="Velocidade RGB", Desc="Velocidade de variação das cores.", Id="fx_rgb_speed", Min=0.25, Max=3, Step=0.25, Value=1, Callback=function(v) FXPalette.rgbSpeed=math.clamp(tonumber(v) or 1,0.25,3) end})

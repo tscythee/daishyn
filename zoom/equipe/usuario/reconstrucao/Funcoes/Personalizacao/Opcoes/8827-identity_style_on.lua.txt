@@ -1,0 +1,6 @@
+-- TRECHO DE REGISTRO DA OPÇÃO; NÃO É MÓDULO AUTÔNOMO.
+-- Origem: daishyn-zoom.lua, linha 8827, source b3bce3b.
+-- Controle: toggle; grupo: gIdentity. As funções e estados chamados permanecem no código compartilhado; revisar dependências antes de reutilizar.
+
+gIdentity:toggle({Title = "Personalizar estilo", Id = "identity_style_on",
+    Callback = function(v) Prot.customStyle = v; protRefresh() end})

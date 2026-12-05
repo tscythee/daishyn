@@ -1,0 +1,44 @@
+-- TRECHO DE REFERÊNCIA, NÃO É MÓDULO AUTÔNOMO.
+-- Origem: b3bce3b (source da área do usuário; SHA-256 aab240c1e5acd5c55626452202a4dc63f467723ab3ff0bf2e6682026a77ebe2e); linhas 2565–2604.
+-- Estado e resolução dos serviços originais; dependências externas não copiadas.
+
+-- ============================================================
+-- 03 | Recursos e configuracao em memoria
+-- ============================================================
+local RS = game:GetService("ReplicatedStorage")
+
+local function path(root, ...)
+    local cur = root
+    for _, n in ipairs({ ... }) do
+        if not cur then return nil end
+        cur = cur:FindFirstChild(n)
+    end
+    return cur
+end
+
+local Services    = path(RS, "Packages", "_Index", "sleitnick_knit@1.7.0", "knit", "Services")
+local HitGround   = path(Services, "BallService", "RE", "HitGround")
+local OnFlashCard = path(Services, "PlayerCardService", "RE", "OnFlashCard")
+local Assets      = RS:FindFirstChild("Assets")
+
+local Cfg = {
+    Effect = "SupernovaScoreEffect", EffectOn = false, EffectRandom = false,
+    Ball   = "ClassicBall",          BallOn   = false, BallRandom   = false,
+    Jersey = "DragonTuxedoJersey",   JerseyOn = false,
+    Card   = "UltimateChampionPlayerCard", CardOn = false, CardRandom = false,
+    Name   = "Daishyn",                ProtectOn = false,
+}
+
+local function pick(list)
+    if #list > 0 then return list[math.random(1, #list)] end
+    return nil
+end
+local function plainFind(s, sub)
+    return string.find(string.upper(s), string.upper(sub), 1, true) ~= nil
+end
+local function esc(s) return (s:gsub("%p", "%%%0")) end
+local function escRepl(s) return (s:gsub("%%", "%%%%")) end
+local function notify(title, content)
+    if UI and UI.notify then pcall(UI.notify, title, UI.tr(content or "")) end
+end
+

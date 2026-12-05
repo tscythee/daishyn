@@ -1,0 +1,8 @@
+-- TRECHO DE REGISTRO DA OPÇÃO; NÃO É MÓDULO AUTÔNOMO.
+-- Origem: daishyn-zoom.lua, linha 8712, source b3bce3b.
+-- Controle: button; grupo: gCard. As funções e estados chamados permanecem no código compartilhado; revisar dependências antes de reutilizar.
+
+gCard:button({
+    Title = "Testar Card", Desc = "Mostra o card agora.",
+    Callback = function() task.spawn(cardFire) end,
+})

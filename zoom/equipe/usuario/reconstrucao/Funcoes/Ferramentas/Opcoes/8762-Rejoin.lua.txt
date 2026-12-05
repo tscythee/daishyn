@@ -1,0 +1,12 @@
+-- TRECHO DE REGISTRO DA OPÇÃO; NÃO É MÓDULO AUTÔNOMO.
+-- Origem: daishyn-zoom.lua, linha 8762, source b3bce3b.
+-- Controle: button; grupo: rejoinGroup. As funções e estados chamados permanecem no código compartilhado; revisar dependências antes de reutilizar.
+
+rejoinGroup:button({Title = "Rejoin", Desc = "Abre uma confirmação antes de reentrar no servidor.", Emphasize = true, Confirm = true, ConfirmMessage = "Deseja entrar novamente no servidor?", Callback = function()
+    local service = game:GetService("TeleportService")
+    local ok, err = pcall(function()
+        if game.JobId ~= "" then service:TeleportToPlaceInstance(game.PlaceId, game.JobId, LP)
+        else service:Teleport(game.PlaceId, LP) end
+    end)
+    if not ok then notify("Reentrar", "Não foi possível reentrar: " .. tostring(err)) end
+end})

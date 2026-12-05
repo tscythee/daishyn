@@ -1,0 +1,6 @@
+-- TRECHO DE REGISTRO DA OPÇÃO; NÃO É MÓDULO AUTÔNOMO.
+-- Origem: daishyn-zoom.lua, linha 8825, source b3bce3b.
+-- Controle: input; grupo: gIdentity. As funções e estados chamados permanecem no código compartilhado; revisar dependências antes de reutilizar.
+
+gIdentity:input({Title = "Estilo visual", Id = "identity_style_text", Value = "", Placeholder = "Nome do estilo",
+    Callback = function(v) Prot.style = tostring(v):sub(1, 80); Prot.styleColor = nil; Prot.styleGradient = nil; protRefresh() end})

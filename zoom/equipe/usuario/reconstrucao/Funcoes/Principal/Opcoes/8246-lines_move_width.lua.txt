@@ -1,0 +1,6 @@
+-- TRECHO DE REGISTRO DA OPÇÃO; NÃO É MÓDULO AUTÔNOMO.
+-- Origem: daishyn-zoom.lua, linha 8246, source b3bce3b.
+-- Controle: slider; grupo: gLines. As funções e estados chamados permanecem no código compartilhado; revisar dependências antes de reutilizar.
+
+gLines:slider({Title = "Movimento: espessura", Id = "lines_move_width", Min = 0.05, Max = 1, Step = 0.05, TypeStep = 0.01, Value = 0.1,
+    Callback = function(v) LN.moveWidth = v end})

@@ -1,0 +1,5 @@
+-- TRECHO DE REGISTRO DA OPÇÃO; NÃO É MÓDULO AUTÔNOMO.
+-- Origem: daishyn-zoom.lua, linha 8373, source b3bce3b.
+-- Controle: button; grupo: gPerf. As funções e estados chamados permanecem no código compartilhado; revisar dependências antes de reutilizar.
+
+gPerf:button({Title="Desativar Ultra Fast Mode",Callback=function() setUltra(false) end})

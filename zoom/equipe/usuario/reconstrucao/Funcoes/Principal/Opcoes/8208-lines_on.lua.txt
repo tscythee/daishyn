@@ -1,0 +1,9 @@
+-- TRECHO DE REGISTRO DA OPÇÃO; NÃO É MÓDULO AUTÔNOMO.
+-- Origem: daishyn-zoom.lua, linha 8208, source b3bce3b.
+-- Controle: toggle; grupo: gLines. As funções e estados chamados permanecem no código compartilhado; revisar dependências antes de reutilizar.
+
+gLines:toggle({
+    Title = "Linhas nos Inimigos", Desc = "Mostra pra onde cada jogador está olhando e se movendo.",
+    Id = "lines_on", Hotkey = true,
+    Callback = function(v) LN.face = v; lnSet() end,
+})

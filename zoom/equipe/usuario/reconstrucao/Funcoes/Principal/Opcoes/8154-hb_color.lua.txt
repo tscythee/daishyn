@@ -1,0 +1,15 @@
+-- TRECHO DE REGISTRO DA OPÇÃO; NÃO É MÓDULO AUTÔNOMO.
+-- Origem: daishyn-zoom.lua, linha 8154, source b3bce3b.
+-- Controle: dropdown; grupo: gHit. As funções e estados chamados permanecem no código compartilhado; revisar dependências antes de reutilizar.
+
+gHit:dropdown({
+    Title = "Cor do Hitbox", Desc = "Cor da esfera.",
+    Id = "hb_color", Options = HB_COLOR_NAMES, Value = "Laranja",
+    Callback = function(v)
+        local c = HB_COLORS[v]
+        if c then
+            HB.color, HB.transp = c[1], c[2]
+            hbApply()
+        end
+    end,
+})

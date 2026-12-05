@@ -1,0 +1,9 @@
+-- TRECHO DE REGISTRO DA OPÇÃO; NÃO É MÓDULO AUTÔNOMO.
+-- Origem: daishyn-zoom.lua, linha 9209, source b3bce3b.
+-- Controle: dropdown; grupo: gLook. As funções e estados chamados permanecem no código compartilhado; revisar dependências antes de reutilizar.
+
+gLook:dropdown({
+    Title = "Animações", Desc = "Desligadas, Suaves ou Completas (com brilho e hover).",
+    Id = "ui_anim", Options = { "Desligadas", "Suaves", "Completas" }, Value = "Completas",
+    Callback = function(v) UI.setAnim(v) end,
+})

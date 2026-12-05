@@ -1,0 +1,14 @@
+-- TRECHO DE REGISTRO DA OPÇÃO; NÃO É MÓDULO AUTÔNOMO.
+-- Origem: daishyn-zoom.lua, linha 8253, source b3bce3b.
+-- Controle: toggle; grupo: gPerf. As funções e estados chamados permanecem no código compartilhado; revisar dependências antes de reutilizar.
+
+gPerf:toggle({
+    Title = "Anti-Lag", Desc = "Aplica as categorias selecionadas abaixo.",
+    Id = "antilag", Hotkey = true,
+    Callback = function(v)
+        Cfg.AntiLag = v
+        if not v then alRestore() end
+        if setSceneAntiLag then setSceneAntiLag(Cfg.AntiLag and AL.opts.scene) end
+        if v then alRefresh() end
+    end,
+})

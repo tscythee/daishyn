@@ -1,0 +1,9 @@
+-- TRECHO DE REGISTRO DA OPÇÃO; NÃO É MÓDULO AUTÔNOMO.
+-- Origem: daishyn-zoom.lua, linha 8237, source b3bce3b.
+-- Controle: toggle; grupo: gLines. As funções e estados chamados permanecem no código compartilhado; revisar dependências antes de reutilizar.
+
+gLines:toggle({
+    Title = "Linha de movimento", Desc = "Mostra para onde o jogador está se movendo, independentemente da direção.",
+    Id = "lines_move", Value = false,
+    Callback = function(v) LN.move = v; lnSet() end,
+})

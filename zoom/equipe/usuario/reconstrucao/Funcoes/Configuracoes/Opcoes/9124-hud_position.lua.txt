@@ -1,0 +1,5 @@
+-- TRECHO DE REGISTRO DA OPÇÃO; NÃO É MÓDULO AUTÔNOMO.
+-- Origem: daishyn-zoom.lua, linha 9124, source b3bce3b.
+-- Controle: dropdown; grupo: hudGroup. As funções e estados chamados permanecem no código compartilhado; revisar dependências antes de reutilizar.
+
+hudGroup:dropdown({Title="Posição do HUD",Id="hud_position",Options={"Esquerda","Centro","Direita"},Value="Centro",Callback=function(v) v2Shell.setHudPreference('position',v) end})

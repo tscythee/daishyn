@@ -1,0 +1,12 @@
+-- TRECHO DE REGISTRO DA OPÇÃO; NÃO É MÓDULO AUTÔNOMO.
+-- Origem: daishyn-zoom.lua, linha 8616, source b3bce3b.
+-- Controle: dropdown; grupo: gBall. As funções e estados chamados permanecem no código compartilhado; revisar dependências antes de reutilizar.
+
+gBall:dropdown({
+    Title = "Skin da bola", Desc = "Pesquise ou favorite com a estrela.",
+    Id = "ball_sel", Options = balls, Value = Cfg.Ball, Favorites = true, Refresh = function() return Catalog.refresh("Ball") end,
+    Callback = function(v)
+        Cfg.Ball = v
+        if Cfg.BallOn then ballApplyAll() end
+    end,
+})

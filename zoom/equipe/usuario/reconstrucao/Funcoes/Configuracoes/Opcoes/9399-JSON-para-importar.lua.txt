@@ -1,0 +1,8 @@
+-- TRECHO DE REGISTRO DA OPÇÃO; NÃO É MÓDULO AUTÔNOMO.
+-- Origem: daishyn-zoom.lua, linha 9399, source b3bce3b.
+-- Controle: input; grupo: gExport. As funções e estados chamados permanecem no código compartilhado; revisar dependências antes de reutilizar.
+
+gExport:input({
+    Title = "JSON para importar", Desc = "Cole aqui o conteúdo copiado do arquivo .json.",
+    NoConfig = true, Placeholder = "Cole o JSON aqui", Value = "",
+})

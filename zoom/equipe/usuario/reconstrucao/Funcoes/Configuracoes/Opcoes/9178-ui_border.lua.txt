@@ -1,0 +1,12 @@
+-- TRECHO DE REGISTRO DA OPÇÃO; NÃO É MÓDULO AUTÔNOMO.
+-- Origem: daishyn-zoom.lua, linha 9178, source b3bce3b.
+-- Controle: dropdown; grupo: gColors. As funções e estados chamados permanecem no código compartilhado; revisar dependências antes de reutilizar.
+
+gColors:dropdown({
+    Title = "Cor das bordas", Desc = "Contorno da janela e dos cards.",
+    Id = "ui_border", Options = { "Padrão", "Branco", "Cinza", "Roxo", "Azul" }, Value = "Padrão",
+    Callback = function(v)
+        chosen.border = v
+        applyColors()
+    end,
+})

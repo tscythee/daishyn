@@ -1,0 +1,5 @@
+-- TRECHO DE REGISTRO DA OPÇÃO; NÃO É MÓDULO AUTÔNOMO.
+-- Origem: daishyn-zoom.lua, linha 8961, source b3bce3b.
+-- Controle: button; grupo: group. As funções e estados chamados permanecem no código compartilhado; revisar dependências antes de reutilizar.
+
+group:button({Title = "Limpar campos", Desc = "Não altera controles do jogo.", Callback = function() setDraft({}) end})

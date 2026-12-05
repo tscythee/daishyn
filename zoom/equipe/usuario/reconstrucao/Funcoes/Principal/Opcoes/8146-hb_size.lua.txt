@@ -1,0 +1,12 @@
+-- TRECHO DE REGISTRO DA OPÇÃO; NÃO É MÓDULO AUTÔNOMO.
+-- Origem: daishyn-zoom.lua, linha 8146, source b3bce3b.
+-- Controle: slider; grupo: gHit. As funções e estados chamados permanecem no código compartilhado; revisar dependências antes de reutilizar.
+
+gHit:slider({
+    Title = "Tamanho do Hitbox", Desc = "Alcance em studs (máx. 20). Toque no número pra digitar.",
+    Id = "hb_size", Min = 0, Max = 20, Step = 0.1, TypeStep = 0.1, Value = 5,
+    Callback = function(v)
+        HB.size = v
+        hbApply()
+    end,
+})

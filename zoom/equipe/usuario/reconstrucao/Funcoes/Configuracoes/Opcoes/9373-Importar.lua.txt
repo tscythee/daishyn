@@ -1,0 +1,30 @@
+-- TRECHO DE REGISTRO DA OPÇÃO; NÃO É MÓDULO AUTÔNOMO.
+-- Origem: daishyn-zoom.lua, linha 9373, source b3bce3b.
+-- Controle: button; grupo: gExport. As funções e estados chamados permanecem no código compartilhado; revisar dependências antes de reutilizar.
+
+gExport:button({
+    Title = "Importar", Desc = "Cria e carrega uma config usando o JSON abaixo e o nome acima.", Hotkey = false, PassRow = true,
+    Callback = function(row)
+        local name = cleanName(cfgNameInput:Get())
+        if name == "" then notify("Config", "Digite um nome para a config importada."); return end
+        if cfgExists(name) then notify("Config", "Já existe uma config com esse nome."); return end
+        local raw = importBox and importBox:Get() or ""
+        if raw == "" then notify("Config", "Cole o conteúdo JSON no campo abaixo."); return end
+        if #raw > 1000000 then notify("Config", "O JSON é grande demais."); return end
+        local ok, data = pcall(HttpService.JSONDecode, HttpService, raw)
+        if not ok or type(data) ~= "table" or not raw:match("^%s*{") then notify("Config", "JSON inválido: cole um objeto de configuração."); return end
+        local shared, why = sharedConfig(data)
+        if not shared then notify("Config", why); return end
+        local encoded, clean = pcall(HttpService.JSONEncode, HttpService, shared.values)
+        if not encoded then notify("Config", "Não consegui preparar a importação."); return end
+        local count = 0; for _ in pairs(shared.values) do count += 1 end
+        UI.confirm("Importar", UI.lang=="English" and ("Import " .. count .. " visual options into " .. name .. "?") or ("Importar " .. count .. " opções visuais para " .. name .. "?"), function()
+            if cfgExists(name) then notify("Config", "Já existe uma config com esse nome."); return end
+            if not fsReady() or type(writefile) ~= "function" then notify("Config", "Este executor não permite salvar arquivos."); return end
+            local wrote = pcall(writefile, cfgPath(name), clean)
+            if not wrote then notify("Config", "Não consegui salvar a config importada."); return end
+            refreshCfgList(name);importBox:Set("");loadConfig(name)
+        end)
+
+    end,
+})

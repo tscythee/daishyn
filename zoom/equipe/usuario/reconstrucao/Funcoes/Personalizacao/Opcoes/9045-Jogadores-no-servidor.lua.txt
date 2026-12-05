@@ -1,0 +1,6 @@
+-- TRECHO DE REGISTRO DA OPÇÃO; NÃO É MÓDULO AUTÔNOMO.
+-- Origem: daishyn-zoom.lua, linha 9045, source b3bce3b.
+-- Controle: dropdown; grupo: group. As funções e estados chamados permanecem no código compartilhado; revisar dependências antes de reutilizar.
+
+group:dropdown({Title = "Jogadores no servidor", NoConfig = true, Options = names, Value = "Selecionar...", Refresh = onlineNames,
+        Callback = function(value) query = value; requestPreview(query) end})

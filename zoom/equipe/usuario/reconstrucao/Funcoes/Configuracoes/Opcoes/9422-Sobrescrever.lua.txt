@@ -1,0 +1,14 @@
+-- TRECHO DE REGISTRO DA OPÇÃO; NÃO É MÓDULO AUTÔNOMO.
+-- Origem: daishyn-zoom.lua, linha 9422, source b3bce3b.
+-- Controle: button; grupo: gCfg. As funções e estados chamados permanecem no código compartilhado; revisar dependências antes de reutilizar.
+
+gCfg:button({
+    Title = "Sobrescrever", Desc = "Atualiza a escolhida com as opções atuais.", PassRow = true,
+    Callback = function(row)
+        if not needSelected() then return end
+        local name=selectedCfg
+        UI.confirm("Sobrescrever", UI.lang=="English" and ("Update configuration " .. name .. "?") or ("Deseja atualizar a configuração " .. name .. "?"), function()
+            if saveConfig(name) then notify("Config", UI.trf("Atualizada: %s", name)) end
+        end, true)
+    end,
+})

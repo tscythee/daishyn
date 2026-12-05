@@ -1,0 +1,9 @@
+-- TRECHO DE REGISTRO DA OPÇÃO; NÃO É MÓDULO AUTÔNOMO.
+-- Origem: daishyn-zoom.lua, linha 8213, source b3bce3b.
+-- Controle: dropdown; grupo: gLines. As funções e estados chamados permanecem no código compartilhado; revisar dependências antes de reutilizar.
+
+gLines:dropdown({
+    Title = "Mostrar", Desc = "Quem recebe a linha.",
+    Id = "lines_who", Options = { "Inimigos", "Time", "Todos" }, Value = "Inimigos",
+    Callback = function(v) LN.who = v end,
+})

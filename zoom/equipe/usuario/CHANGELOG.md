@@ -143,6 +143,13 @@
 - O monitor de erros agora tenta mostrar início e resumo em um painel local, além do console, para facilitar a verificação quando a saída do executor não aparecer no F9. O botão X fecha a coleta e o painel. Não adiciona hooks, gravação ou envio de dados.
 - Validação: análise sintática Luau e revisão estática; não executado no Roblox/executor. O painel depende de PlayerGui e o monitor ainda depende dos eventos LogService, cuja disponibilidade pode variar.
 
+## 2026-12-05 — Organização da source para reconstrução
+
+- Preservados em `Sistemas/Referencia` blocos da source original com identificação de linhas e hash; o registro completo de abas está em `GUI/Registro-original-das-abas.lua.txt`. Separados recortes operacionais iniciais de Max Charge, Max Serve e Pés de Chumbo.
+- Extraídos 147 registros de opções com título ou ID, organizados pela região da aba de origem em `Funcoes/<aba>/Opcoes`. São trechos literais com callbacks, não módulos executáveis; a classificação e controles dinâmicos exigem conferência manual.
+- A separação completa por implementação, verificação individual, adaptação de dependências e testes ainda estão pendentes. O Max Charge continua em investigação e não foi corrigido nesta etapa. A GUI e a source anterior permanecem preservadas.
+- Validação: extração baseada em árvore sintática Luau, inspeção de recortes e referência de origem. Não foi executado no Roblox ou executor.
+
 ## Modelo para próximas alterações
 
 ### Data — título
