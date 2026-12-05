@@ -82,6 +82,12 @@
 - Exemplos não executam funções do jogo; a preferência não é salva entre execuções. A source de testes anterior e a main não foram alteradas.
 - Validação: análise sintática Luau e revisão estática. Não houve teste em Roblox ou executor. Validar layout, rolagem, toque, dimensões, troca de modos, ciclo de vida e estados em PC e celular.
 
+## 2026-12-05 — Interface original na reconstrução
+
+- Substituída a maquete anterior pela construção da janela real do Zoom, isolada dos módulos de jogo, autenticação e configurações salvas. Foram adicionadas seções demonstrativas e uma opção para alternar a mesma estrutura entre lista e cards, com duas colunas quando há espaço.
+- Preservados a navegação, pesquisa, indicadores da sessão e componentes visuais da janela original. Os controles de jogo desta etapa não executam funções. A organização não é persistida.
+- Validação: análise sintática Luau e revisão estática; não executado no jogo ou executor. Testar especialmente layout, rolagem, redimensionamento, pesquisa, Right Control e descarregamento no PC e celular.
+
 ## Modelo para próximas alterações
 
 ### Data — título
