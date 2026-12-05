@@ -126,6 +126,12 @@
 - Mantidos a alteração de SpecialCharge, o comportamento de Max Serve e a tentativa de limpeza existente. O filtro reduz trabalho por chamada, mas o hook ainda é global: não há comprovação de que essa seja a causa nem garantia de compatibilidade com o executor ou outros hooks.
 - Validação: análise sintática Luau e revisão estática. Sem execução no Roblox/executor ou medição de desempenho. Testar em sessão nova, com apenas Max Charge, antes e depois de um Spike, desativação e descarregamento; se persistir, desligar e reentrar.
 
+## 2026-12-05 — Diagnóstico isolado de hook
+
+- Após o relato de que ativar Max Charge causa o bug e desativar faz parar, adicionado `diagnostico-hook.lua`: hook de passagem que não altera argumentos, durante 15 segundos, para distinguir instalação de hook de processamento do Max Charge. Tenta restaurar apenas se continuar sendo o hook atual; avisa no F9 se não conseguir.
+- Usar sozinho após reentrar, sem Zoom ou outros scripts. Isso não reproduz todos os comportamentos do Max Charge, portanto o resultado não comprova uma causa única. A versão V8 mantém hook global e modifica mais campos, sem evidência de que resolva o problema.
+- Validado apenas com análise sintática; sem execução no Roblox ou executor. O script principal não foi alterado.
+
 ## Modelo para próximas alterações
 
 ### Data — título
