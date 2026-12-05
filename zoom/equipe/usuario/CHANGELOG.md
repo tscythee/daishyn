@@ -132,6 +132,12 @@
 - Usar sozinho após reentrar, sem Zoom ou outros scripts. Isso não reproduz todos os comportamentos do Max Charge, portanto o resultado não comprova uma causa única. A versão V8 mantém hook global e modifica mais campos, sem evidência de que resolva o problema.
 - Validado apenas com análise sintática; sem execução no Roblox ou executor. O script principal não foi alterado.
 
+## 2026-12-05 — Monitoramento de erros sem hook
+
+- Após relato e imagem de múltiplos C stack overflow durante o diagnóstico anterior, substituído `diagnostico-hook.lua` por monitor somente de leitura. Ele agrupa categorias de erro e resume quadros e intervalo; não registra o conteúdo integral, não grava arquivo, não envia dados e não instala hook.
+- A coleta termina após 20 segundos ou ao detectar stack overflow, mas não remove hooks de outros scripts nem impede erros do jogo. O relato é compatível com conflito ao instalar hook de passagem, mas não demonstra a causa interna. Recomenda-se reiniciar o Roblox antes de novo teste.
+- Validação: análise sintática Luau e revisão estática. Não testado no Roblox/executor; captura depende da entrega de eventos LogService e o resumo pode não chegar a ser executado durante travamento severo.
+
 ## Modelo para próximas alterações
 
 ### Data — título
