@@ -88,6 +88,13 @@
 - Preservados a navegação, pesquisa, indicadores da sessão e componentes visuais da janela original. Os controles de jogo desta etapa não executam funções. A organização não é persistida.
 - Validação: análise sintática Luau e revisão estática; não executado no jogo ou executor. Testar especialmente layout, rolagem, redimensionamento, pesquisa, Right Control e descarregamento no PC e celular.
 
+## 2026-12-05 — Organização da reconstrução e acabamento dos cards
+
+- A GUI isolada foi movida para `reconstrucao/GUI/interface.lua`; a entrada anterior permanece como carregador estável. Pastas `Sistemas` e `Funcoes` foram preparadas para migração gradual; a GUI ainda não está dividida em módulos individuais.
+- Adicionadas bordas discretas nos cards e botões de fundo, incluindo toggles, e marcador vertical no título das seções. A GUI atual ainda não possui sliders ou tabelas migrados; o mesmo acabamento será necessário ao implementá-los.
+- Documentados os IDs de imagem usados pela janela. Nenhuma funcionalidade operacional foi migrada.
+- Validação: análise sintática Luau da entrada e da GUI e verificação estática; sem execução no jogo ou executor. Testar carregamento das duas requisições, bordas, títulos, navegação, escala, cartões, reexecução e descarregamento.
+
 ## Modelo para próximas alterações
 
 ### Data — título
