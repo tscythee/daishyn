@@ -28,6 +28,17 @@
 - Limitações e pendências: testar sem opções e com cada recurso separadamente, sobretudo em PC e celular. A barra e o processamento do saque nativos pertencem ao jogo; não foi possível verificar nem alterar sua implementação interna. A causa do relato com todas as opções desligadas permanece em investigação. Por ter estado potencialmente preso na versão anterior, reentrar no jogo antes do teste garante uma sessão limpa.
 - Situação: aguardando teste prático.
 
+## 2026-12-04 — Revisão de bloqueio de controles
+
+- Responsável: Codex do dono do projeto.
+- Ao ocultar a interface, cancela diálogos pendentes, fecha os menus e libera somente foco e arrastes pertencentes ao Zoom. A troca de página também encerra interações de controles.
+- A previsão da bola, quando ativada, limita os cálculos de trajetória a até 30 atualizações por segundo; a hitbox visual deixa de procurar a peça principal em todos os quadros.
+- Adiciona `diagnostico-controles.lua`, ferramenta local e temporária para registrar no F9 o estado do Humanoid, câmera, foco, camadas de interface e se entradas selecionadas foram processadas. Ela se encerra após 15 segundos, não altera controles, não grava arquivos e não envia dados.
+- Comparação histórica: o bloco operacional entre a interface e o menu permaneceu idêntico na unificação da janela; isso não comprova nem descarta uma interação com o jogo.
+- Testes executados: análise sintática Luau das duas sources e verificações estáticas de fechamento, foco, ciclos e IDs. Não executado no Roblox ou executor; não houve medição de desempenho.
+- Limitações e pendências: a causa do bloqueio relatado ainda não está confirmada. O cancelamento de um diálogo em segundo plano e a retenção de foco eram possibilidades verificadas no código, sem comprovação de que expliquem todos os sintomas. Validar a precisão e a fluidez da previsão, o fechamento de diálogos e o comportamento no PC e celular.
+- Situação: aguardando teste prático.
+
 ## Modelo para próximas alterações
 
 ### Data — título

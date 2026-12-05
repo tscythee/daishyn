@@ -872,7 +872,7 @@ local overlayLayer = new("Frame", {
     Size = UDim2.fromScale(1, 1), BackgroundTransparency = 1, ZIndex = 50,
 }, gui)
 local overlayCatcher = new("TextButton", {
-    Size = UDim2.fromScale(1, 1), BackgroundTransparency = 1, Text = "", AutoButtonColor = false,
+    Name = "DaishynInputCatcher", Size = UDim2.fromScale(1, 1), BackgroundTransparency = 1, Text = "", AutoButtonColor = false,
     Visible = false, ZIndex = 49,
 }, overlayLayer)
 local openDropdowns = {}
@@ -1233,7 +1233,12 @@ STATE.connect(modalShade.Activated,function() finishModal(false) end)
 STATE.connect(modalClose.Activated,function() finishModal(false) end)
 STATE.connect(modalNo.Activated,function() finishModal(false) end)
 STATE.connect(modalYes.Activated,function() finishModal(true) end)
-STATE.onCleanup(function() table.clear(modalQueue);modalCurrent=nil;modalActive=false end)
+function UI.cancelDialogs()
+    table.clear(modalQueue)
+    modalCurrent=nil;modalActive=false;modalGeneration+=1
+    modalLayer.Visible=false
+end
+STATE.onCleanup(UI.cancelDialogs)
 -- Avisos de jogabilidade nunca capturam cliques nem abrem a camada modal.
 UI.notificationsEnabled=true
 local toastHolder=new("Frame",{Name="DaishynSideNotifications",AnchorPoint=Vector2.new(1,0),Position=UDim2.new(1,-12,0,72),Size=UDim2.new(1,-24,0,0),AutomaticSize=Enum.AutomaticSize.Y,BackgroundTransparency=1,Active=false,ZIndex=180},gui)
@@ -1873,6 +1878,12 @@ STATE.connect(UIS.InputEnded,function(input)
     if activeSlider and (input==activeSlider.input or (input.UserInputType==Enum.UserInputType.MouseButton1 and activeSlider.input.UserInputType==Enum.UserInputType.MouseButton1)) then endSlider() end
 end)
 STATE.onCleanup(endSlider)
+function UI.cancelInteractions()
+    activeDrag=nil
+    endSlider()
+    local focused=UIS:GetFocusedTextBox()
+    if focused and focused:IsDescendantOf(gui) then focused:ReleaseFocus() end
+end
 
 function G:slider(o)
     local innerH = o.Desc and 58 or 44
@@ -6508,13 +6519,13 @@ local function hbSet(on)
                 last = now
                 cache = {}
                 for _, m in ipairs(workspace:GetChildren()) do
-                    if isBallModel(m) then cache[#cache + 1] = m end
+                    if isBallModel(m) then cache[#cache+1]={model=m,base=firstBallPart(m,HB.name)} end
                 end
             end
-            for _, m in ipairs(cache) do
-                local p = m.Parent and m:FindFirstChild(HB.name)
-                local base = p and firstBallPart(m, HB.name)
-                if p and base then p.CFrame = base.CFrame end
+            for _, item in ipairs(cache) do
+                local m,base=item.model,item.base
+                local p=m.Parent and m:FindFirstChild(HB.name)
+                if p and base and base.Parent then p.CFrame=base.CFrame end
             end
         end)
         hbApply()
@@ -7459,7 +7470,13 @@ local function prSet(on)
     if PR.streamConn then PR.streamConn:Disconnect(); PR.streamConn = nil end
     table.clear(PR.streamed)
     if PR.on or PR.trajectory then
-        prConn = RunService.RenderStepped:Connect(prStep)
+        local elapsed=0
+        prConn = RunService.Heartbeat:Connect(function(dt)
+            elapsed+=dt
+            if elapsed<1/30 then return end
+            elapsed=elapsed%(1/30)
+            prStep()
+        end)
         task.spawn(function()
             for _ = 1, 60 do
                 if not mine() or not (PR.on or PR.trajectory) or generation ~= PR.streamGeneration then return end
@@ -9498,7 +9515,11 @@ do
     print("[Daishyn V2] Construindo interface nova...")
     local shell = v2Shell
     local tabs, rowsReg = UI.views.tabs, UI.views.rows
-    shell.setBeforeAction(function() UI.views.close();if UI.closeWeightPalette then UI.closeWeightPalette() end end)
+    shell.setBeforeAction(function()
+        UI.views.close()
+        if UI.closeWeightPalette then UI.closeWeightPalette() end
+        UI.cancelInteractions()
+    end)
     shell.syncPalette(UI.views.palette)
     shell.scale.Scale=math.clamp(UI.views.getScale(),0.5,1.25)
     shell.root.GroupTransparency=UI.views.getTransparency()
@@ -9509,8 +9530,8 @@ do
             UI.views.close()
             if UI.closeWeightPalette then UI.closeWeightPalette() end
             shell.closeSearch()
-            local focused = game:GetService("UserInputService"):GetFocusedTextBox()
-            if focused then focused:ReleaseFocus() end
+            UI.cancelDialogs()
+            UI.cancelInteractions()
             savedTransparency = shell.root.GroupTransparency
             savedShellEnabled = shell.gui.Enabled
             interfaceHidden = true
@@ -9572,6 +9593,7 @@ do
         UI.views.close()
         if UI.closeWeightPalette then UI.closeWeightPalette() end
         shell.closeSearch()
+        if not visible then UI.cancelDialogs();UI.cancelInteractions() end
         shell.setVisible(visible)
         shell.restore.Visible=false
     end
