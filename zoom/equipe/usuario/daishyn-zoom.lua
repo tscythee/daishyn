@@ -6429,7 +6429,13 @@ local function installHook()
         local old = mt.__namecall
         local wrap = newcclosure or function(f) return f end
         local replacement = wrap(function(self, ...)
-            if not mine() or not (Cfg.MaxCharge or Cfg.MaxServe) then return old(self, ...) end
+            -- Filtra o objeto antes de consultar o executor ou a geracao: a
+            -- metatable e global e tambem recebe chamadas de camera/UI.
+            if not ((Cfg.MaxCharge and Interact and self == Interact)
+                or (Cfg.MaxServe and Serve and self == Serve)) then
+                return old(self, ...)
+            end
+            if not mine() then return old(self, ...) end
             local method = getnamecallmethod()
             if method == "InvokeServer" then
                 if Cfg.MaxCharge and self == Interact then

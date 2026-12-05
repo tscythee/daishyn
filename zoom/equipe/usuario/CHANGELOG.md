@@ -120,6 +120,12 @@
 - Documentada a organização futura por aba e um arquivo para cada função. Nenhuma função operacional foi extraída nesta etapa.
 - Validação: análise sintática Luau e revisão estática; não testado no Roblox/executor. Verificar as imagens, recorte de textos, layout em telas menores, indicadores e cópia do convite.
 
+## 2026-12-05 — Investigação do Max Charge e hook global
+
+- O usuário relatou que câmera, movimento e pulo começam a falhar imediatamente ao ativar Max Charge, antes do Spike. O hook global consultava mine() e getnamecallmethod() para chamadas não relacionadas; agora filtra primeiro a identidade dos objetos e os estados ativos, encaminhando chamadas não relacionadas diretamente ao hook anterior.
+- Mantidos a alteração de SpecialCharge, o comportamento de Max Serve e a tentativa de limpeza existente. O filtro reduz trabalho por chamada, mas o hook ainda é global: não há comprovação de que essa seja a causa nem garantia de compatibilidade com o executor ou outros hooks.
+- Validação: análise sintática Luau e revisão estática. Sem execução no Roblox/executor ou medição de desempenho. Testar em sessão nova, com apenas Max Charge, antes e depois de um Spike, desativação e descarregamento; se persistir, desligar e reentrar.
+
 ## Modelo para próximas alterações
 
 ### Data — título
