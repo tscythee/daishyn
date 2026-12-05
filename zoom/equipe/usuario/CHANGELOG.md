@@ -203,6 +203,11 @@
 - Carga e saque resolvem o RemoteFunction ao ativar; hitbox observa peças que chegam depois; queda antiga não interrompe geração nova; ESP libera jogadores removidos e ignora personagens mortos; linhas seguem a câmera atual; restauração de qualidade/sombras evita sobrescrever certas alterações posteriores.
 - Comparados os 98 IDs e as 10 chamadas UI.tab e verificada a sintaxe Luau. Não houve execução em Roblox/executor. A auditoria completa e a validação individual permanecem abertas; o Max Charge ainda tem relatos de stack overflow não resolvidos.
 
+## 2026-12-05 — Investigação de escrita de valores
+
+- Revisados estaticamente os caminhos de hooks, argumentos de remotes, estados de personagem, qualidade, auto load, configurações de jogo e efeitos. O usuário informou não ter usado Rollback nem Aplicar em Atalhos no episódio. Achados e limites registrados em `reconstrucao/Analises/Investigacao-valores.md`.
+- Nenhum valor específico foi comprovado como causa; não houve modificação funcional nem execução no Roblox/executor. O conflito de hook/stack overflow segue aberto.
+
 ## Modelo para próximas alterações
 
 ### Data — título
