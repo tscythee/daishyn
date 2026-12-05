@@ -55,6 +55,15 @@
 - Validação: análise sintática Luau; não houve teste em executor ou jogo. Testar se a Hitbox continua cumprindo a função esperada, pois desativar consultas e toques pode afetar mecânicas que dependam delas. Se necessário, reverter especificamente esta mudança.
 - Situação: aguardando teste prático e diagnóstico em reprodução.
 
+## 2026-12-05 — Proteção de configurações e revisão da Hitbox
+
+- Novos perfis recebem um número de formato; arquivos inválidos, acima de 1 MiB ou de formato desconhecido são recusados sem apagar os dados. Valores de tipos incompatíveis e números não finitos são ignorados ao aplicar controles.
+- Perfis antigos continuam disponíveis manualmente, porém não são carregados automaticamente até serem revisados e salvos novamente. A importação de perfis do ScyFeVisuals deixa de copiar sua seleção de carregamento automático.
+- Erros na atualização da nametag e na inicialização automática passam a ser registrados e tratados, evitando encerrar a inicialização por esses caminhos. Isso não corrige necessariamente a origem de uma recursão na nametag.
+- Revertida a alteração experimental de CanTouch/CanQuery da esfera da Hitbox, pois poderia afetar seu funcionamento e não foi comprovada como causa dos travamentos. Mantidas as demais revisões de câmera e input e a limpeza da paleta, sujeitas a teste.
+- O usuário informou que a remoção dos dados locais Daishyn e ScyFeVisuals eliminou os sintomas. Qual arquivo, configuração ou interação era responsável ainda não foi identificado; nenhum arquivo antigo foi examinado.
+- Validação: análise sintática Luau e inspeção estática de importação e carregamento. Não houve testes em Roblox ou executor; testar perfis antigos e novos, salvar/carregar, auto load, configurações inválidas e reinicialização.
+
 ## Modelo para próximas alterações
 
 ### Data — título

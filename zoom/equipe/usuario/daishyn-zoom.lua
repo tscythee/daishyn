@@ -6503,8 +6503,6 @@ local function hbApply()
                     p.CFrame = base.CFrame
                     p.Anchored = true
                     p.CanCollide = false
-                    p.CanTouch = false
-                    p.CanQuery = false
                     p.Material = Enum.Material.ForceField
                     p.Parent = m
                 end
@@ -7646,9 +7644,8 @@ local function migrateOld()
                 local name = tostring(f):match("([^/\\]+%.json)$")
                 if name then writefile(FOLDER .. "/configs/" .. name, readfile(f)) end
             end
-            if isfile("ScyFeVisuals/autoload.txt") then
-                writefile(FOLDER .. "/autoload.txt", readfile("ScyFeVisuals/autoload.txt"))
-            end
+            -- Perfis antigos permanecem disponíveis, mas não são ativados automaticamente.
+            -- O usuário pode revisá-los e definir um novo carregamento automático.
         end
     end)
 end
@@ -7703,7 +7700,7 @@ local function listConfigs()
 end
 local refreshFxColorSummary
 local function collect()
-    local data = {}
+    local data = {__daishyn_profile_version = 1}
     for id, c in pairs(UI.controls) do
         if not string.find(id, "#fav", 1, true) then
             local ok, v = pcall(c.get)
@@ -7740,9 +7737,22 @@ local function loadConfig(name, silent)
     end
     local ok, raw = pcall(readfile, cfgPath(name))
     if not ok then return false end
+    if type(raw) ~= "string" or #raw > 1024*1024 then
+        notify("Config", "Configuração inválida ou grande demais; arquivo preservado.")
+        return false
+    end
     local ok2, data = pcall(HttpService.JSONDecode, HttpService, raw)
     if not ok2 or type(data) ~= "table" then
-        if not silent then notify("Config", "Arquivo de config inválido.") end
+        notify("Config", "Arquivo de config inválido; arquivo preservado.")
+        return false
+    end
+    local version=data.__daishyn_profile_version
+    if version ~= nil and (type(version) ~= "number" or version ~= 1) then
+        notify("Config", "Versão de configuração incompatível; arquivo preservado.")
+        return false
+    end
+    if silent and version == nil then
+        notify("Config", "Config antiga não foi carregada automaticamente. Revise e salve novamente para ativar o auto load.")
         return false
     end
     -- Migra a antiga opção duplicada de cenário para o controle único.
@@ -7773,8 +7783,16 @@ local function loadConfig(name, silent)
     local groups = {{}, {}, {}}
     for id, value in pairs(data) do
         if type(id) == "string" and UI.controls[id] and not string.find(id, "#fav", 1, true) then
-            local phase = type(value) == "boolean" and (value and 3 or 1) or 2
-            table.insert(groups[phase], id)
+            local control=UI.controls[id]
+            local okCurrent,current=pcall(control.get)
+            local valid=okCurrent and (current == nil or type(current)==type(value))
+            if type(value)=="number" and (value~=value or value==math.huge or value==-math.huge) then valid=false end
+            if valid then
+                local phase = type(value) == "boolean" and (value and 3 or 1) or 2
+                table.insert(groups[phase], id)
+            else
+                warn("[Daishyn] Valor incompatível ignorado na config: "..id)
+            end
         end
     end
     if type(data.__effect_colors) == "table" then
@@ -7843,8 +7861,10 @@ local function loadConfig(name, silent)
         end
     end
     -- A nametag pode ter sido montada enquanto a config era carregada.
-    protNametag()
-    NameStats.bindCurrent()
+    local refreshed,refreshError=pcall(protNametag)
+    if not refreshed then warn("[Daishyn] Falha ao atualizar nametag após carregar config: "..tostring(refreshError)) end
+    local bound,bindError=pcall(NameStats.bindCurrent)
+    if not bound then warn("[Daishyn] Falha ao atualizar identificação após carregar config: "..tostring(bindError)) end
     notify("Config", UI.trf("Carregada: %s", name))
     return true
 end
@@ -9517,7 +9537,12 @@ for _, entry in ipairs({{'home_session_overlay','sessionOverlay'},{'home_theme',
 end
 local autoName = readAutoload()
 if autoName and mine() then
-    loadConfig(autoName, true)
+    local ok,loaded=pcall(loadConfig,autoName,true)
+    if not ok then
+        UI.restoring=false
+        warn("[Daishyn] Falha no carregamento automático: "..tostring(loaded))
+        notify("Config", "Falha no carregamento automático; confira a configuração salva.")
+    end
     refreshCfgList(autoName)
 end
 if introLanguage and UI.controls.lang then UI.controls.lang.set(introLanguage) end
