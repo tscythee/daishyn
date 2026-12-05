@@ -162,6 +162,11 @@
 - Adaptado Pés de Chumbo da V8 com metadados, efeito, Jump.stop, IsBusy e queda; adicionada tentativa de limpeza de IsBusy ao desligar/descarregar. Auto Shift permanece igual.
 - Validação: análise sintática Luau; não testado em Roblox/executor. O hook global já esteve associado a stack overflow e IsBusy afeta estado do jogo. Não está comprovado que esta versão resolva os travamentos; testar uma função por vez em sessão limpa.
 
+## 2026-12-05 — Comparação histórica de Max Charge e Pés de Chumbo
+
+- Registrada análise em `reconstrucao/Analises/MaxCharge-e-PesDeChumbo.md`, comparando as declarações encontradas nas revisões disponíveis e nas sources Lua da cópia local de OldVersions, bem como estados e limpeza relevantes. Nenhuma lógica foi alterada.
+- A comparação é estática; declarações com outros nomes e código ofuscado podem não ter sido identificados. Nenhuma versão foi comprovada como corrigida ou executada no Roblox.
+
 ## Modelo para próximas alterações
 
 ### Data — título
