@@ -173,6 +173,11 @@
 - A implementação antiga permitia toque e consultas na esfera. A nova não permite; é apenas visual e não substitui comportamento dependente de detecção. Usa tamanho e cor fixos por enquanto. Detalhes em Funcoes/Principal/Implementacoes/IndicadorDaBola.md.
 - Análise sintática Luau e revisão estática; sem teste em jogo ou executor. Validar aparição, troca/recriação da bola, desligamento, reexecução, descarregamento e desempenho. Max Charge permanece em investigação.
 
+## 2026-12-05 — Auditoria inicial da aba Principal
+
+- Documentado o inventário e dependências em `reconstrucao/Analises/Auditoria-Principal.md`, incluindo hook compartilhado, hitbox, movimento, ESP, linhas, Anti-Lag e Ultra Fast Mode. Há falhas relatadas e comportamentos não comprovados que impedem considerar a integração completa.
+- Revisão estática inicial; não houve teste em Roblox ou executor e a auditoria exaustiva ainda não foi concluída. Nenhuma função operacional foi modificada por esta etapa.
+
 ## Modelo para próximas alterações
 
 ### Data — título
