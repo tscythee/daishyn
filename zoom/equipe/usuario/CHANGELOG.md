@@ -107,6 +107,12 @@
 - Atualizados o sincronismo dos seletores de HUD e o bloqueio do atalho durante captura de tecla. Criado GUI/MIGRACAO.md para mapear o que já existe e o que ainda precisa ser migrado da source anterior.
 - Não foram migradas funções de jogo, autenticação, perfis completos, biblioteca completa de componentes ou todas as opções de personalização. Não houve teste no Roblox/executor. Validar persistência, valores inválidos, reexecução, atalhos, HUD, animações e layout antes de expandir.
 
+## 2026-12-05 — Bordas da navegação e pesquisa
+
+- Ajustado o posicionamento dos ícones e do indicador na barra lateral recolhida, com margem própria para preservar os contornos. A barra expandida conserva seu posicionamento anterior.
+- Acrescentadas margens e espaçamento na lista de resultados da pesquisa para evitar recorte e aproximação excessiva das bordas.
+- Validação: análise sintática Luau e revisão estática; sem teste em Roblox ou executor. Verificar as duas posições da barra, resultados extensos, rolagem e escala em PC e celular.
+
 ## Modelo para próximas alterações
 
 ### Data — título

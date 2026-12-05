@@ -448,7 +448,7 @@ table.insert(refreshControls,refreshCardLayout);refreshCardLayout()
 selectPage('Home')
 local search=frame(root,'panel',{Name='Search',AnchorPoint=Vector2.new(.5,0),Position=UDim2.new(.5,0,0,56),Size=UDim2.new(1,-32,0,250),Visible=false,ZIndex=10});create('UISizeConstraint',{MaxSize=Vector2.new(400,250)},search);round(search,10)
 local input=create('TextBox',{Text='',PlaceholderText='Pesquisar opções...',ClearTextOnFocus=false,Position=UDim2.fromOffset(12,12),Size=UDim2.new(1,-24,0,36),Font=Enum.Font.BuilderSans,TextSize=14,TextXAlignment=Enum.TextXAlignment.Left,BorderSizePixel=0,ZIndex=11},search);bind(input,'BackgroundColor3','field');bind(input,'TextColor3','text');bind(input,'PlaceholderColor3','muted');round(input,6);padding(input,10,0,10,0)
-local results=create('ScrollingFrame',{Position=UDim2.fromOffset(12,56),Size=UDim2.new(1,-24,1,-68),BackgroundTransparency=1,BorderSizePixel=0,CanvasSize=UDim2.new(),AutomaticCanvasSize=Enum.AutomaticSize.Y,ScrollBarThickness=3,ZIndex=11},search);create('UIListLayout',{Padding=UDim.new(0,4)},results)
+local results=create('ScrollingFrame',{Position=UDim2.fromOffset(12,56),Size=UDim2.new(1,-24,1,-68),BackgroundTransparency=1,BorderSizePixel=0,CanvasSize=UDim2.new(),AutomaticCanvasSize=Enum.AutomaticSize.Y,ScrollBarThickness=3,ZIndex=11},search);padding(results,3,3,7,3);create('UIListLayout',{Padding=UDim.new(0,8)},results)
 local resultConnections={}
 local function updateSearch()
  for _,c in ipairs(resultConnections) do c:Disconnect() end; table.clear(resultConnections)
@@ -463,7 +463,7 @@ local function updateSearch()
   local itemRoute=type(item.section)=='function' and item.section() or item.section
   if string.find(normalize((item.search or itemTitle)..' '..itemRoute..' '..item.page),query,1,true) then
    found+=1
-   local b=button(results,'','field',{Size=UDim2.new(1,-4,0,0),AutomaticSize=Enum.AutomaticSize.Y,ZIndex=12});round(b,5);padding(b,8,5,8,5)
+   local b=button(results,'','field',{Size=UDim2.new(1,0,0,0),AutomaticSize=Enum.AutomaticSize.Y,ZIndex=12});round(b,5);padding(b,8,5,8,5)
    create('UIListLayout',{Padding=UDim.new(0,2),SortOrder=Enum.SortOrder.LayoutOrder},b)
    label(b,itemTitle,13,'text',{Size=UDim2.new(1,0,0,0),AutomaticSize=Enum.AutomaticSize.Y,TextWrapped=true,LayoutOrder=1,ZIndex=13})
    label(b,(pageTitles[item.page] or item.page)..' > '..itemRoute,11,'muted',{Size=UDim2.new(1,0,0,0),AutomaticSize=Enum.AutomaticSize.Y,TextWrapped=true,LayoutOrder=2,ZIndex=13})
@@ -482,7 +482,15 @@ local function updateSidebar()
  main.Size=UDim2.new(1,if compact then -52 else -160,1,0)
  brand.Visible=not compact;logo.Position=UDim2.fromOffset(if compact then 12 else 13,17)
  for _,item in ipairs(sidebar:GetChildren()) do if item.Name=='CategoryHeading' then item.Visible=not compact end end
- for name,b in pairs(navs) do b.Text=if compact then '' else (pageTitles[name] or name) end
+ for name,b in pairs(navs) do
+  b.Text=if compact then '' else (pageTitles[name] or name)
+  local inset=b:FindFirstChildOfClass('UIPadding')
+  local icon=b:FindFirstChild('Icon')
+  local mark=b:FindFirstChild('ActiveMark')
+  if inset then inset.PaddingLeft=UDim.new(0,if compact then 0 else 38);inset.PaddingRight=UDim.new(0,if compact then 0 else 4) end
+  if icon then icon.AnchorPoint=if compact then Vector2.new(.5,0) else Vector2.new(0,0);icon.Position=if compact then UDim2.new(.5,0,0,7) else UDim2.fromOffset(-27,7) end
+  if mark then mark.Position=UDim2.fromOffset(if compact then 2 else -38,6) end
+ end
 end
 connect(collapse.Activated,function() state.compact=not state.compact;for _,refresh in ipairs(refreshControls) do refresh() end end)
 table.insert(refreshControls,updateSidebar);updateSidebar()
