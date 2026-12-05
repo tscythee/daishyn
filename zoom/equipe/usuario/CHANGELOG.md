@@ -167,6 +167,12 @@
 - Registrada análise em `reconstrucao/Analises/MaxCharge-e-PesDeChumbo.md`, comparando as declarações encontradas nas revisões disponíveis e nas sources Lua da cópia local de OldVersions, bem como estados e limpeza relevantes. Nenhuma lógica foi alterada.
 - A comparação é estática; declarações com outros nomes e código ofuscado podem não ter sido identificados. Nenhuma versão foi comprovada como corrigida ou executada no Roblox.
 
+## 2026-12-05 — Primeira função reconstruída: indicador da bola
+
+- Reimplementado em módulo próprio o indicador visual local da bola e conectado à aba Principal da GUI reconstruída, desligado por padrão. Sem hooks ou remotes; observa a criação/remoção da bola e encerra conexões e esferas ao desligar ou descarregar.
+- A implementação antiga permitia toque e consultas na esfera. A nova não permite; é apenas visual e não substitui comportamento dependente de detecção. Usa tamanho e cor fixos por enquanto. Detalhes em Funcoes/Principal/Implementacoes/IndicadorDaBola.md.
+- Análise sintática Luau e revisão estática; sem teste em jogo ou executor. Validar aparição, troca/recriação da bola, desligamento, reexecução, descarregamento e desempenho. Max Charge permanece em investigação.
+
 ## Modelo para próximas alterações
 
 ### Data — título

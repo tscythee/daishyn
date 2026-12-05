@@ -317,7 +317,23 @@ local function demo(pageObject,pageKey,sectionTitle,names)
   toggle(body,pageKey,sectionTitle,name,key,heading)
  end
 end
-demo(mainPage,'Main','Hitbox',{'Hitbox da Bola'})
+-- Primeiro módulo revisado: somente indicador visual, sem ampliar a área de jogo.
+local ballIndicator
+local ballOK,ballResult=pcall(function()
+ local source=game:HttpGet('https://raw.githubusercontent.com/tscythee/daishyn/trabalho/zoom-usuario/zoom/equipe/usuario/reconstrucao/Funcoes/Principal/Implementacoes/IndicadorDaBola.lua')
+ local chunk,err=loadstring(source);if not chunk then error(err) end
+ local factory=chunk();if type(factory)~='function' then error('Fábrica inválida') end
+ return factory()
+end)
+if ballOK then ballIndicator=ballResult else warn('[Daishyn] Indicador indisponível: '..tostring(ballResult)) end
+local ballSection,ballHeading=section(mainPage,'Indicador da bola')
+label(ballSection,'Esfera visual local; não modifica a bola.',12,'muted',{Size=UDim2.new(1,0,0,28),TextWrapped=true})
+state.ballIndicator=false
+toggle(ballSection,'Main','Indicador da bola','Mostrar indicador','ballIndicator',ballHeading,function(value)
+ if not ballIndicator then return false,'Não foi possível carregar o módulo.' end
+ return ballIndicator.setEnabled(value)
+end)
+connect(gui.Destroying,function() if ballIndicator then ballIndicator.destroy();ballIndicator=nil end end)
 demo(mainPage,'Main','Especiais e Saque',{'Carga Máxima','Saque Máximo'})
 demo(character,'Character','Shift Lock',{'Shift Lock Automático'})
 demo(character,'Character','Movimento',{'Pés de Chumbo'})
