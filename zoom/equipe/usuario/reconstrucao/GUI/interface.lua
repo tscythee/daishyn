@@ -142,19 +142,42 @@ end
 local function addIndex(pageName,sectionName,name,row,heading,body)
  table.insert(index,{page=pageName,section=sectionName,name=name,row=row,heading=heading,body=body})
 end
+local hotkeys,bindCapture={},nil
+local keyCapturedUntil=0
+local mainModule
+local hotkeyEligible={maxcharge=true,maxserve=true,hb_on=true,leadfeet=true,esp=true,lines_on=true,antilag=true}
 local function toggle(parent,pageName,sectionName,name,key,heading,onChange)
  local row=frame(parent,'panel',{Size=UDim2.new(1,0,0,38)})
- label(row,name,14,'text',{Size=UDim2.new(1,-72,1,0)})
+ label(row,name,14,'text',{Size=UDim2.new(1,if hotkeyEligible[key] then -118 else -72,1,0),TextTruncate=Enum.TextTruncate.AtEnd})
  local btn=button(row,'','field',{AnchorPoint=Vector2.new(1,.5),Position=UDim2.new(1,0,.5,0),Size=UDim2.fromOffset(40,22)});round(btn,11)
  local knob=frame(btn,'text',{Position=UDim2.fromOffset(3,3),Size=UDim2.fromOffset(16,16)});round(knob,8)
  local function refresh() knob.Position=UDim2.fromOffset(if state[key] then 21 else 3,3); btn.BackgroundColor3=if state[key] then theme.accent else theme.field;knob.BackgroundColor3=if state[key] and theme.bg.R > .5 then Color3.fromRGB(255,255,255) else theme.text end
  table.insert(refreshControls, refresh)
- connect(btn.Activated,function()
- local value=not state[key]
- if onChange then local ok,accepted,reason=pcall(onChange,value);if not ok or accepted==false then warn('[Daishyn Teste] '..tostring(reason or accepted));return end end
- state[key]=value;for _,update in ipairs(refreshControls) do update() end;if prefsKeys[key] then saveUIPrefs() end
- end);refresh(); addIndex(pageName,sectionName,name,row,heading,parent)
+ local function setValue(value)
+  if onChange then local ok,accepted,reason=pcall(onChange,value);if not ok or accepted==false then warn('[Daishyn] '..tostring(reason or accepted));return end end
+  state[key]=value;for _,update in ipairs(refreshControls) do update() end;if prefsKeys[key] then saveUIPrefs() end
+ end
+ connect(btn.Activated,function() setValue(not state[key]) end)
+ if hotkeyEligible[key] then
+  local bindButton=button(row,'+','field',{AnchorPoint=Vector2.new(1,.5),Position=UDim2.new(1,-47,.5,0),Size=UDim2.fromOffset(44,24),TextSize=12});round(bindButton,5)
+  local record={key=nil,button=bindButton,activate=function() setValue(not state[key]) end};hotkeys[#hotkeys+1]=record
+  connect(bindButton.Activated,function() if bindCapture then bindCapture.button.Text=bindCapture.key and bindCapture.key.Name or '+' end;bindCapture=record;if mainModule then mainModule.set('captureKey',true) end;bindButton.Text='...' end)
+ end
+ refresh(); addIndex(pageName,sectionName,name,row,heading,parent)
 end
+connect(UIS.InputBegan,function(i,processed)
+ if i.UserInputType~=Enum.UserInputType.Keyboard or UIS:GetFocusedTextBox() then return end
+ if bindCapture then
+  local record=bindCapture;bindCapture=nil;keyCapturedUntil=os.clock()+.3
+  if i.KeyCode~=Enum.KeyCode.Escape and i.KeyCode~=Enum.KeyCode.Unknown and i.KeyCode.Name~=state.menuKey and i.KeyCode~=Enum.KeyCode.G then
+   local conflict=false;for _,other in ipairs(hotkeys) do if other~=record and other.key==i.KeyCode then conflict=true;break end end
+   if not conflict then record.key=i.KeyCode else warn('[Daishyn] Atalho já usado.') end
+  end
+  record.button.Text=record.key and record.key.Name or '+';task.defer(function() if mainModule and not bindCapture then mainModule.set('captureKey',false) end end);return
+ end
+ if processed then return end
+ for _,record in ipairs(hotkeys) do if record.key==i.KeyCode then record.activate();break end end
+end)
 local home=page('Home'); local mainPage=page('Main')
 local welcome,welcomeHeading=section(home,'Visão geral')
 local welcomeHeader=frame(welcome,'panel',{Name='WelcomeHeader',Size=UDim2.new(1,0,0,80)})
@@ -308,92 +331,130 @@ local uiScale=create('UIScale',{Scale=state.uiScaleValue/100},root)
 root.GroupTransparency=state.uiTransparency/100
 shellAnimations=state.animations
 
--- Primeiro módulo revisado: somente indicador visual, sem ampliar a área de jogo.
-local ballIndicator
-local ballOK,ballResult=pcall(function()
- local source=game:HttpGet('https://raw.githubusercontent.com/tscythee/daishyn/trabalho/zoom-usuario/zoom/equipe/usuario/reconstrucao/Funcoes/Principal/Implementacoes/IndicadorDaBola.lua')
- local chunk,err=loadstring(source);if not chunk then error(err) end
- local factory=chunk();if type(factory)~='function' then error('Fábrica inválida') end
- return factory()
-end)
-if ballOK then ballIndicator=ballResult else warn('[Daishyn] Indicador indisponível: '..tostring(ballResult)) end
-local ballSection,ballHeading=section(mainPage,'Indicador da bola')
-label(ballSection,'Esfera visual local; não modifica a bola.',12,'muted',{Size=UDim2.new(1,0,0,28),TextWrapped=true})
-state.ballIndicator=false
-toggle(ballSection,'Main','Indicador da bola','Mostrar indicador','ballIndicator',ballHeading,function(value)
- if not ballIndicator then return false,'Não foi possível carregar o módulo.' end
- return ballIndicator.setEnabled(value)
-end)
-connect(gui.Destroying,function() if ballIndicator then ballIndicator.destroy();ballIndicator=nil end end)
-local radius=5
-local radiusLabel=label(ballSection,'Tamanho: 5',13,'text',{Size=UDim2.new(1,0,0,25)})
-local radiusBar=button(ballSection,'','field',{Size=UDim2.new(1,0,0,18)});round(radiusBar,8)
-local radiusFill=frame(radiusBar,'accent',{Size=UDim2.fromScale(.25,1)});round(radiusFill,8)
-local radiusInput
-local function updateRadius(input)
- radius=math.max(.1,math.floor(math.clamp((input.Position.X-radiusBar.AbsolutePosition.X)/math.max(radiusBar.AbsoluteSize.X,1),0,1)*200+.5)/10)
- radiusFill.Size=UDim2.fromScale(radius/20,1);radiusLabel.Text='Tamanho: '..tostring(radius)
- if ballIndicator then ballIndicator.setStyle(radius,nil,nil) end
+-- Sistemas isolados e uma fonte de controle por opção da aba Principal.
+local baseURL='https://raw.githubusercontent.com/tscythee/daishyn/trabalho/zoom-usuario/zoom/equipe/usuario/reconstrucao/Funcoes/Principal/Implementacoes/'
+local statusMessage
+local function loadSystem(file)
+ local ok,result=pcall(function() local code=game:HttpGet(baseURL..file..'.lua');local chunk,err=loadstring(code);if not chunk then error(err) end;local factory=chunk();if type(factory)~='function' then error('Fábrica inválida: '..file) end;return factory(function(message) warn('[Daishyn] '..message);if statusMessage and statusMessage.Parent then statusMessage.Text=tostring(message) end end) end)
+ if not ok then warn('[Daishyn] Falha em '..file..': '..tostring(result));return nil end;return result
 end
-connect(radiusBar.InputBegan,function(input) if input.UserInputType==Enum.UserInputType.MouseButton1 or input.UserInputType==Enum.UserInputType.Touch then radiusInput=input;updateRadius(input) end end)
-connect(UIS.InputChanged,function(input) if radiusInput and (input==radiusInput or (radiusInput.UserInputType==Enum.UserInputType.MouseButton1 and input.UserInputType==Enum.UserInputType.MouseMovement)) then updateRadius(input) end end)
-connect(UIS.InputEnded,function(input) if input==radiusInput then radiusInput=nil end end)
-local palette={{'Laranja',Color3.fromRGB(255,165,0),.3},{'Branco',Color3.new(1,1,1),.3},{'Azul',Color3.fromRGB(0,0,255),.3},{'Verde',Color3.fromRGB(0,255,0),.3},{'Vermelho',Color3.fromRGB(255,0,0),.3},{'Amarelo',Color3.fromRGB(255,255,0),.3},{'Roxo',Color3.fromRGB(150,90,255),.3},{'Rosa',Color3.fromRGB(255,105,180),.3},{'Invisível',Color3.new(1,1,1),1}}
-local colorIndex=1
-local ballColor=button(ballSection,'Cor: Laranja','field',{Size=UDim2.new(1,0,0,32)});round(ballColor,6)
-connect(ballColor.Activated,function() colorIndex=colorIndex%#palette+1;local item=palette[colorIndex];ballColor.Text='Cor: '..item[1];if ballIndicator then ballIndicator.setStyle(nil,item[2],item[3]) end end)
-local removeBall=button(ballSection,'Remover indicadores','field',{Size=UDim2.new(1,0,0,32)});round(removeBall,6)
-connect(removeBall.Activated,function() if ballIndicator then ballIndicator.remove() end end)
-local espModule
-local espOK,espResult=pcall(function()
- local source=game:HttpGet('https://raw.githubusercontent.com/tscythee/daishyn/trabalho/zoom-usuario/zoom/equipe/usuario/reconstrucao/Funcoes/Principal/Implementacoes/ESPDePulo.lua')
- local chunk,err=loadstring(source);if not chunk then error(err) end
- local factory=chunk();if type(factory)~='function' then error('Fábrica inválida') end;return factory()
-end)
-if espOK then espModule=espResult else warn('[Daishyn] ESP indisponível: '..tostring(espResult)) end
-local movement,movementHeading=section(mainPage,'Movimento')
-state.jumpESP=false;state.jumpOutline=false
-toggle(movement,'Main','Movimento','ESP de Pulo','jumpESP',movementHeading,function(value) if not espModule then return false,'ESP indisponível.' end;return espModule.setEnabled(value) end)
-toggle(movement,'Main','Movimento','Só contorno','jumpOutline',movementHeading,function(value) if not espModule then return false,'ESP indisponível.' end;espModule.setOutline(value);return true end)
-local espColorIndex=5
-local espColor=button(movement,'Cor do ESP: Vermelho','field',{Size=UDim2.new(1,0,0,32)});round(espColor,6)
-connect(espColor.Activated,function() espColorIndex=espColorIndex%8+1;local item=palette[espColorIndex];espColor.Text='Cor do ESP: '..item[1];if espModule then espModule.setColor(item[2]) end end)
-connect(gui.Destroying,function() if espModule then espModule.destroy();espModule=nil end end)
-local linesModule
-local linesOK,linesResult=pcall(function()
- local source=game:HttpGet('https://raw.githubusercontent.com/tscythee/daishyn/trabalho/zoom-usuario/zoom/equipe/usuario/reconstrucao/Funcoes/Principal/Implementacoes/Linhas.lua')
- local chunk,err=loadstring(source);if not chunk then error(err) end;local factory=chunk();if type(factory)~='function' then error('Fábrica inválida') end;return factory()
-end)
-if linesOK then linesModule=linesResult else warn('[Daishyn] Linhas indisponíveis: '..tostring(linesResult)) end
-local linesSection,linesHeading=section(mainPage,'Linhas nos jogadores')
-state.lineFace=false;state.lineMove=false
-local function setLines(key,value) if not linesModule then return false,'Linhas indisponíveis.' end;return linesModule.set(key,value) end
-toggle(linesSection,'Main','Linhas nos jogadores','Linhas de direção','lineFace',linesHeading,function(v) return setLines('face',v) end)
-toggle(linesSection,'Main','Linhas nos jogadores','Linha de movimento','lineMove',linesHeading,function(v) return setLines('move',v) end)
-local function cycleSetting(title,key,values,display)
- local position=1
- local control=button(linesSection,title..': '..display(values[position]),'field',{Size=UDim2.new(1,0,0,32)});round(control,6)
- connect(control.Activated,function() position=position%#values+1;local value=values[position];control.Text=title..': '..display(value);if linesModule then linesModule.set(key,value) end end)
+local ballIndicator=loadSystem('IndicadorDaBola')
+local espModule=loadSystem('ESPDePulo')
+local linesModule=loadSystem('Linhas')
+mainModule=loadSystem('Principal')
+connect(gui.Destroying,function() for _,m in pairs({ballIndicator,espModule,linesModule,mainModule}) do if m and m.destroy then pcall(m.destroy) end end end)
+local function report(message) if statusMessage and statusMessage.Parent then statusMessage.Text=tostring(message or '') end end
+local function run(system,method,...)
+ if not system or type(system[method])~='function' then report('Sistema indisponível. Confira a conexão e o console.');return false end
+ local ok,accepted,reason=pcall(system[method],...)
+ if not ok or accepted==false then report(tostring(reason or accepted));return false end
+ return true
 end
-local function plain(v) return tostring(v) end
-cycleSetting('Direção: jogadores','who',{'Inimigos','Time','Todos'},plain)
-cycleSetting('Direção: distância','dist',{50,75,100,25},plain)
-cycleSetting('Direção: espessura','width',{.15,.3,.5,.1},plain)
-cycleSetting('Movimento: jogadores','moveWho',{'Inimigos','Time','Todos'},plain)
-cycleSetting('Movimento: distância','moveDist',{50,75,100,25},plain)
-cycleSetting('Movimento: espessura','moveWidth',{.1,.2,.4,.05},plain)
-local colors={{'Vermelho',Color3.fromRGB(255,0,0)},{'Azul',Color3.fromRGB(0,0,255)},{'Verde',Color3.fromRGB(0,255,0)},{'Branco',Color3.new(1,1,1)}}
-local function lineColor(title,key,start)
- local index=start;local control=button(linesSection,title..': '..colors[index][1],'field',{Size=UDim2.new(1,0,0,32)});round(control,6)
- connect(control.Activated,function() index=index%#colors+1;control.Text=title..': '..colors[index][1];if linesModule then linesModule.set(key,colors[index][2]) end end)
+-- Controles internos preservam valores enquanto a janela está aberta.
+local function numeric(parent,title,min,max,step,initial,callback)
+ local row=frame(parent,'panel',{Size=UDim2.new(1,0,0,62)})
+ local caption=label(row,title,13,'text',{Size=UDim2.new(1,-86,0,24)})
+ local field=create('TextBox',{Text=tostring(initial),ClearTextOnFocus=false,Size=UDim2.fromOffset(64,25),Position=UDim2.new(1,-64,0,0),Font=Enum.Font.BuilderSans,TextSize=13,TextXAlignment=Enum.TextXAlignment.Center,BorderSizePixel=0},row);bind(field,'BackgroundColor3','field');bind(field,'TextColor3','text');round(field,5)
+ local bar=button(row,'','field',{Position=UDim2.fromOffset(0,38),Size=UDim2.new(1,0,0,14)});round(bar,7)
+ local fill=frame(bar,'accent',{Size=UDim2.fromScale((initial-min)/(max-min),1)});round(fill,7)
+ local value=initial;local activeInput
+ local function apply(n)
+  if type(n)~='number' or n~=n then field.Text=tostring(value);return end
+  n=math.clamp(math.floor((math.clamp(n,min,max)-min)/step+.5)*step+min,min,max);value=tonumber(string.format('%.3f',n));field.Text=tostring(value);fill.Size=UDim2.fromScale((value-min)/(max-min),1);callback(value)
+ end
+ local function update(i) apply(min+math.clamp((i.Position.X-bar.AbsolutePosition.X)/math.max(bar.AbsoluteSize.X,1),0,1)*(max-min)) end
+ connect(bar.InputBegan,function(i) if i.UserInputType==Enum.UserInputType.MouseButton1 or i.UserInputType==Enum.UserInputType.Touch then activeInput=i;update(i) end end)
+ connect(UIS.InputChanged,function(i) if activeInput and (i==activeInput or (activeInput.UserInputType==Enum.UserInputType.MouseButton1 and i.UserInputType==Enum.UserInputType.MouseMovement)) then update(i) end end)
+ connect(UIS.InputEnded,function(i) if i==activeInput then activeInput=nil end end)
+ connect(field.FocusLost,function() apply(tonumber(field.Text)) end)
+ local box=parent.Parent;local heading=box and box:FindFirstChildWhichIsA('TextButton');if box then addIndex('Main',box.Name,title,row,heading,parent) end
 end
-lineColor('Cor da direção','color',1);lineColor('Cor do movimento','moveColor',2)
-connect(gui.Destroying,function() if linesModule then linesModule.destroy();linesModule=nil end end)
+local openList,openTrigger,openSearch
+local function dropDown(parent,title,choices,initial,callback)
+ local wrapper=frame(parent,'panel',{Size=UDim2.new(1,0,0,0),AutomaticSize=Enum.AutomaticSize.Y})
+ create('UIListLayout',{Padding=UDim.new(0,4),SortOrder=Enum.SortOrder.LayoutOrder},wrapper)
+ label(wrapper,title,13,'text',{Size=UDim2.new(1,0,0,22),LayoutOrder=1})
+ local selected=button(wrapper,initial..'  ▾','field',{Size=UDim2.new(1,0,0,32),LayoutOrder=2});round(selected,6)
+ local list=frame(wrapper,'panel',{Visible=false,Size=UDim2.new(1,0,0,0),AutomaticSize=Enum.AutomaticSize.Y,LayoutOrder=3})
+ create('UIListLayout',{Padding=UDim.new(0,3),SortOrder=Enum.SortOrder.LayoutOrder},list)
+ local search=create('TextBox',{Text='',PlaceholderText='Pesquisar...',ClearTextOnFocus=false,Size=UDim2.new(1,0,0,30),LayoutOrder=1,Font=Enum.Font.BuilderSans,TextSize=13,TextXAlignment=Enum.TextXAlignment.Left,BorderSizePixel=0},list);bind(search,'BackgroundColor3','field');bind(search,'TextColor3','text');padding(search,8,0,8,0);round(search,6)
+ local buttons={}
+ for i,value in ipairs(choices) do local choice=button(list,value,'field',{Size=UDim2.new(1,0,0,30),LayoutOrder=i+1});round(choice,6);buttons[#buttons+1]=choice;connect(choice.Activated,function() selected.Text=value..'  ▾';list.Visible=false;search:ReleaseFocus();openList=nil;openTrigger=nil;openSearch=nil;callback(value) end) end
+ connect(search:GetPropertyChangedSignal('Text'),function() for _,choice in ipairs(buttons) do choice.Visible=string.find(string.lower(choice.Text),string.lower(search.Text),1,true)~=nil end end)
+ connect(selected.Activated,function() if openList and openList~=list then openList.Visible=false;if openSearch then openSearch:ReleaseFocus() end end;list.Visible=not list.Visible;openList=list.Visible and list or nil;openTrigger=list.Visible and selected or nil;openSearch=list.Visible and search or nil end)
+ local box=parent.Parent;local heading=box and box:FindFirstChildWhichIsA('TextButton');if box then addIndex('Main',box.Name,title,wrapper,heading,parent) end
+ return selected
+end
+beforeAction=function() if openList then openList.Visible=false;openList=nil;openTrigger=nil;if openSearch then openSearch:ReleaseFocus();openSearch=nil end end end
+connect(root:GetPropertyChangedSignal('Visible'),function() if not root.Visible then beforeAction() end end)
+connect(UIS.InputBegan,function(i)
+ if i.KeyCode==Enum.KeyCode.Escape then beforeAction();return end
+ if openList and (i.UserInputType==Enum.UserInputType.MouseButton1 or i.UserInputType==Enum.UserInputType.Touch) then
+  local function inside(obj) local p,z=obj.AbsolutePosition,obj.AbsoluteSize;return i.Position.X>=p.X and i.Position.X<=p.X+z.X and i.Position.Y>=p.Y and i.Position.Y<=p.Y+z.Y end
+  if not inside(openList) and (not openTrigger or not inside(openTrigger)) then beforeAction() end
+ end
+end)
+local palette={['Invisível']={Color3.new(1,1,1),1},['Branco']={Color3.new(1,1,1),.3},['Verde']={Color3.fromRGB(0,255,0),.3},['Azul']={Color3.fromRGB(0,0,255),.3},['Vermelho']={Color3.fromRGB(255,0,0),.3},['Amarelo']={Color3.fromRGB(255,255,0),.3},['Roxo']={Color3.fromRGB(150,90,255),.3},['Laranja']={Color3.fromRGB(255,165,0),.3},['Rosa']={Color3.fromRGB(255,105,180),.3}}
+local colorNames={'Branco','Verde','Azul','Vermelho','Amarelo','Roxo','Laranja','Rosa'}
+local special,specialHeading=section(mainPage,'Especiais e Saque')
+statusMessage=label(special,'Max Charge e Saque Máximo usam hook global; compatibilidade não confirmada.',12,'muted',{Size=UDim2.new(1,0,0,38),TextWrapped=true})
+state.maxcharge=false;state.maxserve=false
+toggle(special,'Main','Especiais e Saque','Carga Máxima do Especial','maxcharge',specialHeading,function(v) return run(mainModule,'set','charge',v) end)
+toggle(special,'Main','Especiais e Saque','Saque Máximo','maxserve',specialHeading,function(v) return run(mainModule,'set','serve',v) end)
+local ball,ballHeading=section(mainPage,'Hitbox')
+state.hb_on=false
+toggle(ball,'Main','Hitbox','Hitbox da Bola','hb_on',ballHeading,function(v) return run(ballIndicator,'setEnabled',v) end)
+numeric(ball,'Tamanho do Hitbox',0,20,.1,5,function(v) if ballIndicator then ballIndicator.setStyle(v,nil,nil) end end)
+dropDown(ball,'Cor do Hitbox',{'Invisível','Branco','Verde','Azul','Vermelho','Amarelo','Roxo','Laranja','Rosa'},'Laranja',function(v) if ballIndicator then local c=palette[v];ballIndicator.setStyle(nil,c[1],c[2]) end end)
+local removeBall=button(ball,'Remover Hitboxes','field',{Size=UDim2.new(1,0,0,34)});round(removeBall,6);connect(removeBall.Activated,function() if ballIndicator then ballIndicator.remove() end end);addIndex('Main','Hitbox','Remover Hitboxes',removeBall,ballHeading,ball)
+local move,moveHeading=section(mainPage,'Movimento')
+state.leadfeet=false;state.esp=false;state.esp_outline=false
+local floating=button(gui,'LF','field',{Position=UDim2.new(0,12,.6,0),Size=UDim2.fromOffset(44,44),Visible=false});round(floating,22)
+connect(floating.Activated,function() if mainModule then mainModule.drop() end end)
+toggle(move,'Main','Movimento','Pés de Chumbo','leadfeet',moveHeading,function(v) local ok=run(mainModule,'set','feet',v);if ok then floating.Visible=v end;return ok end)
+local captureFeet=false
+local feetKey=Enum.KeyCode.G
+local keyButton=button(move,'Tecla dos Pés de Chumbo: G','field',{Size=UDim2.new(1,0,0,34)});round(keyButton,6)
+connect(keyButton.Activated,function() captureFeet=true;if mainModule then mainModule.set('captureKey',true) end;keyButton.Text='Pressione uma tecla; Esc cancela' end);addIndex('Main','Movimento','Tecla dos Pés de Chumbo',keyButton,moveHeading,move)
+connect(UIS.InputBegan,function(i,processed)
+ if not captureFeet or i.UserInputType~=Enum.UserInputType.Keyboard or UIS:GetFocusedTextBox() then return end
+ captureFeet=false;keyCapturedUntil=os.clock()+.3;task.defer(function() if mainModule then mainModule.set('captureKey',false) end end)
+ local duplicate=false;for _,record in ipairs(hotkeys) do if record.key==i.KeyCode then duplicate=true;break end end
+ if i.KeyCode~=Enum.KeyCode.Escape and i.KeyCode~=Enum.KeyCode.Unknown and i.KeyCode.Name~=state.menuKey and not duplicate then feetKey=i.KeyCode;if mainModule then mainModule.set('feetKey',feetKey) end elseif duplicate then warn('[Daishyn] Tecla já usada por um atalho.') end
+ keyButton.Text='Tecla dos Pés de Chumbo: '..feetKey.Name
+end)
+toggle(move,'Main','Movimento','ESP de Pulo','esp',moveHeading,function(v) return run(espModule,'setEnabled',v) end)
+dropDown(move,'Cor do ESP',colorNames,'Vermelho',function(v) if espModule then espModule.setColor(palette[v][1]) end end)
+toggle(move,'Main','Movimento','Só contorno','esp_outline',moveHeading,function(v) if not espModule then return false end;espModule.setOutline(v);return true end)
+local lines,linesHeading=section(mainPage,'Linhas nos inimigos')
+state.lines_on=false;state.lines_move=false
+local function setLines(key,value) return run(linesModule,'set',key,value) end
+toggle(lines,'Main','Linhas nos inimigos','Linhas nos Inimigos','lines_on',linesHeading,function(v) return setLines('face',v) end)
+dropDown(lines,'Mostrar',{'Inimigos','Time','Todos'},'Inimigos',function(v) setLines('who',v) end)
+dropDown(lines,'Cor da linha',colorNames,'Vermelho',function(v) setLines('color',palette[v][1]) end)
+numeric(lines,'Espessura da linha',.05,1,.05,.15,function(v) setLines('width',v) end)
+numeric(lines,'Distância da linha',10,200,5,50,function(v) setLines('dist',v) end)
+toggle(lines,'Main','Linhas nos inimigos','Linha de movimento','lines_move',linesHeading,function(v) return setLines('move',v) end)
+dropDown(lines,'Movimento: jogadores',{'Inimigos','Time','Todos'},'Inimigos',function(v) setLines('moveWho',v) end)
+dropDown(lines,'Movimento: cor',colorNames,'Azul',function(v) setLines('moveColor',palette[v][1]) end)
+numeric(lines,'Movimento: espessura',.05,1,.05,.1,function(v) setLines('moveWidth',v) end)
+numeric(lines,'Movimento: distância máxima',10,200,5,50,function(v) setLines('moveDist',v) end)
+local performance,performanceHeading=section(mainPage,'Otimização e desempenho')
+state.antilag=false
+toggle(performance,'Main','Otimização e desempenho','Anti-Lag','antilag',performanceHeading,function(v) return run(mainModule,'set','antilag',v) end)
+for _,item in ipairs({{'Cenário','scene'},{'Personagens','chars'},{'Bola','ball'},{'Quadra','court'},{'Efeitos','fx'},{'Iluminação e sombras','light'},{'Qualidade gráfica','quality'}}) do
+ local title,key=item[1],item[2];local id='al_'..key;state[id]=true
+ toggle(performance,'Main','Otimização e desempenho',title,id,performanceHeading,function(v) return run(mainModule,'set',key,v) end)
+end
+local ultraStatus=label(performance,'Ultra Fast Mode: estado nativo não confirmado.',12,'muted',{Size=UDim2.new(1,0,0,34),TextWrapped=true})
+for _,entry in ipairs({{'Ativar Ultra Fast Mode',true},{'Desativar Ultra Fast Mode',false}}) do
+ local action=button(performance,entry[1],'field',{Size=UDim2.new(1,0,0,34)});round(action,6)
+ connect(action.Activated,function() if run(mainModule,'ultra',entry[2]) then ultraStatus.Text='Solicitação enviada; confirme no jogo.' else ultraStatus.Text='Indisponível ou solicitação em andamento.' end end);addIndex('Main','Otimização e desempenho',entry[1],action,performanceHeading,performance)
+end
 
 
 -- A tecla de abertura permanece a preferência existente; captura será integrada posteriormente.
 local captureKey=false
-local keyCapturedUntil=0
 local columns={}
 for _,p in ipairs({mainPage}) do
  local container=create('Frame',{Name='CardColumns',BackgroundTransparency=1,Size=UDim2.new(1,-2,0,0),AutomaticSize=Enum.AutomaticSize.Y},p)

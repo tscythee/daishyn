@@ -19,7 +19,7 @@ return function()
  end
  local function track(model)
   if not enabled or not isBall(model) or entries[model] then return end
-  local marker=Instance.new('Part');marker.Name='DaishynBallIndicator';marker.Shape=Enum.PartType.Ball;marker.Anchored=true;marker.CanCollide=false;marker.CanTouch=false;marker.CanQuery=false;marker.CastShadow=false;marker.Material=Enum.Material.ForceField;marker.Color=color;marker.Transparency=transparency;marker.Size=Vector3.new(size*2,size*2,size*2)
+  local marker=Instance.new('Part');marker.Name='DaishynBallIndicator';marker.Shape=Enum.PartType.Ball;marker.Anchored=true;marker.CanCollide=false;marker.CanTouch=true;marker.CanQuery=true;marker.CastShadow=false;marker.Material=Enum.Material.ForceField;marker.Color=color;marker.Transparency=transparency;marker.Size=Vector3.new(size*2,size*2,size*2)
   local entry={part=marker,connections={}};entries[model]=entry
   local function refresh() if entries[model]~=entry then return end;entry.base=findBase(model,marker);marker.Transparency=entry.base and transparency or 1 end
   marker.Parent=model

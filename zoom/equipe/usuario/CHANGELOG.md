@@ -190,6 +190,13 @@
 - A aba Principal ainda não está completa: Max Charge, Saque Máximo, Pés de Chumbo e Anti-Lag não foram migrados; indicador visual não equivale à hitbox operacional. Cor e dimensões das linhas usam valores discretos, não os sliders da versão anterior. A persistência dos controles ainda não foi integrada.
 - Análise sintática Luau e revisão estática. Não houve testes no Roblox/executor; validar modelos, atualização, ciclo de vida, times, troca de câmera e desempenho.
 
+## 2026-12-05 — Reintegração da aba Principal
+
+- Reintegrados os 31 controles identificados na aba original: carga/saque; hitbox, tamanho, cor e remoção; Pés de Chumbo com botão e tecla; ESP; linhas e respectivos ajustes; Anti-Lag por categoria; ações Ultra Fast Mode. GUI mantém apenas Início e Principal. Sliders, listas com pesquisa e captura de atalhos foram adicionados à aba.
+- Criado `Funcoes/Principal/Implementacoes/Principal.lua` para carga/saque, queda e desempenho; integrados os módulos separados de hitbox, ESP e linhas. Recursos e conexões tentam ser restaurados ao desativar ou descarregar. As categorias Anti-Lag foram reimplementadas e não têm equivalência integral comprovada. Atalhos e valores não são persistidos.
+- Corrigida a correspondência das propriedades CanTouch/CanQuery da esfera com a source anterior, mas o comportamento como hitbox não foi validado. Ultra Fast Mode apenas solicita a alteração; o estado real não é conhecido. O hook continua global e o Max Charge permanece associado a relatos de stack overflow, sem prova de correção.
+- Validação: análise sintática Luau de loader, GUI e módulos, comparação estática dos 31 rótulos e revisão dos caminhos de desligamento, filtro e restauração. Não executado no Roblox/executor; funcionamento, desempenho, interações, recursos do executor e compatibilidade exigem teste prático.
+
 ## Modelo para próximas alterações
 
 ### Data — título

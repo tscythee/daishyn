@@ -1,9 +1,7 @@
-# Indicador visual da bola
+# Hitbox da bola
 
-Origem conceitual: bloco `HB` da source de trabalho, `daishyn-zoom.lua`, versão b3bce3b. Implementação reescrita e independente em `IndicadorDaBola.lua`.
+Origem: bloco `HB` da source `daishyn-zoom.lua` da área de trabalho. A implementação reconstruída cria esferas locais ancoradas em modelos `CLIENT_BALL_<número>`, acompanha uma BasePart e permite ajustar raio, cor e transparência. Os eventos e as esferas são removidos ao desligar ou descarregar.
 
-A source anterior cria uma esfera ancorada em cada modelo `CLIENT_BALL_<número>`, acompanha uma peça da bola e remove a esfera ao desligar. A esfera antiga desativa CanCollide, mas não CanTouch ou CanQuery; não foi possível confirmar se algum comportamento do jogo dependia disso.
+Como na source anterior, a esfera usa CanCollide desativado e CanTouch/CanQuery ativados. A equivalência do alcance e sua interação com o jogo não foram confirmadas. A seleção da primeira BasePart pode depender da estrutura do jogo; testar troca, recriação e remoção da bola. Cor e tamanho não são salvos nesta etapa.
 
-Esta implementação é apenas um indicador local: desativa colisão, toque e consultas; tamanho fixo de 5 studs de raio e cor laranja. Não amplia alcance nem modifica propriedades da bola original. Observa modelos e peças adicionados/removidos e desconecta eventos e remove as esferas ao desligar ou descarregar.
-
-Não usa autenticação, remotes ou hook. Não pretende representar uma hitbox funcional; tamanho, cor, persistência e outros controles ainda não foram integrados. A escolha da primeira BasePart, a substituição da bola e a sincronização devem ser testadas no jogo. A análise sintática não verifica execução ou desempenho no executor.
+Não usa hook ou remotes diretamente. A análise sintática não comprova funcionamento no Roblox ou executor.
