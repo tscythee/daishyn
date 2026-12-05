@@ -197,6 +197,12 @@
 - Corrigida a correspondência das propriedades CanTouch/CanQuery da esfera com a source anterior, mas o comportamento como hitbox não foi validado. Ultra Fast Mode apenas solicita a alteração; o estado real não é conhecido. O hook continua global e o Max Charge permanece associado a relatos de stack overflow, sem prova de correção.
 - Validação: análise sintática Luau de loader, GUI e módulos, comparação estática dos 31 rótulos e revisão dos caminhos de desligamento, filtro e restauração. Não executado no Roblox/executor; funcionamento, desempenho, interações, recursos do executor e compatibilidade exigem teste prático.
 
+## 2026-12-05 — Repescagem da Principal na GUI existente
+
+- Mantida a source completa e a GUI original, sem integrar a interface separada da reconstrução. Identificadas as dependências dos blocos da Principal e registrado o escopo em `reconstrucao/Analises/Repescagem-Principal.md`.
+- Carga e saque resolvem o RemoteFunction ao ativar; hitbox observa peças que chegam depois; queda antiga não interrompe geração nova; ESP libera jogadores removidos e ignora personagens mortos; linhas seguem a câmera atual; restauração de qualidade/sombras evita sobrescrever certas alterações posteriores.
+- Comparados os 98 IDs e as 10 chamadas UI.tab e verificada a sintaxe Luau. Não houve execução em Roblox/executor. A auditoria completa e a validação individual permanecem abertas; o Max Charge ainda tem relatos de stack overflow não resolvidos.
+
 ## Modelo para próximas alterações
 
 ### Data — título

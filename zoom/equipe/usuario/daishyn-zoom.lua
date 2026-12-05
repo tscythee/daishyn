@@ -6418,7 +6418,24 @@ STATE.onCleanup(function()
     uninstallHook()
 end)
 
-local function installHook()
+local function installHook(kind)
+    -- Os serviços podem aparecer ou ser recriados depois da inicialização.
+    local servicesNow=path(RS,"Packages","_Index","sleitnick_knit@1.7.0","knit","Services")
+    if kind=="charge" then
+        Interact=path(servicesNow,"BallService","RF","Interact")
+        if not Interact or not Interact:IsA("RemoteFunction") then
+            notify("Aviso","Serviço de carga indisponível neste momento.")
+            return false
+        end
+    elseif kind=="serve" then
+        Serve=path(servicesNow,"GameService","RF","Serve")
+        if not Serve or not Serve:IsA("RemoteFunction") then
+            notify("Aviso","Serviço de saque indisponível neste momento.")
+            return false
+        end
+    else
+        return false
+    end
     if Hook.installed then return true end
     if not (getrawmetatable and setreadonly and getnamecallmethod) then
         notify("Aviso", "Seu executor não suporta hooks.")
@@ -6532,11 +6549,42 @@ local function hbRemove()
 end
 local childUpdate
 local hbConn
+local hbModelAdded,hbModelRemoved
+local hbWatches={}
+local hbWatchGeneration=0
+local function clearHbWatch(model)
+    local record=hbWatches[model]
+    if not record then return end
+    hbWatches[model]=nil
+    record.connection:Disconnect()
+end
+local function watchHbModel(model)
+    if not isBallModel(model) or hbWatches[model] then return end
+    local generation=hbWatchGeneration
+    local record={pending=false}
+    hbWatches[model]=record
+    record.connection=model.DescendantAdded:Connect(function(node)
+        if not HB.on or node.Name==HB.name or not node:IsA("BasePart") or record.pending then return end
+        if model:FindFirstChild(HB.name) then return end
+        record.pending=true
+        task.defer(function()
+            record.pending=false
+            if mine() and HB.on and generation==hbWatchGeneration and hbWatches[model]==record and model.Parent then hbApply() end
+        end)
+    end)
+end
 local function hbSet(on)
     HB.on = on
     childUpdate()
+    hbWatchGeneration+=1
     if hbConn then hbConn:Disconnect() hbConn = nil end
+    if hbModelAdded then hbModelAdded:Disconnect();hbModelAdded=nil end
+    if hbModelRemoved then hbModelRemoved:Disconnect();hbModelRemoved=nil end
+    for model in pairs(hbWatches) do clearHbWatch(model) end
     if on then
+        hbModelAdded=workspace.ChildAdded:Connect(watchHbModel)
+        hbModelRemoved=workspace.ChildRemoved:Connect(clearHbWatch)
+        for _,model in ipairs(workspace:GetChildren()) do watchHbModel(model) end
         local cache, last = {}, 0
         hbConn = RunService.RenderStepped:Connect(function()
             local now = os.clock()
@@ -6610,7 +6658,8 @@ local function setShadowOwner(owner, active)
     if shadowState.antiLag or shadowState.scene then
         Lighting.GlobalShadows = false
     elseif shadowState.original ~= nil then
-        Lighting.GlobalShadows = shadowState.original
+        -- Respeita uma alteração posterior feita pelo usuário ou por outro sistema.
+        if Lighting.GlobalShadows==false then Lighting.GlobalShadows = shadowState.original end
         shadowState.original = nil
     end
 end
@@ -6772,10 +6821,12 @@ local function alRestore(sync)
     AL.saved, AL.ql, AL.sql = {}, nil, nil
 
     pcall(function()
-        if ql ~= nil then settings().Rendering.QualityLevel = ql end
+        local rendering=settings().Rendering
+        if ql~=nil and rendering.QualityLevel==Enum.QualityLevel.Level01 then rendering.QualityLevel=ql end
     end)
     pcall(function()
-        if sql ~= nil then UserSettings():GetService("UserGameSettings").SavedQualityLevel = sql end
+        local userSettings=UserSettings():GetService("UserGameSettings")
+        if sql~=nil and userSettings.SavedQualityLevel==Enum.SavedQualitySetting.QualityLevel1 then userSettings.SavedQualityLevel=sql end
     end)
 
     local function run()
@@ -6848,7 +6899,9 @@ local function leadFeet()
     end)
     local startedAt=os.clock()
     LF.conn=RunService.Heartbeat:Connect(function(dt)
-        if not mine() or not Cfg.LeadFeet or generation~=LF.generation or LP.Character~=char
+        -- Um callback já agendado de uma queda anterior não deve encerrar a nova.
+        if generation~=LF.generation then return end
+        if not mine() or not Cfg.LeadFeet or LP.Character~=char
             or not root.Parent or not hum.Parent or hum.Health<=0
             or hum.FloorMaterial~=Enum.Material.Air or os.clock()-startedAt>=meta.Duration then lfStop();return end
         local v=root.AssemblyLinearVelocity
@@ -6872,6 +6925,10 @@ local function espStep(dt)
     ESP.acc += dt
     if ESP.acc < 0.1 then return end
     ESP.acc = 0
+    -- Jogadores que saíram não aparecem mais em GetPlayers; soltar suas referências.
+    for player in pairs(ESP.hl) do
+        if not player.Parent then espClear(player) end
+    end
     for _, p in ipairs(Players:GetPlayers()) do
         if p ~= LP then
             local enemy = p.Team and LP.Team and p.Team ~= LP.Team
@@ -6882,7 +6939,7 @@ local function espStep(dt)
                 local st = hum:GetState()
                 jumping = (st == Enum.HumanoidStateType.Jumping or st == Enum.HumanoidStateType.Freefall)
             end
-            if enemy and char and jumping then
+            if enemy and char and hum and hum.Health>0 and jumping then
                 local h = ESP.hl[p]
                 if not h or h.Parent ~= char then
                     espClear(p)
@@ -6921,6 +6978,8 @@ local LN = {
     moveColor = HB_COLORS["Azul"][1], moveWidth = 0.1, moveDist = 50, name = rnd(),
 }
 local function lnDraw(p, key, from, to, color, width)
+    local camera=workspace.CurrentCamera
+    if not camera then return end
     local entry = LN.parts[p]
     if not entry then
         entry = {}
@@ -6937,8 +6996,10 @@ local function lnDraw(p, key, from, to, color, width)
         part.CastShadow = false
         part.Material = Enum.Material.Neon
         part.Transparency = 0.25
-        part.Parent = workspace.CurrentCamera
+        part.Parent = camera
         entry[key] = part
+    elseif part.Parent~=camera then
+        part.Parent=camera
     end
     local length = (to - from).Magnitude
     part.Size = Vector3.new(width, width, math.max(length, 0.1))
@@ -8121,7 +8182,7 @@ maxChargeControl=gSpec:toggle({
     Id = "maxcharge", Hotkey = true,
     Callback = function(v)
         Cfg.MaxCharge = v
-        if v and not installHook() then Cfg.MaxCharge=false;maxChargeControl:Set(false,true) end
+        if v and not installHook("charge") then Cfg.MaxCharge=false;maxChargeControl:Set(false,true) end
         if not Cfg.MaxCharge and not Cfg.MaxServe then uninstallHook() end
     end,
 })
@@ -8130,7 +8191,7 @@ maxServeControl=gSpec:toggle({
     Id = "maxserve", Hotkey = true,
     Callback = function(v)
         Cfg.MaxServe = v
-        if v and not installHook() then Cfg.MaxServe=false;maxServeControl:Set(false,true) end
+        if v and not installHook("serve") then Cfg.MaxServe=false;maxServeControl:Set(false,true) end
         if not Cfg.MaxCharge and not Cfg.MaxServe then uninstallHook() end
     end,
 })
