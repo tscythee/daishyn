@@ -156,6 +156,12 @@
 - Pés de Chumbo usa os padrões de velocidade da source, sem metadados e efeito original; Auto Shift tem atraso fixo de 30 ms, sem indicador nativo. Max Charge é experimental e usa hook global, associado a relatos de stack overflow. Compatibilidade e correção não estão comprovadas.
 - Validação: análise sintática Luau e revisão estática; não executado no Roblox/executor. Testar funções separadamente, desligamento, reexecução, troca de personagem e descarregamento. Se ocorrer travamento, reiniciar Roblox.
 
+## 2026-12-05 — Teste de Max Charge e Pés de Chumbo da V8
+
+- Adaptada a lógica de Max Charge da DaishynV8 para a aba Teste, alterando os quatro campos originais na tabela recebida. O hook continua com filtro de objeto e tentativa de remoção; não é cópia integral do gerenciamento de hook da V8.
+- Adaptado Pés de Chumbo da V8 com metadados, efeito, Jump.stop, IsBusy e queda; adicionada tentativa de limpeza de IsBusy ao desligar/descarregar. Auto Shift permanece igual.
+- Validação: análise sintática Luau; não testado em Roblox/executor. O hook global já esteve associado a stack overflow e IsBusy afeta estado do jogo. Não está comprovado que esta versão resolva os travamentos; testar uma função por vez em sessão limpa.
+
 ## Modelo para próximas alterações
 
 ### Data — título

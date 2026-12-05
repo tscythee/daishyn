@@ -9,17 +9,38 @@ return function(ctx)
  local state={feet=false,shift=false,charge=false}
  local connections={}
  local function connect(signal,fn) local c=signal:Connect(fn);table.insert(connections,c);return c end
+ -- Pés de Chumbo baseado na V8: metadados, IsBusy, efeito e Jump.stop.
  local feetConn, generation=nil,0
- local function stopFeet() generation+=1;if feetConn then feetConn:Disconnect();feetConn=nil end end
+ local busyController
+ local function stopFeet()
+  generation+=1
+  if feetConn then feetConn:Disconnect();feetConn=nil end
+  if busyController then local controller=busyController;busyController=nil;pcall(function() controller.IsBusy:set(false) end) end
+ end
  local function activateFeet()
   if not alive or not state.feet then return end
-  local char=player.Character;local root=char and char:FindFirstChild('HumanoidRootPart');local hum=char and char:FindFirstChildOfClass('Humanoid')
-  if not root or not hum or hum.Health<=0 or hum.FloorMaterial~=Enum.Material.Air then return end
-  stopFeet();local current=generation;local start=os.clock()
+  local char=player.Character;local root=char and char.PrimaryPart;local hum=char and char:FindFirstChildOfClass('Humanoid')
+  if not root or not hum or hum.Health<=0 then return end
+  stopFeet();local current=generation
+  local meta={Acceleration=-10000,TerminalVelocity=-300,Duration=2}
+  local ok,err=pcall(function()
+   local mod=require(RS.Content.Ability.LeadFeet)
+   if type(mod)=='table' and type(mod.Metadata)=='table' then meta=mod.Metadata end
+   local gc=require(RS.Packages.Knit).GetController('GameController')
+   if not alive or not state.feet or generation~=current or player.Character~=char then return end
+   if gc then gc.IsBusy:set(false) end
+   require(RS.Content.Effect):Play('LeadFeetFX')({Player=player})
+   require(game:GetService('ReplicatedFirst').Controllers.GameController.Actions.Move.Jump).stop()
+   if gc then gc.IsBusy:set(true);busyController=gc end
+  end)
+  if not ok then warn('[Daishyn Teste] Lead Feet V8: '..tostring(err)) end
+  if generation~=current then return end
+  if not alive or not state.feet or player.Character~=char then stopFeet();return end
+  local untilT=os.clock()+(tonumber(meta.Duration) or 2)
   feetConn=Run.Heartbeat:Connect(function(dt)
-   if not alive or not state.feet or current~=generation or player.Character~=char or not root.Parent or not hum.Parent or hum.Health<=0 or hum.FloorMaterial~=Enum.Material.Air or os.clock()-start>=2 then stopFeet();return end
+   if not alive or not state.feet or current~=generation or player.Character~=char or not root.Parent or not hum.Parent or hum.Health<=0 or hum.FloorMaterial~=Enum.Material.Air or os.clock()>=untilT then stopFeet();return end
    local velocity=root.AssemblyLinearVelocity
-   root.AssemblyLinearVelocity=Vector3.new(velocity.X,math.max(velocity.Y-10000*math.min(dt,.1),-300),velocity.Z)
+   root.AssemblyLinearVelocity=Vector3.new(velocity.X,math.max(velocity.Y+(tonumber(meta.Acceleration) or -10000)*dt,tonumber(meta.TerminalVelocity) or -300),velocity.Z)
   end)
  end
  connect(UIS.InputBegan,function(input,processed) if not processed and not UIS:GetFocusedTextBox() and input.KeyCode==Enum.KeyCode.G then activateFeet() end end)
@@ -85,8 +106,11 @@ return function(ctx)
    local wrapper=newcclosure(function(self,...)
     if not alive or not state.charge or self~=remote then return previous(self,...) end
     if getnamecallmethod()=='InvokeServer' then
-     local args=table.pack(...);local input=args[1]
-     if type(input)=='table' and input.Move=='Spike' then local cloned,copy=pcall(table.clone,input);if cloned then copy.SpecialCharge=1;args[1]=copy;return previous(self,table.unpack(args,1,args.n)) end end
+     local input=...
+     if type(input)=='table' and input.Move=='Spike' then
+      input.Charge=1;input.SpecialCharge=1;input.HoldDuration=1
+      if type(input.CustomClient)=='table' then input.CustomClient.HoldDuration=1 else input.CustomClient={HoldDuration=1} end
+     end
     end
     return previous(self,...)
    end)
