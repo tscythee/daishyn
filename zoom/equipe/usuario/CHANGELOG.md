@@ -64,6 +64,13 @@
 - O usuário informou que a remoção dos dados locais Daishyn e ScyFeVisuals eliminou os sintomas. Qual arquivo, configuração ou interação era responsável ainda não foi identificado; nenhum arquivo antigo foi examinado.
 - Validação: análise sintática Luau e inspeção estática de importação e carregamento. Não houve testes em Roblox ou executor; testar perfis antigos e novos, salvar/carregar, auto load, configurações inválidas e reinicialização.
 
+## 2026-12-05 — Base independente de reconstrução
+
+- Responsável: Codex do dono do projeto. Criada em `reconstrucao/interface.lua` uma base isolada, com navegação provisória, escalonamento, arraste, Right Control, botão de reabertura e limpeza de conexões na reexecução ou descarregamento. As seções não possuem funções de jogo.
+- A source existente e seus dados permanecem separados. A identificação do jogo e a autenticação não foram migradas; o fluxo que aguarda a partida ainda precisa ser identificado e corrigido em etapa posterior, preservando as verificações essenciais.
+- Validação: análise sintática Luau e revisão estática do ciclo de vida. Não houve testes em jogo, executor, PC ou celular. Validar arraste, área útil, sobreposição, teclado, toque, reexecução e descarregamento; organização e visual ainda podem mudar.
+- Situação: base inicial aguardando teste prático; não é uma versão funcional completa do Zoom.
+
 ## Modelo para próximas alterações
 
 ### Data — título
