@@ -39,6 +39,15 @@
 - Limitações e pendências: a causa do bloqueio relatado ainda não está confirmada. O cancelamento de um diálogo em segundo plano e a retenção de foco eram possibilidades verificadas no código, sem comprovação de que expliquem todos os sintomas. Validar a precisão e a fluidez da previsão, o fechamento de diálogos e o comportamento no PC e celular.
 - Situação: aguardando teste prático.
 
+## 2026-12-05 — Paleta e investigação dos controles
+
+- A paleta agora pertence à janela principal, fecha quando ela é ocultada ou a GUI é desativada e não abre depois do fechamento. A camada de menus acompanha a visibilidade da janela, e o descarregamento encerra a paleta. Uma falha na construção também aciona limpeza.
+- O diagnóstico temporário registra a visibilidade da janela e da paleta e a liberação das teclas de movimento, pulo e clique, sem registrar texto digitado.
+- Comparação estática de seis pontos do histórico: `3b972c3`, `ae77227`, `b7c7b22`, `ffb9e69`, `aa9f207` e `2fe26f3`. Não há confirmação de qual versão funcionava; a análise não comprova que a paleta causou o atraso da câmera ou o bloqueio do saque. A opção Saque Máximo altera o argumento de potência quando ativada.
+- Validação: análise sintática Luau e revisão estática da visibilidade, das conexões e dos caminhos de limpeza. Não houve execução no jogo ou teste em executor.
+- Pendências: testar troca de aba, fechamento, reexecução, escala, toque e mouse; verificar câmera e saque em sessão limpa e obter diagnóstico caso persistam. A correção da paleta não confirma a resolução dos demais sintomas.
+- Situação: aguardando teste prático.
+
 ## Modelo para próximas alterações
 
 ### Data — título

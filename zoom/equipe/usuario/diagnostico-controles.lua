@@ -28,14 +28,16 @@ local function probe()
     local gui=pg and pg:FindFirstChild("DaishynZoomDemo")
     local modal=gui and gui:FindFirstChild("DaishynDialogs",true)
     local catcher=gui and gui:FindFirstChild("DaishynInputCatcher",true)
+    local window=gui and gui:FindFirstChild("Window")
+    local palette=window and window:FindFirstChild("PaletteBackdrop",true)
     local focus=UIS:GetFocusedTextBox()
     local focusKind=focus and ((gui and focus:IsDescendantOf(gui)) and "zoom" or "outro") or "nenhum"
     local state=hum and hum:GetState().Name or "indisponivel"
     local floor=hum and hum.FloorMaterial.Name or "indisponivel"
     local subject=camera and camera.CameraSubject
     local subjectKind=subject and (subject:IsA("Humanoid") and (subject==hum and "humanoid-local" or "outro-humanoid") or subject.ClassName) or "nenhum"
-    print(string.format("[Diagnostico Zoom] estado=%s piso=%s vida=%s walk=%s jumpPower=%s jumpHeight=%s useJumpPower=%s platform=%s autorotate=%s rootAnchored=%s camera=%s alvo=%s mouse=%s foco=%s dialogo=%s captura=%s",
-        state,floor,tostring(hum and hum.Health),tostring(hum and hum.WalkSpeed),tostring(hum and hum.JumpPower),tostring(hum and hum.JumpHeight),tostring(hum and hum.UseJumpPower),tostring(hum and hum.PlatformStand),tostring(hum and hum.AutoRotate),tostring(root and root.Anchored),camera and camera.CameraType.Name or "nenhuma",subjectKind,UIS.MouseBehavior.Name,focusKind,tostring(modal and modal.Visible),tostring(catcher and catcher.Visible)))
+    print(string.format("[Diagnostico Zoom] estado=%s piso=%s vida=%s walk=%s jumpPower=%s jumpHeight=%s useJumpPower=%s platform=%s autorotate=%s rootAnchored=%s camera=%s alvo=%s mouse=%s foco=%s janela=%s paleta=%s dialogo=%s captura=%s",
+        state,floor,tostring(hum and hum.Health),tostring(hum and hum.WalkSpeed),tostring(hum and hum.JumpPower),tostring(hum and hum.JumpHeight),tostring(hum and hum.UseJumpPower),tostring(hum and hum.PlatformStand),tostring(hum and hum.AutoRotate),tostring(root and root.Anchored),camera and camera.CameraType.Name or "nenhuma",subjectKind,UIS.MouseBehavior.Name,focusKind,tostring(window and window.Visible),tostring(palette and palette.Visible and window.Visible and gui.Enabled),tostring(modal and modal.Visible and gui.Enabled),tostring(catcher and catcher.Visible and gui.Enabled)))
 end
 print("[Diagnostico Zoom] Iniciado por 15 segundos; tente mover, pular e clicar. Sem dados de texto ou rede.")
 probe()
@@ -48,6 +50,15 @@ connections[#connections+1]=UIS.InputBegan:Connect(function(input,processed)
         print("[Diagnostico Zoom] clique-esquerdo processado="..tostring(processed))
     elseif input.UserInputType==Enum.UserInputType.Touch then
         print("[Diagnostico Zoom] toque processado="..tostring(processed))
+    end
+end)
+connections[#connections+1]=UIS.InputEnded:Connect(function(input,processed)
+    if UIS:GetFocusedTextBox() then return end
+    local key=input.KeyCode
+    if key==Enum.KeyCode.Space or key==Enum.KeyCode.W or key==Enum.KeyCode.A or key==Enum.KeyCode.S or key==Enum.KeyCode.D then
+        print("[Diagnostico Zoom] tecla-liberada="..key.Name.." processada="..tostring(processed))
+    elseif input.UserInputType==Enum.UserInputType.MouseButton1 then
+        print("[Diagnostico Zoom] clique-liberado processado="..tostring(processed))
     end
 end)
 local elapsed,lastSample,worstFrame=0,0,0

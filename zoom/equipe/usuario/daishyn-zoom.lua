@@ -869,7 +869,7 @@ local gui = v2Shell.gui
 
 -- camada única por cima de tudo: aqui dropdowns abrem sem vazar pra dentro de outros cards
 local overlayLayer = new("Frame", {
-    Size = UDim2.fromScale(1, 1), BackgroundTransparency = 1, ZIndex = 50,
+    Size = UDim2.fromScale(1, 1), BackgroundTransparency = 1, Visible = v2Shell.root.Visible, ZIndex = 50,
 }, gui)
 local overlayCatcher = new("TextButton", {
     Name = "DaishynInputCatcher", Size = UDim2.fromScale(1, 1), BackgroundTransparency = 1, Text = "", AutoButtonColor = false,
@@ -896,6 +896,16 @@ local function closeDropdowns()
     table.clear(dropdownPlacers)
 end
 overlayCatcher.Activated:Connect(closeDropdowns)
+STATE.connect(v2Shell.root:GetPropertyChangedSignal("Visible"),function()
+    overlayLayer.Visible=v2Shell.root.Visible
+    if not v2Shell.root.Visible then
+        closeDropdowns()
+        if UI.closeWeightPalette then UI.closeWeightPalette() end
+        if UI.cancelDialogs then UI.cancelDialogs() end
+        if UI.cancelInteractions then UI.cancelInteractions() end
+    end
+end)
+STATE.onCleanup(function() if UI.closeWeightPalette then UI.closeWeightPalette() end end)
 
 local surfaces, lineStrokes, styleHooks = {}, {}, {}
 local opacityGroup = v2Shell.root
@@ -2110,6 +2120,7 @@ function G:dropdown(o)
         panel.Position = UDim2.fromOffset(x, y)
     end
     local function setOpen(v)
+        if v and (not mine() or not gui.Enabled or not v2Shell.root.Visible) then return end
         if v == open then return end
         open = v
         arrow.Text = v and "^" or "v"
@@ -2296,19 +2307,32 @@ function G:weights(o)
             end
         end
     end
-    local function openPalette(name, getColor, setColor)
+    local function openPaletteUnsafe(name, getColor, setColor)
+        if not mine() or not gui.Enabled or not v2Shell.root.Visible then return end
         if UI.closeWeightPalette then UI.closeWeightPalette() end
         UI.paletteEffectName = name
         for _, close in ipairs(openDropdowns) do close(false) end
-        local current = (getColor and getColor()) or (o.GetColor and o.GetColor(name)) or Color3.fromRGB(180, 100, 255)
+        local current = (getColor and getColor()) or (o.GetColor and o.GetColor(name))
+        if typeof(current)~="Color3" then current=Color3.fromRGB(180,100,255) end
         local hue, saturation, brightness = current:ToHSV()
         local conns = {}
         local backdrop = new("TextButton", {Name="PaletteBackdrop",Text="",AutoButtonColor=false,
             BackgroundColor3=Color3.new(0,0,0),BackgroundTransparency=0.38,
-            Position=UDim2.fromOffset(v2Shell.root.AbsolutePosition.X,v2Shell.root.AbsolutePosition.Y),
-            Size=UDim2.fromOffset(v2Shell.root.AbsoluteSize.X,v2Shell.root.AbsoluteSize.Y),ZIndex=100},overlayLayer)
+            Position=UDim2.fromScale(0,0),Size=UDim2.fromScale(1,1),ZIndex=100},v2Shell.root)
+        local closed=false
+        local activeDrag
+        local function close()
+            if closed then return end;closed=true;activeDrag=nil
+            for _,connection in ipairs(conns) do connection:Disconnect() end
+            if UI.closeWeightPalette==close then UI.closeWeightPalette=nil;UI.paletteEffectName=nil end
+            backdrop:Destroy()
+        end
+        UI.closeWeightPalette=close
+        conns[#conns+1]=v2Shell.root:GetPropertyChangedSignal("Visible"):Connect(function() if not v2Shell.root.Visible then close() end end)
+        conns[#conns+1]=gui:GetPropertyChangedSignal("Enabled"):Connect(function() if not gui.Enabled then close() end end)
         local available=v2Shell.root.AbsoluteSize
-        local wheelSize=math.max(90,math.min(180,available.X-80,available.Y-185))
+        local scale=math.max(v2Shell.scale.Scale,0.01)
+        local wheelSize=math.max(90,math.min(180,available.X/scale-80,available.Y/scale-185))
         local modalHeight=wheelSize+180
         local modal=new("Frame",{Name="EffectColorDialog",AnchorPoint=Vector2.new(.5,.5),
             Position=UDim2.fromScale(.5,.5),Size=UDim2.new(1,-20,0,modalHeight),
@@ -2345,7 +2369,6 @@ function G:weights(o)
             barGradient.Color=ColorSequence.new(Color3.new(0,0,0),Color3.fromHSV(hue,saturation,1));thumb.Position=UDim2.fromScale(brightness,.5)
             brightnessLabel.Text="Brilho: "..tostring(math.floor(brightness*100+.5)).."%"
         end
-        local activeDrag
         local function wheelMove(input)
             local size=wheel.AbsoluteSize;local center=wheel.AbsolutePosition+size/2;local radius=math.max(1,math.min(size.X,size.Y)/2)
             local dx=(input.Position.X-center.X)/radius;local dy=(input.Position.Y-center.Y)/radius
@@ -2365,23 +2388,19 @@ function G:weights(o)
                 AutoButtonColor=false,Position=UDim2.new(x,8,1,-38),Size=UDim2.new(1/3,-12,0,30),ZIndex=102},modal);round(btn,6);return btn
         end
         local originalBtn=action(tr("Original"),0);local cancelBtn=action("Cancelar",1/3);local applyBtn=action(tr("Aplicar"),2/3)
-        local closed=false
-        local function close()
-            if closed then return end;closed=true;activeDrag=nil
-            for _,connection in ipairs(conns) do connection:Disconnect() end
-            if UI.closeWeightPalette==close then UI.closeWeightPalette=nil;UI.paletteEffectName=nil end
-            backdrop:Destroy()
-        end
-        UI.closeWeightPalette=close
-        local function placeBackdrop() if backdrop.Parent then backdrop.Position=UDim2.fromOffset(v2Shell.root.AbsolutePosition.X,v2Shell.root.AbsolutePosition.Y);backdrop.Size=UDim2.fromOffset(v2Shell.root.AbsoluteSize.X,v2Shell.root.AbsoluteSize.Y) end end
-        conns[#conns+1]=v2Shell.root:GetPropertyChangedSignal("Visible"):Connect(function() if not v2Shell.root.Visible then close() end end)
-        conns[#conns+1]=v2Shell.root:GetPropertyChangedSignal("AbsolutePosition"):Connect(placeBackdrop)
-        conns[#conns+1]=v2Shell.root:GetPropertyChangedSignal("AbsoluteSize"):Connect(placeBackdrop)
         conns[#conns+1]=UIS.InputBegan:Connect(function(input) if input.KeyCode==Enum.KeyCode.Escape then close() end end)
         closeBtn.Activated:Connect(close);cancelBtn.Activated:Connect(close);backdrop.Activated:Connect(close)
         originalBtn.Activated:Connect(function() if setColor then UI.call(setColor,nil) else UI.call(o.OnSetColor,name,nil) end;close() end)
         applyBtn.Activated:Connect(function() local selected=Color3.fromHSV(hue,saturation,brightness);if setColor then UI.call(setColor,selected) else UI.call(o.OnSetColor,name,selected) end;close() end)
         redraw()
+    end
+    local function openPalette(name,getColor,setColor)
+        local ok,err=xpcall(openPaletteUnsafe,debug.traceback,name,getColor,setColor)
+        if not ok then
+            if UI.closeWeightPalette then pcall(UI.closeWeightPalette) end
+            UI.paletteEffectName=nil
+            warn("[Daishyn] Falha ao abrir paleta: "..tostring(err))
+        end
     end
     if o.OnSetColor then UI.openEffectPalette = openPalette; UI.openCustomPalette = openPalette end
     local function render()
