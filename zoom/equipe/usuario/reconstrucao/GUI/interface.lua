@@ -155,7 +155,7 @@ local function toggle(parent,pageName,sectionName,name,key,heading,onChange)
  state[key]=value;for _,update in ipairs(refreshControls) do update() end;if prefsKeys[key] then saveUIPrefs() end
  end);refresh(); addIndex(pageName,sectionName,name,row,heading,parent)
 end
-local home=page('Home'); local mainPage=page('Main'); local character=page('Character'); local visual=page('Visuals'); local skin=page('Skin'); local tools=page('Tools'); local protect=page('Protect'); local keys=page('Keybinds'); local config=page('Config'); local credits=page('Credits'); local testPage=page('Teste')
+local home=page('Home'); local mainPage=page('Main')
 local welcome,welcomeHeading=section(home,'Visão geral')
 local welcomeHeader=frame(welcome,'panel',{Name='WelcomeHeader',Size=UDim2.new(1,0,0,80)})
 label(welcomeHeader,'Bem-vindo ao Daishyn Zoom',18,'text',{Position=UDim2.fromOffset(0,10),Size=UDim2.new(1,-96,0,28),Font=Enum.Font.BuilderSansMedium,TextTruncate=Enum.TextTruncate.AtEnd})
@@ -304,19 +304,10 @@ connect(discord.Activated,function()
 end)
 
 -- Escala compartilhada da janela principal.
-local uiScale=create('UIScale',{Scale=1},root)
+local uiScale=create('UIScale',{Scale=state.uiScaleValue/100},root)
+root.GroupTransparency=state.uiTransparency/100
+shellAnimations=state.animations
 
--- Nesta reconstrução, os controles seguintes são visuais e não operam o jogo.
-local exampleIndex=0
-local function demo(pageObject,pageKey,sectionTitle,names)
- local body,heading=section(pageObject,sectionTitle)
- for _,name in ipairs(names) do
-  exampleIndex+=1
-  local key='demo'..exampleIndex
-  state[key]=false
-  toggle(body,pageKey,sectionTitle,name,key,heading)
- end
-end
 -- Primeiro módulo revisado: somente indicador visual, sem ampliar a área de jogo.
 local ballIndicator
 local ballOK,ballResult=pcall(function()
@@ -334,139 +325,11 @@ toggle(ballSection,'Main','Indicador da bola','Mostrar indicador','ballIndicator
  return ballIndicator.setEnabled(value)
 end)
 connect(gui.Destroying,function() if ballIndicator then ballIndicator.destroy();ballIndicator=nil end end)
-demo(mainPage,'Main','Especiais e Saque',{'Carga Máxima','Saque Máximo'})
-demo(character,'Character','Shift Lock',{'Shift Lock Automático'})
-demo(character,'Character','Movimento',{'Pés de Chumbo'})
-demo(visual,'Visuals','Efeito de ponto',{'RGB','Gradiente'})
-demo(tools,'Tools','Sessão',{'Exemplo de ação'})
-local appearance,appearanceHeading=section(config,'Organização da interface')
-label(appearance,'Organizar opções em cards',14,'text',{Size=UDim2.new(1,0,0,26)})
-toggle(appearance,'Config','Organização da interface','Modo cards (duas colunas)','cards',appearanceHeading)
-label(appearance,'Os controles de jogo são demonstrativos nesta etapa.',12,'muted',{Size=UDim2.new(1,0,0,26),TextWrapped=true})
--- Componentes demonstrativos, sem callbacks de jogo ou persistência.
-local test,testHeading=section(config,'Componentes de teste')
-local testLabel=label(test,'Lista de opções',13,'muted',{Size=UDim2.new(1,0,0,21),LayoutOrder=1})
-local dropdown=button(test,'Selecionar opção  ▾','field',{Size=UDim2.new(1,0,0,34),LayoutOrder=2,TextXAlignment=Enum.TextXAlignment.Left});round(dropdown,7);padding(dropdown,10,0,10,0)
-local list=frame(test,'panel',{Visible=false,Size=UDim2.new(1,0,0,0),AutomaticSize=Enum.AutomaticSize.Y,LayoutOrder=3})
-create('UIListLayout',{Padding=UDim.new(0,3),SortOrder=Enum.SortOrder.LayoutOrder},list)
-local searchOptions=create('TextBox',{Text='',PlaceholderText='Pesquisar...',ClearTextOnFocus=false,Size=UDim2.new(1,0,0,31),LayoutOrder=1,Font=Enum.Font.BuilderSans,TextSize=13,TextXAlignment=Enum.TextXAlignment.Left,BorderSizePixel=0},list);bind(searchOptions,'BackgroundColor3','field');bind(searchOptions,'TextColor3','text');padding(searchOptions,8,0,8,0);round(searchOptions,6)
-local choices={}
-for i,name in ipairs({'Opção A','Opção B','Opção C'}) do
- local choice=button(list,name,'field',{Size=UDim2.new(1,0,0,30),LayoutOrder=i+1});round(choice,6);choices[#choices+1]=choice
- connect(choice.Activated,function() dropdown.Text=name..'  ▾';list.Visible=false;searchOptions:ReleaseFocus() end)
-end
-connect(searchOptions:GetPropertyChangedSignal('Text'),function() for _,choice in ipairs(choices) do choice.Visible=string.find(string.lower(choice.Text),string.lower(searchOptions.Text),1,true)~=nil end end)
-connect(dropdown.Activated,function() list.Visible=not list.Visible end)
-local inputLabel=label(test,'Campo de texto',13,'muted',{Size=UDim2.new(1,0,0,21),LayoutOrder=4})
-local demoInput=create('TextBox',{Text='',PlaceholderText='Digite aqui...',ClearTextOnFocus=false,Size=UDim2.new(1,0,0,34),LayoutOrder=5,Font=Enum.Font.BuilderSans,TextSize=14,TextXAlignment=Enum.TextXAlignment.Left,BorderSizePixel=0},test);bind(demoInput,'BackgroundColor3','field');bind(demoInput,'TextColor3','text');padding(demoInput,10,0,10,0);round(demoInput,7);local inputStroke=create('UIStroke',{ApplyStrokeMode=Enum.ApplyStrokeMode.Border,Thickness=1,Transparency=.62},demoInput);bind(inputStroke,'Color','muted')
-local sliderLabel=label(test,'Slider: 50',13,'text',{Size=UDim2.new(1,0,0,24),LayoutOrder=6})
-local slider=button(test,'','field',{Size=UDim2.new(1,0,0,18),LayoutOrder=7});round(slider,8)
-local fill=frame(slider,'accent',{Size=UDim2.fromScale(.5,1)});round(fill,8)
-local swatch=button(test,'Selecionar cor','field',{Size=UDim2.new(1,0,0,34),LayoutOrder=8});round(swatch,7)
-local picked=Color3.fromRGB(85,145,235)
-local preview=create('Frame',{AnchorPoint=Vector2.new(1,.5),Position=UDim2.new(1,-9,.5,0),Size=UDim2.fromOffset(18,18),BackgroundColor3=picked,BorderSizePixel=0},swatch);round(preview,9)
-local modal=frame(root,'panel',{Name='TestColorPicker',AnchorPoint=Vector2.new(.5,.5),Position=UDim2.fromScale(.5,.5),Size=UDim2.new(1,-32,0,350),Visible=false,ZIndex=100});create('UISizeConstraint',{MaxSize=Vector2.new(340,350)},modal);round(modal,10)
-local modalBorder=create('UIStroke',{Thickness=1,Transparency=.35},modal);bind(modalBorder,'Color','muted')
-label(modal,'PALETA DE CORES',15,'text',{Position=UDim2.fromOffset(16,10),Size=UDim2.new(1,-55,0,24),ZIndex=101})
-local closeColor=button(modal,'×','field',{Position=UDim2.new(1,-40,0,10),Size=UDim2.fromOffset(28,28),ZIndex=101});round(closeColor,6)
-local wheel=create('ImageButton',{Name='ColorWheel',Image='rbxassetid://117857197662540',BackgroundTransparency=1,AutoButtonColor=false,AnchorPoint=Vector2.new(.5,0),Position=UDim2.new(.5,0,0,48),Size=UDim2.fromOffset(180,180),ZIndex=101},modal)
-local marker=create('Frame',{AnchorPoint=Vector2.new(.5,.5),Size=UDim2.fromOffset(12,12),BackgroundColor3=Color3.new(1,1,1),BorderSizePixel=0,ZIndex=102},wheel);round(marker,6);create('UIStroke',{Color=Color3.new(0,0,0),Thickness=1.5},marker)
-local brightnessLabel=label(modal,'Brilho',12,'muted',{Position=UDim2.fromOffset(16,233),Size=UDim2.new(1,-32,0,20),ZIndex=101})
-local brightness=button(modal,'','field',{Position=UDim2.fromOffset(16,258),Size=UDim2.new(1,-32,0,16),ZIndex=101});round(brightness,8)
-local grad=create('UIGradient',{},brightness)
-local thumb=create('Frame',{AnchorPoint=Vector2.new(.5,.5),Size=UDim2.fromOffset(9,22),BackgroundColor3=Color3.new(1,1,1),BorderSizePixel=0,ZIndex=102},brightness);round(thumb,4)
-local apply=button(modal,'Aplicar','field',{Position=UDim2.new(.5,4,1,-46),Size=UDim2.new(.5,-20,0,32),ZIndex=101});round(apply,6)
-local cancel=button(modal,'Cancelar','field',{Position=UDim2.new(0,16,1,-46),Size=UDim2.new(.5,-20,0,32),ZIndex=101});round(cancel,6)
-local h,sat,v=picked:ToHSV()
-local function redrawColor()
- local angle=(.5-h)*2*math.pi;marker.Position=UDim2.fromScale(.5+math.cos(angle)*sat*.5,.5+math.sin(angle)*sat*.5)
- grad.Color=ColorSequence.new(Color3.new(0,0,0),Color3.fromHSV(h,sat,1));thumb.Position=UDim2.fromScale(v,.5);brightnessLabel.Text='Brilho: '..math.floor(v*100+.5)..'%'
-end
-local draggingControl,dragInput
-local function updateControl(control,input)
- if control=='slider' then local n=math.clamp((input.Position.X-slider.AbsolutePosition.X)/math.max(1,slider.AbsoluteSize.X),0,1);fill.Size=UDim2.fromScale(n,1);sliderLabel.Text='Slider: '..math.floor(n*100+.5)
- elseif control=='brightness' then v=math.clamp((input.Position.X-brightness.AbsolutePosition.X)/math.max(1,brightness.AbsoluteSize.X),0,1);redrawColor()
- elseif control=='wheel' then local center=wheel.AbsolutePosition+wheel.AbsoluteSize/2;local radius=math.max(1,math.min(wheel.AbsoluteSize.X,wheel.AbsoluteSize.Y)/2);local dx=(input.Position.X-center.X)/radius;local dy=(input.Position.Y-center.Y)/radius;sat=math.clamp(math.sqrt(dx*dx+dy*dy),0,1);if sat>.001 then h=(.5-math.atan2(dy,dx)/(2*math.pi))%1 end;redrawColor() end
-end
-local function startDrag(control,input) if input.UserInputType==Enum.UserInputType.MouseButton1 or input.UserInputType==Enum.UserInputType.Touch then draggingControl=control;dragInput=input;updateControl(control,input) end end
-connect(slider.InputBegan,function(i) startDrag('slider',i) end);connect(wheel.InputBegan,function(i) startDrag('wheel',i) end);connect(brightness.InputBegan,function(i) startDrag('brightness',i) end)
-connect(UIS.InputChanged,function(i) if draggingControl and (i==dragInput or (dragInput.UserInputType==Enum.UserInputType.MouseButton1 and i.UserInputType==Enum.UserInputType.MouseMovement)) then updateControl(draggingControl,i) end end)
-connect(UIS.InputEnded,function(i) if i==dragInput then draggingControl=nil;dragInput=nil end end)
-local function closeTestPopups() list.Visible=false;modal.Visible=false;draggingControl=nil;dragInput=nil;searchOptions:ReleaseFocus() end
-beforeAction=closeTestPopups
-connect(root:GetPropertyChangedSignal('Visible'),function() if not root.Visible then closeTestPopups() end end)
-connect(UIS.InputBegan,function(i)
- if i.KeyCode==Enum.KeyCode.Escape then closeTestPopups();return end
- if list.Visible and (i.UserInputType==Enum.UserInputType.MouseButton1 or i.UserInputType==Enum.UserInputType.Touch) then
-  local function inside(obj) local p,z=obj.AbsolutePosition,obj.AbsoluteSize;return i.Position.X>=p.X and i.Position.Y>=p.Y and i.Position.X<=p.X+z.X and i.Position.Y<=p.Y+z.Y end
-  if not inside(list) and not inside(dropdown) then list.Visible=false;searchOptions:ReleaseFocus() end
- end
-end)
-connect(swatch.Activated,function() h,sat,v=picked:ToHSV();redrawColor();list.Visible=false;modal.Visible=true end)
-connect(closeColor.Activated,closeTestPopups);connect(cancel.Activated,closeTestPopups);connect(apply.Activated,function() picked=Color3.fromHSV(h,sat,v);preview.BackgroundColor3=picked;closeTestPopups() end)
-
--- Ajustes reais apenas da interface reconstruída.
-local options,optionsHeading=section(config,'Ajustes da interface')
-toggle(options,'Config','Ajustes da interface','Animações suaves','animations',optionsHeading)
-toggle(options,'Config','Ajustes da interface','Notificações de latência','notifyEnabled',optionsHeading)
-toggle(options,'Config','Ajustes da interface','Tema colorido da página inicial','homeTheme',optionsHeading)
-local scaleButton=button(options,'','field',{Size=UDim2.new(1,0,0,34)});round(scaleButton,6)
-local transparencyButton=button(options,'','field',{Size=UDim2.new(1,0,0,34)});round(transparencyButton,6)
-local hotkeyButton=button(options,'','field',{Size=UDim2.new(1,0,0,34)});round(hotkeyButton,6)
+-- A tecla de abertura permanece a preferência existente; captura será integrada posteriormente.
 local captureKey=false
 local keyCapturedUntil=0
-local function refreshRealSettings()
- shellAnimations=state.animations
- scaleButton.Text='Tamanho da interface: '..state.uiScaleValue..'%'
- transparencyButton.Text='Transparência: '..state.uiTransparency..'%'
- hotkeyButton.Text=captureKey and 'Pressione uma tecla • Esc cancela' or ('Tecla do painel: '..state.menuKey)
- uiScale.Scale=state.uiScaleValue/100
- root.GroupTransparency=state.uiTransparency/100
- if not state.notifyEnabled then hidePingNotice() end
-end
-table.insert(refreshControls,refreshRealSettings)
-connect(scaleButton.Activated,function() state.uiScaleValue=state.uiScaleValue>=130 and 70 or state.uiScaleValue+10;refreshRealSettings();saveUIPrefs() end)
-connect(transparencyButton.Activated,function() state.uiTransparency=state.uiTransparency>=60 and 0 or state.uiTransparency+10;refreshRealSettings();saveUIPrefs() end)
-connect(hotkeyButton.Activated,function() captureKey=true;refreshRealSettings() end)
-connect(UIS.InputBegan,function(input,processed)
- if not captureKey or UIS:GetFocusedTextBox() or input.UserInputType~=Enum.UserInputType.Keyboard then return end
- captureKey=false;keyCapturedUntil=os.clock()+.3
- if input.KeyCode~=Enum.KeyCode.Escape and input.KeyCode~=Enum.KeyCode.Unknown then state.menuKey=input.KeyCode.Name;saveUIPrefs() end
- refreshRealSettings()
-end)
-refreshRealSettings()
-local hudOptions,hudHeading=section(config,'HUD de sessão')
-toggle(hudOptions,'Config','HUD de sessão','Exibir FPS','showFPS',hudHeading)
-toggle(hudOptions,'Config','HUD de sessão','Exibir Ping','showPing',hudHeading)
-toggle(hudOptions,'Config','HUD de sessão','Exibir jogadores','showPlayers',hudHeading)
-toggle(hudOptions,'Config','HUD de sessão','Exibir tempo de sessão','showTime',hudHeading)
-
--- Módulo operacional isolado. Ele só altera o jogo ao ativar os toggles da página Teste.
-local labStatus
-local labModule
-local moduleOK,moduleValue=pcall(function()
- local source=game:HttpGet('https://raw.githubusercontent.com/tscythee/daishyn/trabalho/zoom-usuario/zoom/equipe/usuario/reconstrucao/Funcoes/Teste/sistemas.lua')
- local chunk,err=loadstring(source);if not chunk then error(err) end
- local factory=chunk();if type(factory)~='function' then error('Módulo inválido') end
- return factory({})
-end)
-if moduleOK then labModule=moduleValue else warn('[Daishyn Teste] Falha ao carregar funções: '..tostring(moduleValue)) end
-local lab,labHeading=section(testPage,'Teste de funções')
-labStatus=label(lab,'Pés de Chumbo: use G no ar. Max Charge usa hook experimental.',12,'muted',{Size=UDim2.new(1,0,0,42),TextWrapped=true})
-for _,entry in ipairs({{'Pés de Chumbo','feet'},{'Max Charge','charge'},{'Auto Shift','shift'}}) do
- local display,key=entry[1],entry[2];state['lab_'..key]=false
- toggle(lab,'Teste','Teste de funções',display,'lab_'..key,labHeading,function(value)
-  if not labModule then labStatus.Text='Módulo indisponível: consulte o console.';return false end
-  local accepted,reason=labModule.set(key,value)
-  if not accepted then labStatus.Text=tostring(reason);return false end
-  labStatus.Text=display..(value and ' ativado.' or ' desativado.')..' Pés de Chumbo: tecla G.'
-  return true
- end)
-end
-connect(gui.Destroying,function() if labModule then labModule.destroy();labModule=nil end end)
-
 local columns={}
-for _,p in ipairs({mainPage,character,visual,skin,tools,protect,keys,config,credits,testPage}) do
+for _,p in ipairs({mainPage}) do
  local container=create('Frame',{Name='CardColumns',BackgroundTransparency=1,Size=UDim2.new(1,-2,0,0),AutomaticSize=Enum.AutomaticSize.Y},p)
  create('UIListLayout',{FillDirection=Enum.FillDirection.Horizontal,Padding=UDim.new(0,10),SortOrder=Enum.SortOrder.LayoutOrder},container)
  local left=create('Frame',{Name='Left',BackgroundTransparency=1,Size=UDim2.new(1,0,0,0),AutomaticSize=Enum.AutomaticSize.Y,LayoutOrder=1},container)

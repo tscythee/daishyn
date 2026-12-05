@@ -178,6 +178,12 @@
 - Documentado o inventário e dependências em `reconstrucao/Analises/Auditoria-Principal.md`, incluindo hook compartilhado, hitbox, movimento, ESP, linhas, Anti-Lag e Ultra Fast Mode. Há falhas relatadas e comportamentos não comprovados que impedem considerar a integração completa.
 - Revisão estática inicial; não houve teste em Roblox ou executor e a auditoria exaustiva ainda não foi concluída. Nenhuma função operacional foi modificada por esta etapa.
 
+## 2026-12-05 — Limpeza da interface para Início e Principal
+
+- Removidas da interface ativa as abas secundárias, a aba Teste e seus controles demonstrativos. Preservados Início e o indicador visual de bola em Principal; a source histórica e arquivos de referência continuam disponíveis.
+- A integração da aba Principal ainda está incompleta: Max Charge, Saque Máximo, hitbox operacional e demais sistemas não foram reimplementados nem considerados corrigidos. O indicador é apenas visual. A remoção da tela Configurações torna suas preferências anteriores inacessíveis temporariamente.
+- Validação sintática Luau e inspeção estática; sem teste no Roblox ou executor. A causa do stack overflow relacionado ao hook ainda não foi estabelecida.
+
 ## Modelo para próximas alterações
 
 ### Data — título

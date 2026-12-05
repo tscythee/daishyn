@@ -1,9 +1,7 @@
 # Reconstrução do Daishyn Zoom
 
-A interface é extraída da janela principal do Daishyn Zoom da área do usuário, isolada dos módulos de jogo, autenticação e persistência. As opções de jogo apresentadas são demonstrações sem efeito no jogo. A página inicial usa os indicadores reais já existentes na janela original.
+A interface ativa nesta etapa possui apenas Início e Principal. A Principal contém somente o indicador visual local da bola; não há Max Charge, Saque Máximo nem hitbox operacional. Nenhuma dessas funções deve ser considerada corrigida. A aba de teste e os controles demonstrativos foram retirados da interface ativa. A source original e os recortes seguem no histórico e nos arquivos de referência para revisão.
 
-Em Configurações > Organização da interface, ative o modo cards para organizar seções em duas colunas quando houver espaço; desative para a lista original. A escolha e os controles demonstrativos duram apenas a sessão. O modo cards muda a disposição dos mesmos componentes, sem criar outra GUI.
+O indicador não altera alcance ou colisão e não substitui a hitbox antiga sem validação do comportamento. A interface carrega o módulo independente pelo GitHub; exige conexão de rede. Não há validação em Roblox ou executor nesta etapa.
 
-Ainda não houve validação em Roblox ou executor. Testar especialmente escala e coluna única no celular, rolagem, pesquisa, navegação, reexecução, Right Control e descarregamento. A autenticação e as funções operacionais serão migradas em etapas posteriores.
-
-Organização: `GUI/` contém a implementação visual e os IDs utilizados; `Sistemas/` e `Funcoes/` estão preparados para a migração gradual. A entrada `interface.lua` carrega `GUI/interface.lua` da mesma branch; requer conexão para as duas leituras. Nesta etapa a implementação da GUI continua em um único arquivo.
+A reconstrução integral da aba Principal, incluindo carga, saque, hitbox, movimento, ESP, linhas e otimização, permanece pendente; o hook de Max Charge foi associado a falhas reportadas e stack overflow. A análise disponível está em `Analises/Auditoria-Principal.md`.
