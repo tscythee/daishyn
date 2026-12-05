@@ -101,6 +101,12 @@
 - Fechamento do dropdown por clique externo ou troca de aba e fechamento da paleta ao trocar de aba, ocultar o painel ou pressionar Escape. Sem persistência ou funções operacionais de jogo.
 - Validação: análise sintática Luau e revisão estática. Sem testes no Roblox ou executor; testar clipping, pesquisa, clique fora, toque, arraste, escala, paleta, foco e descarregamento. Outros componentes ainda serão acrescentados gradualmente.
 
+## 2026-12-05 — Primeira migração das configurações visuais
+
+- Adicionadas preferências da interface reconstruída para tamanho, transparência, animações, notificações de latência, tecla de abertura, organização e indicadores do HUD. Dados armazenados separadamente em DaishynRebuild/interface.json se o executor suportar arquivos; nenhuma configuração anterior é importada automaticamente.
+- Atualizados o sincronismo dos seletores de HUD e o bloqueio do atalho durante captura de tecla. Criado GUI/MIGRACAO.md para mapear o que já existe e o que ainda precisa ser migrado da source anterior.
+- Não foram migradas funções de jogo, autenticação, perfis completos, biblioteca completa de componentes ou todas as opções de personalização. Não houve teste no Roblox/executor. Validar persistência, valores inválidos, reexecução, atalhos, HUD, animações e layout antes de expandir.
+
 ## Modelo para próximas alterações
 
 ### Data — título

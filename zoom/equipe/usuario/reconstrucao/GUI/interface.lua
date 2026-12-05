@@ -16,7 +16,27 @@ if existing then existing:Destroy() end
 local theme = {bg=Color3.fromRGB(12,12,14), side=Color3.fromRGB(17,17,19), panel=Color3.fromRGB(22,22,24), field=Color3.fromRGB(32,32,35), selected=Color3.fromRGB(43,43,48), text=Color3.fromRGB(241,241,243), muted=Color3.fromRGB(160,160,169), accent=Color3.fromRGB(230,230,235)}
 local semantic={discord=Color3.fromRGB(88,101,242),discordHover=Color3.fromRGB(111,123,250),error=Color3.fromRGB(239,83,80),warning=Color3.fromRGB(234,181,79),success=Color3.fromRGB(70,201,139),accent=Color3.fromRGB(232,232,237),muted=Color3.fromRGB(128,128,135)}
 local connections, bindings, index, pages, navs = {}, {}, {}, {}, {}
-local state = {cards=false, descriptions=true, compact=false, animations=true, scale=100, color='Graphite', sessionOverlay=false, homeTheme=true, showFPS=true, showPing=true, showPlayers=true, showTime=true, notifyEnabled=true}
+local state = {cards=false, menuKey='RightControl', uiScaleValue=100, uiTransparency=0, descriptions=true, compact=false, animations=true, scale=100, color='Graphite', sessionOverlay=false, homeTheme=true, showFPS=true, showPing=true, showPlayers=true, showTime=true, notifyEnabled=true}
+-- Preferências da reconstrução são independentes das configs do Zoom completo.
+local prefsPath='DaishynRebuild/interface.json'
+local prefsKeys={cards=true,animations=true,notifyEnabled=true,sessionOverlay=true,homeTheme=true,showFPS=true,showPing=true,showPlayers=true,showTime=true,menuKey=true,uiScaleValue=true,uiTransparency=true}
+if type(isfile)=='function' and type(readfile)=='function' then
+ local ok,data=pcall(function() if isfile(prefsPath) then return HttpService:JSONDecode(readfile(prefsPath)) end end)
+ if ok and type(data)=='table' then
+  for key in pairs(prefsKeys) do if type(data[key])==type(state[key]) then
+   if key=='menuKey' then if Enum.KeyCode[data[key]] then state[key]=data[key] end
+   elseif key=='uiScaleValue' then if data[key]>=70 and data[key]<=130 then state[key]=data[key] end
+   elseif key=='uiTransparency' then if data[key]>=0 and data[key]<=60 then state[key]=data[key] end
+   else state[key]=data[key] end
+  end end
+ end
+end
+local function saveUIPrefs()
+ if type(isfolder)~='function' or type(makefolder)~='function' or type(writefile)~='function' then return end
+ local values={};for key in pairs(prefsKeys) do values[key]=state[key] end
+ local ok,err=pcall(function() if not isfolder('DaishynRebuild') then makefolder('DaishynRebuild') end;writefile(prefsPath,HttpService:JSONEncode(values)) end)
+ if not ok then warn('[Daishyn Reconstrução] Não foi possível salvar preferências: '..tostring(err)) end
+end
 local refreshControls = {}
 local shellAnimations = true
 local currentPage = 'Home'
@@ -129,7 +149,7 @@ local function toggle(parent,pageName,sectionName,name,key,heading)
  local knob=frame(btn,'text',{Position=UDim2.fromOffset(3,3),Size=UDim2.fromOffset(16,16)});round(knob,8)
  local function refresh() knob.Position=UDim2.fromOffset(if state[key] then 21 else 3,3); btn.BackgroundColor3=if state[key] then theme.accent else theme.field;knob.BackgroundColor3=if state[key] and theme.bg.R > .5 then Color3.fromRGB(255,255,255) else theme.text end
  table.insert(refreshControls, refresh)
- connect(btn.Activated,function() state[key]=not state[key];for _,update in ipairs(refreshControls) do update() end end);refresh(); addIndex(pageName,sectionName,name,row,heading,parent)
+ connect(btn.Activated,function() state[key]=not state[key];for _,update in ipairs(refreshControls) do update() end;if prefsKeys[key] then saveUIPrefs() end end);refresh(); addIndex(pageName,sectionName,name,row,heading,parent)
 end
 local home=page('Home'); local mainPage=page('Main'); local character=page('Character'); local visual=page('Visuals'); local skin=page('Skin'); local tools=page('Tools'); local protect=page('Protect'); local keys=page('Keybinds'); local config=page('Config'); local credits=page('Credits')
 local welcome,welcomeHeading=section(home,'Visão geral')
@@ -175,7 +195,7 @@ for index,entry in ipairs({{'FPS','showFPS'},{'Ping','showPing'},{'Jogadores','s
  label(row,entry[1],13,'text',{Position=UDim2.fromOffset(30,0),Size=UDim2.new(1,-30,1,0)})
  local function refreshCheck() check.Text=if state[entry[2]] then 'X' else '';check.BackgroundColor3=if state[entry[2]] then theme.selected else theme.field;hudCells[entry[2]].Visible=state[entry[2]] end
  table.insert(refreshControls,refreshCheck)
- connect(check.Activated,function() state[entry[2]]=not state[entry[2]];refreshCheck() end);refreshCheck()
+ connect(check.Activated,function() state[entry[2]]=not state[entry[2]];for _,update in ipairs(refreshControls) do update() end;saveUIPrefs() end);refreshCheck()
 end
 table.insert(refreshControls,function() sessionHud.Visible=state.sessionOverlay;options.Visible=state.sessionOverlay end)
 toggle(welcome,'Home','Visão geral','Personalização colorida','homeTheme',welcomeHeading)
@@ -362,6 +382,42 @@ end)
 connect(swatch.Activated,function() h,sat,v=picked:ToHSV();redrawColor();list.Visible=false;modal.Visible=true end)
 connect(closeColor.Activated,closeTestPopups);connect(cancel.Activated,closeTestPopups);connect(apply.Activated,function() picked=Color3.fromHSV(h,sat,v);preview.BackgroundColor3=picked;closeTestPopups() end)
 
+-- Ajustes reais apenas da interface reconstruída.
+local options,optionsHeading=section(config,'Ajustes da interface')
+toggle(options,'Config','Ajustes da interface','Animações suaves','animations',optionsHeading)
+toggle(options,'Config','Ajustes da interface','Notificações de latência','notifyEnabled',optionsHeading)
+toggle(options,'Config','Ajustes da interface','Tema colorido da página inicial','homeTheme',optionsHeading)
+local scaleButton=button(options,'','field',{Size=UDim2.new(1,0,0,34)});round(scaleButton,6)
+local transparencyButton=button(options,'','field',{Size=UDim2.new(1,0,0,34)});round(transparencyButton,6)
+local hotkeyButton=button(options,'','field',{Size=UDim2.new(1,0,0,34)});round(hotkeyButton,6)
+local captureKey=false
+local keyCapturedUntil=0
+local function refreshRealSettings()
+ shellAnimations=state.animations
+ scaleButton.Text='Tamanho da interface: '..state.uiScaleValue..'%'
+ transparencyButton.Text='Transparência: '..state.uiTransparency..'%'
+ hotkeyButton.Text=captureKey and 'Pressione uma tecla • Esc cancela' or ('Tecla do painel: '..state.menuKey)
+ uiScale.Scale=state.uiScaleValue/100
+ root.GroupTransparency=state.uiTransparency/100
+ if not state.notifyEnabled then hidePingNotice() end
+end
+table.insert(refreshControls,refreshRealSettings)
+connect(scaleButton.Activated,function() state.uiScaleValue=state.uiScaleValue>=130 and 70 or state.uiScaleValue+10;refreshRealSettings();saveUIPrefs() end)
+connect(transparencyButton.Activated,function() state.uiTransparency=state.uiTransparency>=60 and 0 or state.uiTransparency+10;refreshRealSettings();saveUIPrefs() end)
+connect(hotkeyButton.Activated,function() captureKey=true;refreshRealSettings() end)
+connect(UIS.InputBegan,function(input,processed)
+ if not captureKey or UIS:GetFocusedTextBox() or input.UserInputType~=Enum.UserInputType.Keyboard then return end
+ captureKey=false;keyCapturedUntil=os.clock()+.3
+ if input.KeyCode~=Enum.KeyCode.Escape and input.KeyCode~=Enum.KeyCode.Unknown then state.menuKey=input.KeyCode.Name;saveUIPrefs() end
+ refreshRealSettings()
+end)
+refreshRealSettings()
+local hudOptions,hudHeading=section(config,'HUD de sessão')
+toggle(hudOptions,'Config','HUD de sessão','Exibir FPS','showFPS',hudHeading)
+toggle(hudOptions,'Config','HUD de sessão','Exibir Ping','showPing',hudHeading)
+toggle(hudOptions,'Config','HUD de sessão','Exibir jogadores','showPlayers',hudHeading)
+toggle(hudOptions,'Config','HUD de sessão','Exibir tempo de sessão','showTime',hudHeading)
+
 local columns={}
 for _,p in ipairs({mainPage,character,visual,skin,tools,protect,keys,config,credits}) do
  local container=create('Frame',{Name='CardColumns',BackgroundTransparency=1,Size=UDim2.new(1,-2,0,0),AutomaticSize=Enum.AutomaticSize.Y},p)
@@ -465,9 +521,10 @@ local function showShell(visible)
   activeTween:Play()
  end
 end
+for _,refresh in ipairs(refreshControls) do refresh() end
 local gate=frame(content,'bg',{Name='LoadingGate',Size=UDim2.fromScale(1,1),ZIndex=90})
 local gateText=label(gate,'Verificando acesso e carregando a interface...',14,'muted',{Position=UDim2.fromOffset(18,16),Size=UDim2.new(1,-36,0,80),TextWrapped=true,ZIndex=91})
-return {gui=gui,root=root,restore=restore,content=content,pages=pages,index=index,select=selectPage,gate=gate,gateText=gateText,scale=uiScale,sidebar=sidebar,title=title,titleIcon=titleIcon,searchButton=searchButton,collapse=collapse,minimize=minimize,
+return {gui=gui,root=root,restore=restore,getMenuKey=function() return state.menuKey end,canToggle=function() return not captureKey and os.clock()>keyCapturedUntil end,content=content,pages=pages,index=index,select=selectPage,gate=gate,gateText=gateText,scale=uiScale,sidebar=sidebar,title=title,titleIcon=titleIcon,searchButton=searchButton,collapse=collapse,minimize=minimize,
  setBeforeAction=function(fn) beforeAction=fn end,closeSearch=function() closeSearch() end,setCloseHandler=function(fn) closeHandler=fn end,
  setVisibilityHandler=function(fn) setWindowVisible=fn end,setVisible=showShell,
  setLanguage=function(lang,translate)
@@ -522,6 +579,6 @@ shell.setCloseHandler(cleanup)
 shell.setVisibilityHandler(function(visible) shell.root.Visible=visible;shell.restore.Visible=not visible end)
 keyConnection=UIS.InputBegan:Connect(function(input,processed)
  if processed or UIS:GetFocusedTextBox() then return end
- if input.KeyCode==Enum.KeyCode.RightControl then shell.root.Visible=not shell.root.Visible;shell.restore.Visible=not shell.root.Visible end
+ if shell.canToggle() and input.KeyCode.Name==shell.getMenuKey() then shell.root.Visible=not shell.root.Visible;shell.restore.Visible=not shell.root.Visible end
 end)
 shell.gui.Destroying:Connect(cleanup)
