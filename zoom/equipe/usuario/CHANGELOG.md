@@ -197,6 +197,12 @@
 - Corrigida a correspondência das propriedades CanTouch/CanQuery da esfera com a source anterior, mas o comportamento como hitbox não foi validado. Ultra Fast Mode apenas solicita a alteração; o estado real não é conhecido. O hook continua global e o Max Charge permanece associado a relatos de stack overflow, sem prova de correção.
 - Validação: análise sintática Luau de loader, GUI e módulos, comparação estática dos 31 rótulos e revisão dos caminhos de desligamento, filtro e restauração. Não executado no Roblox/executor; funcionamento, desempenho, interações, recursos do executor e compatibilidade exigem teste prático.
 
+## 2026-12-05 — Revisão da versão por abas
+
+- Preservada a GUI existente; alterado somente o padrão de organização para cards, respeitando uma preferência já salva. A opção para alternar entre cards e coluna fica pendente da aba Configurações, que ainda não foi integrada.
+- No sistema Principal, corrigida classificação do personagem local no Anti-Lag, evitado que Heartbeat antigo interrompa uma queda nova e atualizadas referências de remotes ao religar carga/saque. O hook global permanece e o stack overflow relatado não foi comprovadamente resolvido.
+- Revisão da janela, configurações e caminhos de inicialização/limpeza em `reconstrucao/Analises/Revisao-GUI-e-sistemas.md`. Sintaxe Luau e verificações estáticas; sem execução em jogo ou executor.
+
 ## Modelo para próximas alterações
 
 ### Data — título

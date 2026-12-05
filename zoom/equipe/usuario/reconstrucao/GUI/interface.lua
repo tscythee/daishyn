@@ -16,7 +16,7 @@ if existing then existing:Destroy() end
 local theme = {bg=Color3.fromRGB(12,12,14), side=Color3.fromRGB(17,17,19), panel=Color3.fromRGB(22,22,24), field=Color3.fromRGB(32,32,35), selected=Color3.fromRGB(43,43,48), text=Color3.fromRGB(241,241,243), muted=Color3.fromRGB(160,160,169), accent=Color3.fromRGB(230,230,235)}
 local semantic={discord=Color3.fromRGB(88,101,242),discordHover=Color3.fromRGB(111,123,250),error=Color3.fromRGB(239,83,80),warning=Color3.fromRGB(234,181,79),success=Color3.fromRGB(70,201,139),accent=Color3.fromRGB(232,232,237),muted=Color3.fromRGB(128,128,135)}
 local connections, bindings, index, pages, navs = {}, {}, {}, {}, {}
-local state = {cards=false, menuKey='RightControl', uiScaleValue=100, uiTransparency=0, descriptions=true, compact=false, animations=true, scale=100, color='Graphite', sessionOverlay=false, homeTheme=true, showFPS=true, showPing=true, showPlayers=true, showTime=true, notifyEnabled=true}
+local state = {cards=true, menuKey='RightControl', uiScaleValue=100, uiTransparency=0, descriptions=true, compact=false, animations=true, scale=100, color='Graphite', sessionOverlay=false, homeTheme=true, showFPS=true, showPing=true, showPlayers=true, showTime=true, notifyEnabled=true}
 -- Preferências da reconstrução são independentes das configs do Zoom completo.
 local prefsPath='DaishynRebuild/interface.json'
 local prefsKeys={cards=true,animations=true,notifyEnabled=true,sessionOverlay=true,homeTheme=true,showFPS=true,showPing=true,showPlayers=true,showTime=true,menuKey=true,uiScaleValue=true,uiTransparency=true}

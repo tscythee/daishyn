@@ -19,19 +19,25 @@ return function(notify)
   say('Não foi possível remover o hook; reinicie o Roblox se houver problemas.');return false
  end
  local function hookOn()
-  if hook.mt then return true end
-  if type(getrawmetatable)~='function' or type(setreadonly)~='function' or type(getnamecallmethod)~='function' or type(newcclosure)~='function' then return false,'Executor sem suporte ao hook.' end
   local interact=service('BallService','RF','Interact');local serve=service('GameService','RF','Serve')
+  if interact and not interact:IsA('RemoteFunction') then interact=nil end
+  if serve and not serve:IsA('RemoteFunction') then serve=nil end
+  if hook.mt then
+   if interact then hook.interact=interact end
+   if serve then hook.serve=serve end
+   return true
+  end
+  if type(getrawmetatable)~='function' or type(setreadonly)~='function' or type(getnamecallmethod)~='function' or type(newcclosure)~='function' then return false,'Executor sem suporte ao hook.' end
   if not interact and not serve then return false,'Serviços de bola e saque indisponíveis.' end
   local ok,err=pcall(function()
    local mt=getrawmetatable(game);local previous=mt.__namecall
    local wrapper=newcclosure(function(self,...)
-    if not alive or not ((opts.charge and interact and self==interact) or (opts.serve and serve and self==serve)) then return previous(self,...) end
+    if not alive or not ((opts.charge and hook.interact and self==hook.interact) or (opts.serve and hook.serve and self==hook.serve)) then return previous(self,...) end
     if getnamecallmethod()~='InvokeServer' then return previous(self,...) end
     local args=table.pack(...)
-    if opts.charge and self==interact then
+    if opts.charge and self==hook.interact then
      local input=args[1];if type(input)=='table' and input.Move=='Spike' then local copied,packet=pcall(table.clone,input);if copied and pcall(function() packet.SpecialCharge=1 end) then args[1]=packet;return previous(self,table.unpack(args,1,args.n)) end end
-    elseif opts.serve and self==serve and args.n>=2 then args[2]=5;return previous(self,table.unpack(args,1,args.n)) end
+    elseif opts.serve and self==hook.serve and args.n>=2 then args[2]=5;return previous(self,table.unpack(args,1,args.n)) end
     return previous(self,...)
    end)
    setreadonly(mt,false);local wrote,reason=pcall(function() mt.__namecall=wrapper end);local locked=pcall(setreadonly,mt,true)
@@ -63,7 +69,8 @@ return function(notify)
    pcall(function() require(RS.Content.Effect):Play('LeadFeetFX')({Player=LP}) end)
   end)
   feetConn=Run.Heartbeat:Connect(function(dt)
-   if not alive or not opts.feet or feetGeneration~=gen or LP.Character~=char or not root.Parent or not hum.Parent or hum.Health<=0 or hum.FloorMaterial~=Enum.Material.Air or os.clock()-start>=meta.Duration then stopFeet();return end
+   if feetGeneration~=gen then return end
+   if not alive or not opts.feet or LP.Character~=char or not root.Parent or not hum.Parent or hum.Health<=0 or hum.FloorMaterial~=Enum.Material.Air or os.clock()-start>=meta.Duration then stopFeet();return end
    local v=root.AssemblyLinearVelocity;root.AssemblyLinearVelocity=Vector3.new(v.X,math.max(v.Y+meta.Acceleration*math.min(dt,.1),meta.TerminalVelocity),v.Z)
   end)
  end
@@ -93,7 +100,7 @@ return function(notify)
   local current=node
   while current and current~=workspace do
    if current.Name:match('^CLIENT_BALL_%d+$') then return 'ball' end
-   if current:IsA('Model') then local p=Players:GetPlayerFromCharacter(current);if p then return p==LP and nil or 'chars' end end
+   if current:IsA('Model') then local p=Players:GetPlayerFromCharacter(current);if p then if p==LP then return nil end;return 'chars' end end
    current=current.Parent
   end
   return 'court'
