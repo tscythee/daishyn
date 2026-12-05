@@ -47,6 +47,7 @@ local brand=label(side,'DAISHYN\nZOOM',15,'text',{Position=UDim2.fromOffset(49,1
 local logo=create('ImageLabel',{Name='Logo',BackgroundTransparency=1,Position=UDim2.fromOffset(13,17),Size=UDim2.fromOffset(29,29),Image='rbxthumb://type=Asset&id=93183238335305&w=150&h=150',ScaleType=Enum.ScaleType.Fit},side)
 local sidebar= create('ScrollingFrame',{Name='Navigation',BackgroundTransparency=1,BorderSizePixel=0,Position=UDim2.fromOffset(8,70),Size=UDim2.new(1,-16,1,-80),CanvasSize=UDim2.new(),AutomaticCanvasSize=Enum.AutomaticSize.Y,ScrollBarThickness=2,ScrollBarImageColor3=Color3.fromRGB(65,65,70)},side)
 create('UIListLayout',{Padding=UDim.new(0,5),SortOrder=Enum.SortOrder.LayoutOrder},sidebar)
+padding(sidebar,2,2,4,2)
 local main=frame(root,'bg',{Name='Main',Position=UDim2.fromOffset(160,0),Size=UDim2.new(1,-160,1,0)})
 local header=frame(main,'bg',{Size=UDim2.new(1,0,0,52)})
 local titleIcon=create('ImageLabel',{Name='PageIcon',BackgroundTransparency=1,Position=UDim2.fromOffset(16,17),Size=UDim2.fromOffset(18,18),Image='rbxassetid://98755624629571',ScaleType=Enum.ScaleType.Fit},header);bind(titleIcon,'ImageColor3','text')
@@ -299,6 +300,68 @@ local appearance,appearanceHeading=section(config,'Organização da interface')
 label(appearance,'Organizar opções em cards',14,'text',{Size=UDim2.new(1,0,0,26)})
 toggle(appearance,'Config','Organização da interface','Modo cards (duas colunas)','cards',appearanceHeading)
 label(appearance,'Os controles de jogo são demonstrativos nesta etapa.',12,'muted',{Size=UDim2.new(1,0,0,26),TextWrapped=true})
+-- Componentes demonstrativos, sem callbacks de jogo ou persistência.
+local test,testHeading=section(config,'Componentes de teste')
+local testLabel=label(test,'Lista de opções',13,'muted',{Size=UDim2.new(1,0,0,21),LayoutOrder=1})
+local dropdown=button(test,'Selecionar opção  ▾','field',{Size=UDim2.new(1,0,0,34),LayoutOrder=2,TextXAlignment=Enum.TextXAlignment.Left});round(dropdown,7);padding(dropdown,10,0,10,0)
+local list=frame(test,'panel',{Visible=false,Size=UDim2.new(1,0,0,0),AutomaticSize=Enum.AutomaticSize.Y,LayoutOrder=3})
+create('UIListLayout',{Padding=UDim.new(0,3),SortOrder=Enum.SortOrder.LayoutOrder},list)
+local searchOptions=create('TextBox',{Text='',PlaceholderText='Pesquisar...',ClearTextOnFocus=false,Size=UDim2.new(1,0,0,31),LayoutOrder=1,Font=Enum.Font.BuilderSans,TextSize=13,TextXAlignment=Enum.TextXAlignment.Left,BorderSizePixel=0},list);bind(searchOptions,'BackgroundColor3','field');bind(searchOptions,'TextColor3','text');padding(searchOptions,8,0,8,0);round(searchOptions,6)
+local choices={}
+for i,name in ipairs({'Opção A','Opção B','Opção C'}) do
+ local choice=button(list,name,'field',{Size=UDim2.new(1,0,0,30),LayoutOrder=i+1});round(choice,6);choices[#choices+1]=choice
+ connect(choice.Activated,function() dropdown.Text=name..'  ▾';list.Visible=false;searchOptions:ReleaseFocus() end)
+end
+connect(searchOptions:GetPropertyChangedSignal('Text'),function() for _,choice in ipairs(choices) do choice.Visible=string.find(string.lower(choice.Text),string.lower(searchOptions.Text),1,true)~=nil end end)
+connect(dropdown.Activated,function() list.Visible=not list.Visible end)
+local inputLabel=label(test,'Campo de texto',13,'muted',{Size=UDim2.new(1,0,0,21),LayoutOrder=4})
+local demoInput=create('TextBox',{Text='',PlaceholderText='Digite aqui...',ClearTextOnFocus=false,Size=UDim2.new(1,0,0,34),LayoutOrder=5,Font=Enum.Font.BuilderSans,TextSize=14,TextXAlignment=Enum.TextXAlignment.Left,BorderSizePixel=0},test);bind(demoInput,'BackgroundColor3','field');bind(demoInput,'TextColor3','text');padding(demoInput,10,0,10,0);round(demoInput,7);local inputStroke=create('UIStroke',{ApplyStrokeMode=Enum.ApplyStrokeMode.Border,Thickness=1,Transparency=.62},demoInput);bind(inputStroke,'Color','muted')
+local sliderLabel=label(test,'Slider: 50',13,'text',{Size=UDim2.new(1,0,0,24),LayoutOrder=6})
+local slider=button(test,'','field',{Size=UDim2.new(1,0,0,18),LayoutOrder=7});round(slider,8)
+local fill=frame(slider,'accent',{Size=UDim2.fromScale(.5,1)});round(fill,8)
+local swatch=button(test,'Selecionar cor','field',{Size=UDim2.new(1,0,0,34),LayoutOrder=8});round(swatch,7)
+local picked=Color3.fromRGB(85,145,235)
+local preview=create('Frame',{AnchorPoint=Vector2.new(1,.5),Position=UDim2.new(1,-9,.5,0),Size=UDim2.fromOffset(18,18),BackgroundColor3=picked,BorderSizePixel=0},swatch);round(preview,9)
+local modal=frame(root,'panel',{Name='TestColorPicker',AnchorPoint=Vector2.new(.5,.5),Position=UDim2.fromScale(.5,.5),Size=UDim2.new(1,-32,0,350),Visible=false,ZIndex=100});create('UISizeConstraint',{MaxSize=Vector2.new(340,350)},modal);round(modal,10)
+local modalBorder=create('UIStroke',{Thickness=1,Transparency=.35},modal);bind(modalBorder,'Color','muted')
+label(modal,'PALETA DE CORES',15,'text',{Position=UDim2.fromOffset(16,10),Size=UDim2.new(1,-55,0,24),ZIndex=101})
+local closeColor=button(modal,'×','field',{Position=UDim2.new(1,-40,0,10),Size=UDim2.fromOffset(28,28),ZIndex=101});round(closeColor,6)
+local wheel=create('ImageButton',{Name='ColorWheel',Image='rbxassetid://117857197662540',BackgroundTransparency=1,AutoButtonColor=false,AnchorPoint=Vector2.new(.5,0),Position=UDim2.new(.5,0,0,48),Size=UDim2.fromOffset(180,180),ZIndex=101},modal)
+local marker=create('Frame',{AnchorPoint=Vector2.new(.5,.5),Size=UDim2.fromOffset(12,12),BackgroundColor3=Color3.new(1,1,1),BorderSizePixel=0,ZIndex=102},wheel);round(marker,6);create('UIStroke',{Color=Color3.new(0,0,0),Thickness=1.5},marker)
+local brightnessLabel=label(modal,'Brilho',12,'muted',{Position=UDim2.fromOffset(16,233),Size=UDim2.new(1,-32,0,20),ZIndex=101})
+local brightness=button(modal,'','field',{Position=UDim2.fromOffset(16,258),Size=UDim2.new(1,-32,0,16),ZIndex=101});round(brightness,8)
+local grad=create('UIGradient',{},brightness)
+local thumb=create('Frame',{AnchorPoint=Vector2.new(.5,.5),Size=UDim2.fromOffset(9,22),BackgroundColor3=Color3.new(1,1,1),BorderSizePixel=0,ZIndex=102},brightness);round(thumb,4)
+local apply=button(modal,'Aplicar','field',{Position=UDim2.new(.5,4,1,-46),Size=UDim2.new(.5,-20,0,32),ZIndex=101});round(apply,6)
+local cancel=button(modal,'Cancelar','field',{Position=UDim2.new(0,16,1,-46),Size=UDim2.new(.5,-20,0,32),ZIndex=101});round(cancel,6)
+local h,sat,v=picked:ToHSV()
+local function redrawColor()
+ local angle=(.5-h)*2*math.pi;marker.Position=UDim2.fromScale(.5+math.cos(angle)*sat*.5,.5+math.sin(angle)*sat*.5)
+ grad.Color=ColorSequence.new(Color3.new(0,0,0),Color3.fromHSV(h,sat,1));thumb.Position=UDim2.fromScale(v,.5);brightnessLabel.Text='Brilho: '..math.floor(v*100+.5)..'%'
+end
+local draggingControl,dragInput
+local function updateControl(control,input)
+ if control=='slider' then local n=math.clamp((input.Position.X-slider.AbsolutePosition.X)/math.max(1,slider.AbsoluteSize.X),0,1);fill.Size=UDim2.fromScale(n,1);sliderLabel.Text='Slider: '..math.floor(n*100+.5)
+ elseif control=='brightness' then v=math.clamp((input.Position.X-brightness.AbsolutePosition.X)/math.max(1,brightness.AbsoluteSize.X),0,1);redrawColor()
+ elseif control=='wheel' then local center=wheel.AbsolutePosition+wheel.AbsoluteSize/2;local radius=math.max(1,math.min(wheel.AbsoluteSize.X,wheel.AbsoluteSize.Y)/2);local dx=(input.Position.X-center.X)/radius;local dy=(input.Position.Y-center.Y)/radius;sat=math.clamp(math.sqrt(dx*dx+dy*dy),0,1);if sat>.001 then h=(.5-math.atan2(dy,dx)/(2*math.pi))%1 end;redrawColor() end
+end
+local function startDrag(control,input) if input.UserInputType==Enum.UserInputType.MouseButton1 or input.UserInputType==Enum.UserInputType.Touch then draggingControl=control;dragInput=input;updateControl(control,input) end end
+connect(slider.InputBegan,function(i) startDrag('slider',i) end);connect(wheel.InputBegan,function(i) startDrag('wheel',i) end);connect(brightness.InputBegan,function(i) startDrag('brightness',i) end)
+connect(UIS.InputChanged,function(i) if draggingControl and (i==dragInput or (dragInput.UserInputType==Enum.UserInputType.MouseButton1 and i.UserInputType==Enum.UserInputType.MouseMovement)) then updateControl(draggingControl,i) end end)
+connect(UIS.InputEnded,function(i) if i==dragInput then draggingControl=nil;dragInput=nil end end)
+local function closeTestPopups() list.Visible=false;modal.Visible=false;draggingControl=nil;dragInput=nil;searchOptions:ReleaseFocus() end
+beforeAction=closeTestPopups
+connect(root:GetPropertyChangedSignal('Visible'),function() if not root.Visible then closeTestPopups() end end)
+connect(UIS.InputBegan,function(i)
+ if i.KeyCode==Enum.KeyCode.Escape then closeTestPopups();return end
+ if list.Visible and (i.UserInputType==Enum.UserInputType.MouseButton1 or i.UserInputType==Enum.UserInputType.Touch) then
+  local function inside(obj) local p,z=obj.AbsolutePosition,obj.AbsoluteSize;return i.Position.X>=p.X and i.Position.Y>=p.Y and i.Position.X<=p.X+z.X and i.Position.Y<=p.Y+z.Y end
+  if not inside(list) and not inside(dropdown) then list.Visible=false;searchOptions:ReleaseFocus() end
+ end
+end)
+connect(swatch.Activated,function() h,sat,v=picked:ToHSV();redrawColor();list.Visible=false;modal.Visible=true end)
+connect(closeColor.Activated,closeTestPopups);connect(cancel.Activated,closeTestPopups);connect(apply.Activated,function() picked=Color3.fromHSV(h,sat,v);preview.BackgroundColor3=picked;closeTestPopups() end)
+
 local columns={}
 for _,p in ipairs({mainPage,character,visual,skin,tools,protect,keys,config,credits}) do
  local container=create('Frame',{Name='CardColumns',BackgroundTransparency=1,Size=UDim2.new(1,-2,0,0),AutomaticSize=Enum.AutomaticSize.Y},p)

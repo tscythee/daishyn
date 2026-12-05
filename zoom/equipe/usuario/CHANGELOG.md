@@ -95,6 +95,12 @@
 - Documentados os IDs de imagem usados pela janela. Nenhuma funcionalidade operacional foi migrada.
 - Validação: análise sintática Luau da entrada e da GUI e verificação estática; sem execução no jogo ou executor. Testar carregamento das duas requisições, bordas, títulos, navegação, escala, cartões, reexecução e descarregamento.
 
+## 2026-12-05 — Componentes de interface demonstrativos
+
+- Ajustado o espaçamento da barra lateral para reduzir o recorte das bordas. Em Configurações > Componentes de teste, adicionados dropdown com pesquisa, campo de texto, slider e seletor circular com brilho, confirmação e cancelamento. O seletor usa o mesmo Asset ID da paleta anterior; as interações são isoladas do jogo e mantidas somente na sessão.
+- Fechamento do dropdown por clique externo ou troca de aba e fechamento da paleta ao trocar de aba, ocultar o painel ou pressionar Escape. Sem persistência ou funções operacionais de jogo.
+- Validação: análise sintática Luau e revisão estática. Sem testes no Roblox ou executor; testar clipping, pesquisa, clique fora, toque, arraste, escala, paleta, foco e descarregamento. Outros componentes ainda serão acrescentados gradualmente.
+
 ## Modelo para próximas alterações
 
 ### Data — título
