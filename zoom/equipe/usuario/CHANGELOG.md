@@ -150,6 +150,12 @@
 - A separação completa por implementação, verificação individual, adaptação de dependências e testes ainda estão pendentes. O Max Charge continua em investigação e não foi corrigido nesta etapa. A GUI e a source anterior permanecem preservadas.
 - Validação: extração baseada em árvore sintática Luau, inspeção de recortes e referência de origem. Não foi executado no Roblox ou executor.
 
+## 2026-12-05 — Aba Teste com três funções
+
+- Adicionada aba Teste na GUI reconstruída, com módulo separado para Pés de Chumbo (G), Max Charge e Auto Shift. Toggles iniciam desligados, sem persistência. Interrupção da rotina de queda, limpeza de conexões e restauração de rotação ao desligar/descarregar; Max Charge tenta restaurar o hook apenas se ainda for o atual.
+- Pés de Chumbo usa os padrões de velocidade da source, sem metadados e efeito original; Auto Shift tem atraso fixo de 30 ms, sem indicador nativo. Max Charge é experimental e usa hook global, associado a relatos de stack overflow. Compatibilidade e correção não estão comprovadas.
+- Validação: análise sintática Luau e revisão estática; não executado no Roblox/executor. Testar funções separadamente, desligamento, reexecução, troca de personagem e descarregamento. Se ocorrer travamento, reiniciar Roblox.
+
 ## Modelo para próximas alterações
 
 ### Data — título

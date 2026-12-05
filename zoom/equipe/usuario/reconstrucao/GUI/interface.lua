@@ -86,8 +86,8 @@ local restore=button(gui,'Daishyn Zoom','field',{Position=UDim2.fromOffset(12,90
 local beforeAction=function() end
 local closeSearch=function() end
 local setWindowVisible=function(visible) root.Visible=visible;restore.Visible=not visible end
-local pageTitlesPT={Home='Início',Main='Principal',Character='Personagem',Visuals='Visuais',Ball='Bola',Skin='Aparência',Tools='Ferramentas',Protect='Personalização',Keybinds='Atalhos',Config='Configurações',Credits='Créditos'}
-local pageTitlesEN={Home='Home',Main='Main',Character='Character',Visuals='Visuals',Ball='Ball',Skin='Appearance',Tools='Tools',Protect='Customization',Keybinds='Keybinds',Config='Settings',Credits='Credits'}
+local pageTitlesPT={Teste='Teste',Home='Início',Main='Principal',Character='Personagem',Visuals='Visuais',Ball='Bola',Skin='Aparência',Tools='Ferramentas',Protect='Personalização',Keybinds='Atalhos',Config='Configurações',Credits='Créditos'}
+local pageTitlesEN={Teste='Test',Home='Home',Main='Main',Character='Character',Visuals='Visuals',Ball='Ball',Skin='Appearance',Tools='Tools',Protect='Customization',Keybinds='Keybinds',Config='Settings',Credits='Credits'}
 local pageTitles=pageTitlesPT
 local shellTranslate=function(value) return value end
 local function selectPage(name)
@@ -142,16 +142,20 @@ end
 local function addIndex(pageName,sectionName,name,row,heading,body)
  table.insert(index,{page=pageName,section=sectionName,name=name,row=row,heading=heading,body=body})
 end
-local function toggle(parent,pageName,sectionName,name,key,heading)
+local function toggle(parent,pageName,sectionName,name,key,heading,onChange)
  local row=frame(parent,'panel',{Size=UDim2.new(1,0,0,38)})
  label(row,name,14,'text',{Size=UDim2.new(1,-72,1,0)})
  local btn=button(row,'','field',{AnchorPoint=Vector2.new(1,.5),Position=UDim2.new(1,0,.5,0),Size=UDim2.fromOffset(40,22)});round(btn,11)
  local knob=frame(btn,'text',{Position=UDim2.fromOffset(3,3),Size=UDim2.fromOffset(16,16)});round(knob,8)
  local function refresh() knob.Position=UDim2.fromOffset(if state[key] then 21 else 3,3); btn.BackgroundColor3=if state[key] then theme.accent else theme.field;knob.BackgroundColor3=if state[key] and theme.bg.R > .5 then Color3.fromRGB(255,255,255) else theme.text end
  table.insert(refreshControls, refresh)
- connect(btn.Activated,function() state[key]=not state[key];for _,update in ipairs(refreshControls) do update() end;if prefsKeys[key] then saveUIPrefs() end end);refresh(); addIndex(pageName,sectionName,name,row,heading,parent)
+ connect(btn.Activated,function()
+ local value=not state[key]
+ if onChange then local ok,accepted,reason=pcall(onChange,value);if not ok or accepted==false then warn('[Daishyn Teste] '..tostring(reason or accepted));return end end
+ state[key]=value;for _,update in ipairs(refreshControls) do update() end;if prefsKeys[key] then saveUIPrefs() end
+ end);refresh(); addIndex(pageName,sectionName,name,row,heading,parent)
 end
-local home=page('Home'); local mainPage=page('Main'); local character=page('Character'); local visual=page('Visuals'); local skin=page('Skin'); local tools=page('Tools'); local protect=page('Protect'); local keys=page('Keybinds'); local config=page('Config'); local credits=page('Credits')
+local home=page('Home'); local mainPage=page('Main'); local character=page('Character'); local visual=page('Visuals'); local skin=page('Skin'); local tools=page('Tools'); local protect=page('Protect'); local keys=page('Keybinds'); local config=page('Config'); local credits=page('Credits'); local testPage=page('Teste')
 local welcome,welcomeHeading=section(home,'Visão geral')
 local welcomeHeader=frame(welcome,'panel',{Name='WelcomeHeader',Size=UDim2.new(1,0,0,80)})
 label(welcomeHeader,'Bem-vindo ao Daishyn Zoom',18,'text',{Position=UDim2.fromOffset(0,10),Size=UDim2.new(1,-96,0,28),Font=Enum.Font.BuilderSansMedium,TextTruncate=Enum.TextTruncate.AtEnd})
@@ -421,8 +425,32 @@ toggle(hudOptions,'Config','HUD de sessão','Exibir Ping','showPing',hudHeading)
 toggle(hudOptions,'Config','HUD de sessão','Exibir jogadores','showPlayers',hudHeading)
 toggle(hudOptions,'Config','HUD de sessão','Exibir tempo de sessão','showTime',hudHeading)
 
+-- Módulo operacional isolado. Ele só altera o jogo ao ativar os toggles da página Teste.
+local labStatus
+local labModule
+local moduleOK,moduleValue=pcall(function()
+ local source=game:HttpGet('https://raw.githubusercontent.com/tscythee/daishyn/trabalho/zoom-usuario/zoom/equipe/usuario/reconstrucao/Funcoes/Teste/sistemas.lua')
+ local chunk,err=loadstring(source);if not chunk then error(err) end
+ local factory=chunk();if type(factory)~='function' then error('Módulo inválido') end
+ return factory({})
+end)
+if moduleOK then labModule=moduleValue else warn('[Daishyn Teste] Falha ao carregar funções: '..tostring(moduleValue)) end
+local lab,labHeading=section(testPage,'Teste de funções')
+labStatus=label(lab,'Pés de Chumbo: use G no ar. Max Charge usa hook experimental.',12,'muted',{Size=UDim2.new(1,0,0,42),TextWrapped=true})
+for _,entry in ipairs({{'Pés de Chumbo','feet'},{'Max Charge','charge'},{'Auto Shift','shift'}}) do
+ local display,key=entry[1],entry[2];state['lab_'..key]=false
+ toggle(lab,'Teste','Teste de funções',display,'lab_'..key,labHeading,function(value)
+  if not labModule then labStatus.Text='Módulo indisponível: consulte o console.';return false end
+  local accepted,reason=labModule.set(key,value)
+  if not accepted then labStatus.Text=tostring(reason);return false end
+  labStatus.Text=display..(value and ' ativado.' or ' desativado.')..' Pés de Chumbo: tecla G.'
+  return true
+ end)
+end
+connect(gui.Destroying,function() if labModule then labModule.destroy();labModule=nil end end)
+
 local columns={}
-for _,p in ipairs({mainPage,character,visual,skin,tools,protect,keys,config,credits}) do
+for _,p in ipairs({mainPage,character,visual,skin,tools,protect,keys,config,credits,testPage}) do
  local container=create('Frame',{Name='CardColumns',BackgroundTransparency=1,Size=UDim2.new(1,-2,0,0),AutomaticSize=Enum.AutomaticSize.Y},p)
  create('UIListLayout',{FillDirection=Enum.FillDirection.Horizontal,Padding=UDim.new(0,10),SortOrder=Enum.SortOrder.LayoutOrder},container)
  local left=create('Frame',{Name='Left',BackgroundTransparency=1,Size=UDim2.new(1,0,0,0),AutomaticSize=Enum.AutomaticSize.Y,LayoutOrder=1},container)
