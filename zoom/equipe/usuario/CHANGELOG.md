@@ -138,6 +138,11 @@
 - A coleta termina após 20 segundos ou ao detectar stack overflow, mas não remove hooks de outros scripts nem impede erros do jogo. O relato é compatível com conflito ao instalar hook de passagem, mas não demonstra a causa interna. Recomenda-se reiniciar o Roblox antes de novo teste.
 - Validação: análise sintática Luau e revisão estática. Não testado no Roblox/executor; captura depende da entrega de eventos LogService e o resumo pode não chegar a ser executado durante travamento severo.
 
+## 2026-12-05 — Resultado visual do diagnóstico
+
+- O monitor de erros agora tenta mostrar início e resumo em um painel local, além do console, para facilitar a verificação quando a saída do executor não aparecer no F9. O botão X fecha a coleta e o painel. Não adiciona hooks, gravação ou envio de dados.
+- Validação: análise sintática Luau e revisão estática; não executado no Roblox/executor. O painel depende de PlayerGui e o monitor ainda depende dos eventos LogService, cuja disponibilidade pode variar.
+
 ## Modelo para próximas alterações
 
 ### Data — título
