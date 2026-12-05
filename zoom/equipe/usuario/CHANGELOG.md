@@ -71,6 +71,11 @@
 - Validação: análise sintática Luau e revisão estática do ciclo de vida. Não houve testes em jogo, executor, PC ou celular. Validar arraste, área útil, sobreposição, teclado, toque, reexecução e descarregamento; organização e visual ainda podem mudar.
 - Situação: base inicial aguardando teste prático; não é uma versão funcional completa do Zoom.
 
+## 2026-12-05 — Referência Parasite Hub
+
+- Arquivada na área do usuário uma cópia de `SecretFornNoTopo.txt`, enviada para consulta futura de interface e organização. O arquivo é de terceiros, mantém seu cabeçalho e não integra nem é executado pelo Zoom.
+- Validação: SHA-256 da cópia comparado com o anexo; conteúdos idênticos. Não houve execução nem revisão completa do código ou da licença.
+
 ## Modelo para próximas alterações
 
 ### Data — título
