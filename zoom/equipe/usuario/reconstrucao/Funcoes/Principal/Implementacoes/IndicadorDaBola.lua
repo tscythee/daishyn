@@ -5,6 +5,8 @@ return function()
  local childAdded,childRemoved,renderConn
  local entries={}
  local size=5
+ local color=Color3.fromRGB(255,165,0)
+ local transparency=.3
  local function isBall(model) return model:IsA('Model') and model.Name:match('^CLIENT_BALL_%d+$')~=nil end
  local function cleanup(model)
   local entry=entries[model];if not entry then return end
@@ -17,9 +19,9 @@ return function()
  end
  local function track(model)
   if not enabled or not isBall(model) or entries[model] then return end
-  local marker=Instance.new('Part');marker.Name='DaishynBallIndicator';marker.Shape=Enum.PartType.Ball;marker.Anchored=true;marker.CanCollide=false;marker.CanTouch=false;marker.CanQuery=false;marker.CastShadow=false;marker.Material=Enum.Material.ForceField;marker.Color=Color3.fromRGB(255,165,0);marker.Transparency=.3;marker.Size=Vector3.new(size*2,size*2,size*2)
+  local marker=Instance.new('Part');marker.Name='DaishynBallIndicator';marker.Shape=Enum.PartType.Ball;marker.Anchored=true;marker.CanCollide=false;marker.CanTouch=false;marker.CanQuery=false;marker.CastShadow=false;marker.Material=Enum.Material.ForceField;marker.Color=color;marker.Transparency=transparency;marker.Size=Vector3.new(size*2,size*2,size*2)
   local entry={part=marker,connections={}};entries[model]=entry
-  local function refresh() if entries[model]~=entry then return end;entry.base=findBase(model,marker);marker.Transparency=entry.base and .3 or 1 end
+  local function refresh() if entries[model]~=entry then return end;entry.base=findBase(model,marker);marker.Transparency=entry.base and transparency or 1 end
   marker.Parent=model
   table.insert(entry.connections,model.DescendantAdded:Connect(function(node) if node~=marker and node:IsA('BasePart') then refresh() end end))
   table.insert(entry.connections,model.DescendantRemoving:Connect(function(node) if node==entry.base then entry.base=nil;marker.Transparency=1;task.defer(refresh) end end))
@@ -40,5 +42,14 @@ return function()
   end
   return true
  end
- return {setEnabled=setEnabled,destroy=function() if destroyed then return end;setEnabled(false);destroyed=true end}
+ local function setStyle(radius,newColor,newTransparency)
+  if destroyed then return false end
+  if type(radius)=='number' then size=math.clamp(radius,.1,20) end
+  if typeof(newColor)=='Color3' then color=newColor end
+  if type(newTransparency)=='number' then transparency=math.clamp(newTransparency,0,1) end
+  for _,entry in pairs(entries) do entry.part.Size=Vector3.new(size*2,size*2,size*2);entry.part.Color=color;entry.part.Transparency=entry.base and transparency or 1 end
+  return true
+ end
+ local function remove() local models={};for model in pairs(entries) do table.insert(models,model) end;for _,model in ipairs(models) do cleanup(model) end end
+ return {setEnabled=setEnabled,setStyle=setStyle,remove=remove,destroy=function() if destroyed then return end;setEnabled(false);destroyed=true end}
 end

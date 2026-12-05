@@ -325,6 +325,72 @@ toggle(ballSection,'Main','Indicador da bola','Mostrar indicador','ballIndicator
  return ballIndicator.setEnabled(value)
 end)
 connect(gui.Destroying,function() if ballIndicator then ballIndicator.destroy();ballIndicator=nil end end)
+local radius=5
+local radiusLabel=label(ballSection,'Tamanho: 5',13,'text',{Size=UDim2.new(1,0,0,25)})
+local radiusBar=button(ballSection,'','field',{Size=UDim2.new(1,0,0,18)});round(radiusBar,8)
+local radiusFill=frame(radiusBar,'accent',{Size=UDim2.fromScale(.25,1)});round(radiusFill,8)
+local radiusInput
+local function updateRadius(input)
+ radius=math.max(.1,math.floor(math.clamp((input.Position.X-radiusBar.AbsolutePosition.X)/math.max(radiusBar.AbsoluteSize.X,1),0,1)*200+.5)/10)
+ radiusFill.Size=UDim2.fromScale(radius/20,1);radiusLabel.Text='Tamanho: '..tostring(radius)
+ if ballIndicator then ballIndicator.setStyle(radius,nil,nil) end
+end
+connect(radiusBar.InputBegan,function(input) if input.UserInputType==Enum.UserInputType.MouseButton1 or input.UserInputType==Enum.UserInputType.Touch then radiusInput=input;updateRadius(input) end end)
+connect(UIS.InputChanged,function(input) if radiusInput and (input==radiusInput or (radiusInput.UserInputType==Enum.UserInputType.MouseButton1 and input.UserInputType==Enum.UserInputType.MouseMovement)) then updateRadius(input) end end)
+connect(UIS.InputEnded,function(input) if input==radiusInput then radiusInput=nil end end)
+local palette={{'Laranja',Color3.fromRGB(255,165,0),.3},{'Branco',Color3.new(1,1,1),.3},{'Azul',Color3.fromRGB(0,0,255),.3},{'Verde',Color3.fromRGB(0,255,0),.3},{'Vermelho',Color3.fromRGB(255,0,0),.3},{'Amarelo',Color3.fromRGB(255,255,0),.3},{'Roxo',Color3.fromRGB(150,90,255),.3},{'Rosa',Color3.fromRGB(255,105,180),.3},{'Invisível',Color3.new(1,1,1),1}}
+local colorIndex=1
+local ballColor=button(ballSection,'Cor: Laranja','field',{Size=UDim2.new(1,0,0,32)});round(ballColor,6)
+connect(ballColor.Activated,function() colorIndex=colorIndex%#palette+1;local item=palette[colorIndex];ballColor.Text='Cor: '..item[1];if ballIndicator then ballIndicator.setStyle(nil,item[2],item[3]) end end)
+local removeBall=button(ballSection,'Remover indicadores','field',{Size=UDim2.new(1,0,0,32)});round(removeBall,6)
+connect(removeBall.Activated,function() if ballIndicator then ballIndicator.remove() end end)
+local espModule
+local espOK,espResult=pcall(function()
+ local source=game:HttpGet('https://raw.githubusercontent.com/tscythee/daishyn/trabalho/zoom-usuario/zoom/equipe/usuario/reconstrucao/Funcoes/Principal/Implementacoes/ESPDePulo.lua')
+ local chunk,err=loadstring(source);if not chunk then error(err) end
+ local factory=chunk();if type(factory)~='function' then error('Fábrica inválida') end;return factory()
+end)
+if espOK then espModule=espResult else warn('[Daishyn] ESP indisponível: '..tostring(espResult)) end
+local movement,movementHeading=section(mainPage,'Movimento')
+state.jumpESP=false;state.jumpOutline=false
+toggle(movement,'Main','Movimento','ESP de Pulo','jumpESP',movementHeading,function(value) if not espModule then return false,'ESP indisponível.' end;return espModule.setEnabled(value) end)
+toggle(movement,'Main','Movimento','Só contorno','jumpOutline',movementHeading,function(value) if not espModule then return false,'ESP indisponível.' end;espModule.setOutline(value);return true end)
+local espColorIndex=5
+local espColor=button(movement,'Cor do ESP: Vermelho','field',{Size=UDim2.new(1,0,0,32)});round(espColor,6)
+connect(espColor.Activated,function() espColorIndex=espColorIndex%8+1;local item=palette[espColorIndex];espColor.Text='Cor do ESP: '..item[1];if espModule then espModule.setColor(item[2]) end end)
+connect(gui.Destroying,function() if espModule then espModule.destroy();espModule=nil end end)
+local linesModule
+local linesOK,linesResult=pcall(function()
+ local source=game:HttpGet('https://raw.githubusercontent.com/tscythee/daishyn/trabalho/zoom-usuario/zoom/equipe/usuario/reconstrucao/Funcoes/Principal/Implementacoes/Linhas.lua')
+ local chunk,err=loadstring(source);if not chunk then error(err) end;local factory=chunk();if type(factory)~='function' then error('Fábrica inválida') end;return factory()
+end)
+if linesOK then linesModule=linesResult else warn('[Daishyn] Linhas indisponíveis: '..tostring(linesResult)) end
+local linesSection,linesHeading=section(mainPage,'Linhas nos jogadores')
+state.lineFace=false;state.lineMove=false
+local function setLines(key,value) if not linesModule then return false,'Linhas indisponíveis.' end;return linesModule.set(key,value) end
+toggle(linesSection,'Main','Linhas nos jogadores','Linhas de direção','lineFace',linesHeading,function(v) return setLines('face',v) end)
+toggle(linesSection,'Main','Linhas nos jogadores','Linha de movimento','lineMove',linesHeading,function(v) return setLines('move',v) end)
+local function cycleSetting(title,key,values,display)
+ local position=1
+ local control=button(linesSection,title..': '..display(values[position]),'field',{Size=UDim2.new(1,0,0,32)});round(control,6)
+ connect(control.Activated,function() position=position%#values+1;local value=values[position];control.Text=title..': '..display(value);if linesModule then linesModule.set(key,value) end end)
+end
+local function plain(v) return tostring(v) end
+cycleSetting('Direção: jogadores','who',{'Inimigos','Time','Todos'},plain)
+cycleSetting('Direção: distância','dist',{50,75,100,25},plain)
+cycleSetting('Direção: espessura','width',{.15,.3,.5,.1},plain)
+cycleSetting('Movimento: jogadores','moveWho',{'Inimigos','Time','Todos'},plain)
+cycleSetting('Movimento: distância','moveDist',{50,75,100,25},plain)
+cycleSetting('Movimento: espessura','moveWidth',{.1,.2,.4,.05},plain)
+local colors={{'Vermelho',Color3.fromRGB(255,0,0)},{'Azul',Color3.fromRGB(0,0,255)},{'Verde',Color3.fromRGB(0,255,0)},{'Branco',Color3.new(1,1,1)}}
+local function lineColor(title,key,start)
+ local index=start;local control=button(linesSection,title..': '..colors[index][1],'field',{Size=UDim2.new(1,0,0,32)});round(control,6)
+ connect(control.Activated,function() index=index%#colors+1;control.Text=title..': '..colors[index][1];if linesModule then linesModule.set(key,colors[index][2]) end end)
+end
+lineColor('Cor da direção','color',1);lineColor('Cor do movimento','moveColor',2)
+connect(gui.Destroying,function() if linesModule then linesModule.destroy();linesModule=nil end end)
+
+
 -- A tecla de abertura permanece a preferência existente; captura será integrada posteriormente.
 local captureKey=false
 local keyCapturedUntil=0

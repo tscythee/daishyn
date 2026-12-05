@@ -1,7 +1,7 @@
 # Reconstrução do Daishyn Zoom
 
-A interface ativa nesta etapa possui apenas Início e Principal. A Principal contém somente o indicador visual local da bola; não há Max Charge, Saque Máximo nem hitbox operacional. Nenhuma dessas funções deve ser considerada corrigida. A aba de teste e os controles demonstrativos foram retirados da interface ativa. A source original e os recortes seguem no histórico e nos arquivos de referência para revisão.
+A interface ativa nesta etapa possui apenas Início e Principal. Principal contém o indicador visual local de bola, com tamanho/cor/remoção; ESP de pulo; e linhas locais de direção e movimento. Os sistemas estão em `Funcoes/Principal/Implementacoes` e são carregados sob demanda da branch. Todas as opções iniciam desligadas; configurações dessas funções não são salvas.
 
-O indicador não altera alcance ou colisão e não substitui a hitbox antiga sem validação do comportamento. A interface carrega o módulo independente pelo GitHub; exige conexão de rede. Não há validação em Roblox ou executor nesta etapa.
+O indicador de bola desativa colisão, toque e consultas; é apenas visual e não substitui uma hitbox operacional. Max Charge, Saque Máximo, Pés de Chumbo e Anti-Lag ainda não foram migrados para a aba Principal. O hook de Max Charge está associado a relatos de stack overflow e não está corrigido. A source anterior continua disponível para comparação.
 
-A reconstrução integral da aba Principal, incluindo carga, saque, hitbox, movimento, ESP, linhas e otimização, permanece pendente; o hook de Max Charge foi associado a falhas reportadas e stack overflow. A análise disponível está em `Analises/Auditoria-Principal.md`.
+Os módulos foram verificados estaticamente, mas não executados no Roblox ou executor. Testar aparecimento, mudanças de time/personagem/bola/câmera, ativação e desativação, reexecução e descarregamento. Exige rede para carregar a interface e os módulos.

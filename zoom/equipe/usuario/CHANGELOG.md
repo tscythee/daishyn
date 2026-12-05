@@ -184,6 +184,12 @@
 - A integração da aba Principal ainda está incompleta: Max Charge, Saque Máximo, hitbox operacional e demais sistemas não foram reimplementados nem considerados corrigidos. O indicador é apenas visual. A remoção da tela Configurações torna suas preferências anteriores inacessíveis temporariamente.
 - Validação sintática Luau e inspeção estática; sem teste no Roblox ou executor. A causa do stack overflow relacionado ao hook ainda não foi estabelecida.
 
+## 2026-12-05 — Reintegração parcial da aba Principal
+
+- Indicador visual da bola recebe controles de tamanho, cor e remoção. Adicionados módulos de ESP de Pulo e linhas locais de direção/movimento, com controles, limpeza e nenhuma ativação automática.
+- A aba Principal ainda não está completa: Max Charge, Saque Máximo, Pés de Chumbo e Anti-Lag não foram migrados; indicador visual não equivale à hitbox operacional. Cor e dimensões das linhas usam valores discretos, não os sliders da versão anterior. A persistência dos controles ainda não foi integrada.
+- Análise sintática Luau e revisão estática. Não houve testes no Roblox/executor; validar modelos, atualização, ciclo de vida, times, troca de câmera e desempenho.
+
 ## Modelo para próximas alterações
 
 ### Data — título
