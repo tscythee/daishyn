@@ -203,6 +203,13 @@
 - No sistema Principal, corrigida classificação do personagem local no Anti-Lag, evitado que Heartbeat antigo interrompa uma queda nova e atualizadas referências de remotes ao religar carga/saque. O hook global permanece e o stack overflow relatado não foi comprovadamente resolvido.
 - Revisão da janela, configurações e caminhos de inicialização/limpeza em `reconstrucao/Analises/Revisao-GUI-e-sistemas.md`. Sintaxe Luau e verificações estáticas; sem execução em jogo ou executor.
 
+## 2026-12-05 — Inicialização com uma GUI
+
+- A ScreenGui da reconstrução inicia desabilitada e só aparece após a montagem. A entrada instala o controle de cancelamento antes do download, encerra ciclos de vida conhecidos de versões anteriores e descarta respostas de inicializações substituídas.
+- Durante a montagem, conexões e módulos concluídos ficam registrados para limpeza antecipada, inclusive em caso de erro ou reexecução. Apenas nomes conhecidos de ScreenGui anteriores são removidos. O visual e os controles não foram redesenhados.
+- Análise estática encontrou uma criação explícita da ScreenGui principal no loader/GUI/módulos da reconstrução anteriores à mudança; havia, entretanto, exibição parcial durante carregamento e janela para reexecução antes de registrar a limpeza. Não está comprovado que isso causava os travamentos relatados. Hooks anteriores ou módulos que falhem antes de retornar podem não ser removidos completamente.
+- Validação: análise sintática Luau de loader, GUI e módulos e verificações estáticas dos caminhos de cancelamento, exibição e limpeza. Sem execução no Roblox/executor; validar carregamento, reexecução rápida, erros de rede e descarregamento. O bug de Max Charge permanece aberto.
+
 ## Modelo para próximas alterações
 
 ### Data — título

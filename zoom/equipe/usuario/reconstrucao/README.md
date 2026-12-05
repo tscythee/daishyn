@@ -5,3 +5,7 @@ A interface ativa possui somente Início e Principal. A aba Principal contém os
 A source anterior permanece disponível para consulta, assim como o histórico. Os controles e atalhos da aba Principal iniciam no estado padrão e não são persistidos nesta etapa. A interface usa requisições ao GitHub para carregar os módulos da mesma branch.
 
 Foi realizada análise sintática e verificações estáticas. Não houve execução em Roblox ou executor. Em especial, o hook global de Max Charge está associado a relatos anteriores de C stack overflow; não está comprovado como corrigido. A resposta a Ultra Fast Mode não confirma o estado nativo, e a equivalência da hitbox exige teste em jogo.
+
+## Ciclo de vida da interface
+
+A entrada registra o cancelamento antes das requisições, tenta encerrar ciclos conhecidos de execuções anteriores do Daishyn e controla a criação da nova janela. A ScreenGui da reconstrução fica desabilitada até a montagem concluir; uma execução substituída descarta respostas tardias e encerra conexões e módulos conhecidos. Apenas nomes conhecidos são limpos. Hooks ou conexões que versões anteriores ou outros scripts não consigam remover podem exigir reinício completo do cliente. Não foi comprovado que uma segunda interface causava os travamentos.

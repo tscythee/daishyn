@@ -1,5 +1,6 @@
--- Interface original do Daishyn Zoom, isolada para reconstrução.
--- Controles de jogo são demonstrativos.
+-- Interface da reconstrução; carregada por interface.lua.
+local boot=...
+if type(boot)~='table' or type(boot.cancel)~='function' then error('Use a entrada da reconstrução para iniciar a interface.') end
     local function buildV2Shell()
 -- Daishyn Zoom | Janela principal e ciclo de vida da interface.
 local Players = game:GetService('Players')
@@ -10,8 +11,10 @@ local TweenService = game:GetService('TweenService')
 local player = Players.LocalPlayer
 if not player then error('Daishyn Demo: jogador local indisponível; execute no cliente.') end
 local playerGui = player:WaitForChild('PlayerGui')
-local existing = playerGui:FindFirstChild('DaishynRebuildOriginalUI')
-if existing then existing:Destroy() end
+if boot.cancelled then return end
+for _,existing in ipairs(playerGui:GetChildren()) do
+ if existing:IsA('ScreenGui') and (existing.Name=='DaishynZoomDemo' or existing.Name=='DaishynRebuildOriginalUI') then existing:Destroy() end
+end
 
 local theme = {bg=Color3.fromRGB(12,12,14), side=Color3.fromRGB(17,17,19), panel=Color3.fromRGB(22,22,24), field=Color3.fromRGB(32,32,35), selected=Color3.fromRGB(43,43,48), text=Color3.fromRGB(241,241,243), muted=Color3.fromRGB(160,160,169), accent=Color3.fromRGB(230,230,235)}
 local semantic={discord=Color3.fromRGB(88,101,242),discordHover=Color3.fromRGB(111,123,250),error=Color3.fromRGB(239,83,80),warning=Color3.fromRGB(234,181,79),success=Color3.fromRGB(70,201,139),accent=Color3.fromRGB(232,232,237),muted=Color3.fromRGB(128,128,135)}
@@ -41,8 +44,9 @@ local refreshControls = {}
 local shellAnimations = true
 local currentPage = 'Home'
 local destroyed = false
-local function connect(signal, callback) local c=signal:Connect(callback); table.insert(connections,c); return c end
+local function connect(signal, callback) if boot.cancelled then error('Inicialização cancelada') end;local c=signal:Connect(callback); table.insert(connections,c); return c end
 local function create(class, props, parent)
+ if boot.cancelled then error('Inicialização cancelada') end
  local object=Instance.new(class)
  for k,v in pairs(props or {}) do object[k]=v end
  object.Parent=parent
@@ -59,7 +63,10 @@ end
 local function button(parent,text,token,props)
  local o=create('TextButton',props,parent); o.AutoButtonColor=false; o.BorderSizePixel=0; if not props or not props.Font then o.Font=Enum.Font.BuilderSans end; if not props or not props.TextSize then o.TextSize=14 end; o.Text=text; bind(o,'TextColor3','text'); if token then bind(o,'BackgroundColor3',token); local line=create('UIStroke',{ApplyStrokeMode=Enum.ApplyStrokeMode.Border,Thickness=1,Transparency=.62},o);bind(line,'Color','muted') else o.BackgroundTransparency=1 end; return o
 end
-local gui=create('ScreenGui',{Name='DaishynRebuildOriginalUI',ResetOnSpawn=false,DisplayOrder=998,ZIndexBehavior=Enum.ZIndexBehavior.Sibling},playerGui)
+local gui=create('ScreenGui',{Name='DaishynRebuildOriginalUI',Enabled=false,ResetOnSpawn=false,DisplayOrder=998,ZIndexBehavior=Enum.ZIndexBehavior.Sibling},playerGui)
+boot.gui=gui
+boot.dispose=function() destroyed=true;for _,c in ipairs(connections) do pcall(function() c:Disconnect() end) end;table.clear(connections) end
+connect(gui.Destroying,function() boot.cancel(true) end)
 local root=create('CanvasGroup',{Name='Window',AnchorPoint=Vector2.new(.5,.5),Position=UDim2.fromScale(.5,.5),Size=UDim2.new(1,-24,1,-24),ClipsDescendants=true,BorderSizePixel=0},gui);bind(root,'BackgroundColor3','bg')
 create('UISizeConstraint',{MaxSize=Vector2.new(860,540)},root); round(root,12)
 local side=frame(root,'side',{Name='Sidebar',Size=UDim2.new(0,160,1,0)})
@@ -335,14 +342,22 @@ shellAnimations=state.animations
 local baseURL='https://raw.githubusercontent.com/tscythee/daishyn/trabalho/zoom-usuario/zoom/equipe/usuario/reconstrucao/Funcoes/Principal/Implementacoes/'
 local statusMessage
 local function loadSystem(file)
- local ok,result=pcall(function() local code=game:HttpGet(baseURL..file..'.lua');local chunk,err=loadstring(code);if not chunk then error(err) end;local factory=chunk();if type(factory)~='function' then error('Fábrica inválida: '..file) end;return factory(function(message) warn('[Daishyn] '..message);if statusMessage and statusMessage.Parent then statusMessage.Text=tostring(message) end end) end)
+ local ok,result=pcall(function()
+  local code=game:HttpGet(baseURL..file..'.lua');if boot.cancelled then error('Inicialização cancelada') end
+  local chunk,err=loadstring(code);if not chunk then error(err) end;local factory=chunk();if type(factory)~='function' then error('Fábrica inválida: '..file) end
+  local module=factory(function(message) warn('[Daishyn] '..message);if statusMessage and statusMessage.Parent then statusMessage.Text=tostring(message) end end)
+  if boot.cancelled then if type(module)=='table' and type(module.destroy)=='function' then pcall(module.destroy) end;error('Inicialização cancelada') end
+  if type(module)~='table' or type(module.destroy)~='function' then error('Módulo sem limpeza: '..file) end
+  table.insert(boot.modules,module)
+  return module
+ end)
+ if boot.cancelled then error('Inicialização cancelada') end
  if not ok then warn('[Daishyn] Falha em '..file..': '..tostring(result));return nil end;return result
 end
 local ballIndicator=loadSystem('IndicadorDaBola')
 local espModule=loadSystem('ESPDePulo')
 local linesModule=loadSystem('Linhas')
 mainModule=loadSystem('Principal')
-connect(gui.Destroying,function() for _,m in pairs({ballIndicator,espModule,linesModule,mainModule}) do if m and m.destroy then pcall(m.destroy) end end end)
 local function report(message) if statusMessage and statusMessage.Parent then statusMessage.Text=tostring(message or '') end end
 local function run(system,method,...)
  if not system or type(system[method])~='function' then report('Sistema indisponível. Confira a conexão e o console.');return false end
@@ -604,26 +619,17 @@ return {gui=gui,root=root,restore=restore,getMenuKey=function() return state.men
  end}
     end
 
-local env = getgenv and getgenv() or _G
-if type(env.__DaishynRebuildCleanup)=='function' then pcall(env.__DaishynRebuildCleanup) end
 local ok,shell=pcall(buildV2Shell)
-if not ok then warn('[Daishyn Reconstrução] Falha ao abrir interface: '..tostring(shell));return end
+if boot.cancelled then return end
+if not ok then boot.cancel();warn('[Daishyn Reconstrução] Falha ao abrir interface: '..tostring(shell));return end
 shell.gate.Visible=false
 local UIS=game:GetService('UserInputService')
-local alive=true
-local keyConnection
-local function cleanup()
- if not alive then return end
- alive=false
- if keyConnection then keyConnection:Disconnect() end
- if env.__DaishynRebuildCleanup==cleanup then env.__DaishynRebuildCleanup=nil end
- if shell.gui.Parent then shell.gui:Destroy() end
-end
-env.__DaishynRebuildCleanup=cleanup
-shell.setCloseHandler(cleanup)
+shell.setCloseHandler(function() boot.cancel() end)
 shell.setVisibilityHandler(function(visible) shell.root.Visible=visible;shell.restore.Visible=not visible end)
-keyConnection=UIS.InputBegan:Connect(function(input,processed)
- if processed or UIS:GetFocusedTextBox() then return end
+local keyConnection=UIS.InputBegan:Connect(function(input,processed)
+ if boot.cancelled or processed or UIS:GetFocusedTextBox() then return end
  if shell.canToggle() and input.KeyCode.Name==shell.getMenuKey() then shell.root.Visible=not shell.root.Visible;shell.restore.Visible=not shell.root.Visible end
 end)
-shell.gui.Destroying:Connect(cleanup)
+local priorDispose=boot.dispose
+boot.dispose=function() keyConnection:Disconnect();if priorDispose then priorDispose() end end
+if not boot.cancelled then shell.gui.Enabled=true end
