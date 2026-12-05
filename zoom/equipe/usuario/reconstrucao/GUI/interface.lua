@@ -1,5 +1,5 @@
 -- Interface da reconstrução; carregada por interface.lua.
-local boot=...
+local boot,factories=...
 if type(boot)~='table' or type(boot.cancel)~='function' then error('Use a entrada da reconstrução para iniciar a interface.') end
     local function buildV2Shell()
 -- Daishyn Zoom | Janela principal e ciclo de vida da interface.
@@ -339,12 +339,11 @@ root.GroupTransparency=state.uiTransparency/100
 shellAnimations=state.animations
 
 -- Sistemas isolados e uma fonte de controle por opção da aba Principal.
-local baseURL='https://raw.githubusercontent.com/tscythee/daishyn/trabalho/zoom-usuario/zoom/equipe/usuario/reconstrucao/Funcoes/Principal/Implementacoes/'
 local statusMessage
 local function loadSystem(file)
  local ok,result=pcall(function()
-  local code=game:HttpGet(baseURL..file..'.lua');if boot.cancelled then error('Inicialização cancelada') end
-  local chunk,err=loadstring(code);if not chunk then error(err) end;local factory=chunk();if type(factory)~='function' then error('Fábrica inválida: '..file) end
+  if boot.cancelled then error('Inicialização cancelada') end
+  local factory=factories[file];if type(factory)~='function' then error('Fábrica inválida: '..file) end
   local module=factory(function(message) warn('[Daishyn] '..message);if statusMessage and statusMessage.Parent then statusMessage.Text=tostring(message) end end)
   if boot.cancelled then if type(module)=='table' and type(module.destroy)=='function' then pcall(module.destroy) end;error('Inicialização cancelada') end
   if type(module)~='table' or type(module.destroy)~='function' then error('Módulo sem limpeza: '..file) end

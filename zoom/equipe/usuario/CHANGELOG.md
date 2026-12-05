@@ -210,6 +210,12 @@
 - Análise estática encontrou uma criação explícita da ScreenGui principal no loader/GUI/módulos da reconstrução anteriores à mudança; havia, entretanto, exibição parcial durante carregamento e janela para reexecução antes de registrar a limpeza. Não está comprovado que isso causava os travamentos relatados. Hooks anteriores ou módulos que falhem antes de retornar podem não ser removidos completamente.
 - Validação: análise sintática Luau de loader, GUI e módulos e verificações estáticas dos caminhos de cancelamento, exibição e limpeza. Sem execução no Roblox/executor; validar carregamento, reexecução rápida, erros de rede e descarregamento. O bug de Max Charge permanece aberto.
 
+## 2026-12-05 — Source única da GUI reconstruída
+
+- Reunidas a GUI existente e as fábricas dos quatro módulos em `reconstrucao/interface.lua`, gerada por `Ferramentas/gerar_bundle.py` a partir das fontes separadas. O loader passa a baixar um único arquivo; a execução não faz novas requisições para carregar GUI ou sistemas. Mantidos o desenho, a ScreenGui única, o controle de reexecução e a montagem inicialmente invisível.
+- A ligação observada de Max Charge é um toggle com um callback que chama `set('charge', valor)` no módulo Principal; quando habilitado, instala um hook global. A inspeção não demonstrou ativação dupla da opção pela GUI nem permite identificar o que o usuário observou como UI anterior. O hook continua associado a relatos de stack overflow e não foi corrigido ou testado em jogo.
+- Validação: geração repetida com hash idêntico; análise sintática Luau da source montada e das origens; verificação estática de uma criação de ScreenGui e ausência de HttpGet/loadstring internos. Sem testes no Roblox ou executor.
+
 ## Modelo para próximas alterações
 
 ### Data — título
