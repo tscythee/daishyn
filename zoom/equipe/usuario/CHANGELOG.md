@@ -113,6 +113,13 @@
 - Acrescentadas margens e espaçamento na lista de resultados da pesquisa para evitar recorte e aproximação excessiva das bordas.
 - Validação: análise sintática Luau e revisão estática; sem teste em Roblox ou executor. Verificar as duas posições da barra, resultados extensos, rolagem e escala em PC e celular.
 
+## 2026-12-05 — Página inicial e organização futura das funções
+
+- Adicionada a logo do Daishyn à direita da visão geral; revisados tamanhos e espaçamento dos textos. FPS, Ping, jogadores e sessão receberam caixas individuais com bordas finas.
+- Comunidade foi integrada à seção Sessão, com botão de convite abaixo dos indicadores. Removida a seção estática de atualizações. O ícone do Discord usa agora o mesmo Asset ID diretamente, sem miniatura; a qualidade real e disponibilidade ainda precisam de verificação em jogo.
+- Documentada a organização futura por aba e um arquivo para cada função. Nenhuma função operacional foi extraída nesta etapa.
+- Validação: análise sintática Luau e revisão estática; não testado no Roblox/executor. Verificar as imagens, recorte de textos, layout em telas menores, indicadores e cópia do convite.
+
 ## Modelo para próximas alterações
 
 ### Data — título

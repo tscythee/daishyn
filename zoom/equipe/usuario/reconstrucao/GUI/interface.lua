@@ -153,15 +153,18 @@ local function toggle(parent,pageName,sectionName,name,key,heading)
 end
 local home=page('Home'); local mainPage=page('Main'); local character=page('Character'); local visual=page('Visuals'); local skin=page('Skin'); local tools=page('Tools'); local protect=page('Protect'); local keys=page('Keybinds'); local config=page('Config'); local credits=page('Credits')
 local welcome,welcomeHeading=section(home,'Visão geral')
-label(welcome,'Bem-vindo ao Daishyn Zoom',18,'text',{Size=UDim2.new(1,0,0,30),Font=Enum.Font.BuilderSansMedium})
-label(welcome,'Interface • versão visual',13,'muted',{Size=UDim2.new(1,0,0,22)})
+local welcomeHeader=frame(welcome,'panel',{Name='WelcomeHeader',Size=UDim2.new(1,0,0,80)})
+label(welcomeHeader,'Bem-vindo ao Daishyn Zoom',18,'text',{Position=UDim2.fromOffset(0,10),Size=UDim2.new(1,-96,0,28),Font=Enum.Font.BuilderSansMedium,TextTruncate=Enum.TextTruncate.AtEnd})
+label(welcomeHeader,'Interface • versão visual',13,'muted',{Position=UDim2.fromOffset(0,42),Size=UDim2.new(1,-96,0,22),TextTruncate=Enum.TextTruncate.AtEnd})
+create('ImageLabel',{Name='WelcomeLogo',BackgroundTransparency=1,AnchorPoint=Vector2.new(1,.5),Position=UDim2.new(1,-4,.5,0),Size=UDim2.fromOffset(72,72),Image='rbxthumb://type=Asset&id=93183238335305&w=150&h=150',ScaleType=Enum.ScaleType.Fit},welcomeHeader)
 local session,sessionHeading=section(home,'Sessão')
 local metrics=frame(session,'panel',{Size=UDim2.new(1,0,0,58)})
 local metricsLayout=create('UIGridLayout',{CellSize=UDim2.new(.25,-6,0,50),CellPadding=UDim2.fromOffset(8,8),SortOrder=Enum.SortOrder.LayoutOrder},metrics)
 local function metric(name,order)
- local cell=frame(metrics,'panel',{LayoutOrder=order,Size=UDim2.fromOffset(100,50)})
- local value=label(cell,'—',20,'text',{Size=UDim2.new(1,0,0,26),Font=Enum.Font.BuilderSansMedium,TextTruncate=Enum.TextTruncate.AtEnd})
- label(cell,name,12,'muted',{Position=UDim2.fromOffset(0,29),Size=UDim2.new(1,0,0,18)})
+ local cell=frame(metrics,'field',{LayoutOrder=order,Size=UDim2.fromOffset(100,50)});round(cell,6)
+ local border=create('UIStroke',{Thickness=1,Transparency=.65},cell);bind(border,'Color','muted')
+ local value=label(cell,'—',18,'text',{Position=UDim2.fromOffset(8,2),Size=UDim2.new(1,-16,0,25),Font=Enum.Font.BuilderSansMedium,TextTruncate=Enum.TextTruncate.AtEnd})
+ label(cell,name,12,'muted',{Position=UDim2.fromOffset(8,28),Size=UDim2.new(1,-16,0,18),TextTruncate=Enum.TextTruncate.AtEnd})
  return value
 end
 local fpsValue=metric('FPS',1);local pingValue=metric('Ping',2);local playersValue=metric('Jogadores',3);local timeValue=metric('Sessão',4)
@@ -269,9 +272,9 @@ task.spawn(function() while not destroyed do
  end
  task.wait(1)
  end end)
-local community=section(home,'Comunidade');label(community,'Entre no Discord da comunidade',14,'muted',{Size=UDim2.new(1,0,0,25)})
+local community=session;label(community,'Comunidade',14,'text',{Size=UDim2.new(1,0,0,25),Font=Enum.Font.BuilderSansMedium})
 local discord=button(community,'Copiar convite',nil,{Size=UDim2.fromOffset(170,34),BackgroundTransparency=0,BackgroundColor3=semantic.discord,TextColor3=Color3.new(1,1,1)});discord.BackgroundTransparency=0;discord.TextColor3=Color3.new(1,1,1);round(discord,7)
-local discordIcon=create('ImageLabel',{Name='DiscordIcon',BackgroundTransparency=1,Position=UDim2.fromOffset(10,8),Size=UDim2.fromOffset(18,18),Image='rbxthumb://type=Asset&id=18505728250&w=150&h=150'},discord)
+local discordIcon=create('ImageLabel',{Name='DiscordIcon',BackgroundTransparency=1,Position=UDim2.fromOffset(10,8),Size=UDim2.fromOffset(18,18),Image='rbxassetid://18505728250'},discord)
 discord.Text='    Copiar convite'
 local discordHovered,discordResult=false,nil
 local function paintDiscord()
@@ -298,7 +301,7 @@ end)
 
 -- Escala compartilhada da janela principal.
 local uiScale=create('UIScale',{Scale=1},root)
-local changes=section(home,'Atualizações');label(changes,'Interface reorganizada • temas e pesquisa',13,'muted',{Size=UDim2.new(1,0,0,26)})
+
 -- Nesta reconstrução, os controles seguintes são visuais e não operam o jogo.
 local exampleIndex=0
 local function demo(pageObject,pageKey,sectionTitle,names)
