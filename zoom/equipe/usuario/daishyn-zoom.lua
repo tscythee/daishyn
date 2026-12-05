@@ -6503,6 +6503,8 @@ local function hbApply()
                     p.CFrame = base.CFrame
                     p.Anchored = true
                     p.CanCollide = false
+                    p.CanTouch = false
+                    p.CanQuery = false
                     p.Material = Enum.Material.ForceField
                     p.Parent = m
                 end

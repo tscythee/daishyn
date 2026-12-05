@@ -48,6 +48,13 @@
 - Pendências: testar troca de aba, fechamento, reexecução, escala, toque e mouse; verificar câmera e saque em sessão limpa e obter diagnóstico caso persistam. A correção da paleta não confirma a resolução dos demais sintomas.
 - Situação: aguardando teste prático.
 
+## 2026-12-05 — Revisão da esfera da Hitbox
+
+- A esfera criada pela Hitbox da Bola passa a ter CanTouch e CanQuery desativados, além de CanCollide. Antes podia participar de eventos de toque e consultas espaciais apesar de não colidir; a relação com os travamentos relatados não foi comprovada.
+- Revisados estaticamente Pés de Chumbo, Auto Shift, Carga Máxima e histórico ao redor da introdução do gradiente. A origem do saque travado, falha de pulo e câmera continua não confirmada. A Carga Máxima altera somente chamadas de interação Spike; Saque Máximo é uma opção separada que altera o argumento do saque.
+- Validação: análise sintática Luau; não houve teste em executor ou jogo. Testar se a Hitbox continua cumprindo a função esperada, pois desativar consultas e toques pode afetar mecânicas que dependam delas. Se necessário, reverter especificamente esta mudança.
+- Situação: aguardando teste prático e diagnóstico em reprodução.
+
 ## Modelo para próximas alterações
 
 ### Data — título
