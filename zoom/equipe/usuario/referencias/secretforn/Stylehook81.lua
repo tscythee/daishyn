@@ -326,7 +326,7 @@ end
 -- Sessao, alvos e progresso
 -- ============================================================
 
-local Session = { active = false, token = 0, tries = 0, startedAt = 0, luckyRolls = 0 }
+local Session = { active = false, token = 0, tries = 0, startedAt = 0, luckyRolls = 0, spinPending = false, rollbackPending = false }
 
 -- Discord: somente notificacoes opt-in para o proprio usuario.
 -- A URL fica na configuracao local da conta, nunca em logs ou mensagens.
@@ -1167,7 +1167,16 @@ local function spinWithRetry(alive)
     if not rf then
         return false, "Serviço de giro indisponível (" .. info.service .. ")", "Serviço indisponível."
     end
+    if Session.spinPending then return false, "giro anterior ainda pendente", "Giro anterior ainda pendente." end
+    Session.spinPending = true
+    local requestToken = Session.token
+    task.delay(20, function()
+        if Session.spinPending and Session.token == requestToken and Session.active then
+            fail("Giro sem resposta; aguardando servidor.", "InvokeServer ainda pendente; rollback automático suspenso para evitar resultado ambíguo.")
+        end
+    end)
     local ok, res = pcall(function() return rf:InvokeServer(info.lucky) end)
+    Session.spinPending = false
     if not ok then
         return false, "Erro de execução: " .. tostring(res), "Erro de execução. Consulte F9."
     end
@@ -1481,7 +1490,7 @@ end
 
 -- fresh = true: inicio manual. Se a caca anterior terminou, comeca uma nova
 local function startSession(fresh)
-    if Session.active then return false end
+    if Session.active or Session.spinPending or Session.rollbackPending then return false end
     if fresh and P().huntDone then resetProgress() end
     Session.active = true
     Session.token = Session.token + 1
@@ -2703,6 +2712,21 @@ local function buildGui()
             if n then S.interval = math.clamp(math.floor(n * 100 + 0.5) / 100, 0.1, 10) end
             saveAll()
         end)
+    rowButton(pgA, "Rollback manual", function(hint)
+        if Session.active or Session.spinPending or Session.rollbackPending or Machine.state == "SAVING" or Machine.state == "REJOINING" then
+            hint.Text = "Pare e aguarde"
+            return
+        end
+        Session.rollbackPending = true
+        task.spawn(function()
+            local function alive() return not superseded() and Session.rollbackPending end
+            setState("IDLE", "")
+            TRANSITIONS.IDLE.REJOINING = true
+            local ok, result, err = pcall(rollbackAndRejoin, alive)
+            Session.rollbackPending = false
+            if not superseded() and (not ok or not result) then fail("Rollback não concluído.", ok and err or result) end
+        end)
+    end)
     section(pgA, "Opções de sessão")
     rowSwitch(pgA, "Rollback se nada vier",
         function() return S.useRollback end,
