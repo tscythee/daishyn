@@ -1,0 +1,17 @@
+local base = 'https://raw.githubusercontent.com/tscythee/daishyn/trabalho/zoom-usuario/zoom/equipe/usuario/referencias/secretforn/'
+local Library = loadstring(game:HttpGet(base .. 'DestructionUI.lua'))()
+local Window = Library:CreateWindow({Name='Senior Hub - Painel de Testes',Width=720,Height=476,Theme='Obsidian',Watermark=true,Hotkeys=true})
+local CategoryMain = Window:CreateCategory({Title='Combat',Icon='swords'})
+local TabMain = CategoryMain:CreateTab({Title='Aimbot',Description='Configurações de teste e ajustes da interface',Icon='crosshair'})
+local SectionMain = TabMain:CreateSection({Title='Painel Principal',Side='Left',Draggable=false})
+SectionMain:AddButton({Title='Executar Ação',Primary=true,Icon='play',Callback=function() Window:Notify({Title='Ação Executada com Sucesso!',Duration=2.5,Icon='circle-check'}) end})
+SectionMain:AddToggle({Title='Ativar Aimbot',Description='Habilita a mira automática',Default=false,Flag='AimbotToggle',Callback=function(state) print('Aimbot state:',state) end})
+SectionMain:AddSlider({Title='FOV da Câmera',Description='Ajusta o campo de visão do raio de mira',Min=10,Max=360,Step=1,Default=90,Suffix='°',Callback=function(value) print('FOV alterado para:',value) end})
+SectionMain:AddDropdown({Title='Parte do Corpo Alvo',Description='Define onde a mira irá focar',Options={'Head','HumanoidRootPart','UpperTorso','Arms'},Default='HumanoidRootPart',Callback=function(selected) print('Alvo selecionado:',selected) end})
+SectionMain:AddTextbox({Title='Nome do Jogador Prioritário',Description='Foca em um alvo específico',Placeholder='Digite o nick...',Default='',Callback=function(text) print('Texto digitado:',text) end})
+SectionMain:AddColorPicker({Title='Cor do FOV',Description='Altera a cor do círculo na tela',Default=Color3.fromRGB(0,162,255),Callback=function(color) print('Nova cor selecionada:',color) end})
+
+local SectionTuning = TabMain:CreateSection({Title='Tuning e Suavização',Side='Right',Draggable=false})
+SectionTuning:AddToggle({Title='Prediction',Description='Prevê o movimento do alvo',Default=true,Callback=function(state) print('Prediction:',state) end})
+SectionTuning:AddSlider({Title='Prediction amount',Min=0.1,Max=2.0,Step=0.05,Default=0.65,Callback=function(val) print('Amount:',val) end})
+SectionTuning:AddSlider({Title='Smoothing',Min=1,Max=50,Step=1,Default=20,Callback=function(val) print('Smooth:',val) end})
