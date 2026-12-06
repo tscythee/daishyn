@@ -1,5 +1,5 @@
 -- Interface independente da nova linha. Nenhum sistema é iniciado por este módulo.
-return function(parent)
+return function(parent,onClose)
  local instances={}
  local function make(class,props,parentObject)
   local object=Instance.new(class)
@@ -79,6 +79,6 @@ return function(parent)
  end
  function api:show() gui.Enabled=true end
  function api:destroy() for _,connection in ipairs(instances) do connection:Disconnect() end;table.clear(instances);gui:Destroy() end
- instances[#instances+1]=close.Activated:Connect(function() api:destroy() end)
+ instances[#instances+1]=close.Activated:Connect(function() if onClose then onClose() else api:destroy() end end)
  return api
 end
