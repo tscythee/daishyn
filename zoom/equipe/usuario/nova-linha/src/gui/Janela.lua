@@ -60,19 +60,35 @@ return function(parent,onClose)
    make('ImageLabel',{BackgroundTransparency=1,Position=UDim2.fromOffset(10,9),Size=UDim2.fromOffset(16,16),Image='rbxassetid://'..iconIds[name],ImageColor3=Color3.fromRGB(220,220,220)},button)
   end
   local frame=make('ScrollingFrame',{Name=name,Visible=false,BackgroundTransparency=1,BorderSizePixel=0,Position=UDim2.fromOffset(174,60),Size=UDim2.new(1,-190,1,-72),ScrollBarThickness=3,AutomaticCanvasSize=Enum.AutomaticSize.Y,CanvasSize=UDim2.new()},window)
-  make('UIListLayout',{Padding=UDim.new(0,10),SortOrder=Enum.SortOrder.LayoutOrder},frame)
+  local columns={};local layouts={};local cards={}
+  for n=1,2 do
+   columns[n]=make('Frame',{Name='Coluna'..n,BackgroundTransparency=1,Size=UDim2.new(.5,-6,0,0),Position=UDim2.new(n==1 and 0 or .5,n==1 and 0 or 6,0,0),AutomaticSize=Enum.AutomaticSize.Y},frame)
+   layouts[n]=make('UIListLayout',{Padding=UDim.new(0,10),SortOrder=Enum.SortOrder.LayoutOrder},columns[n])
+  end
+  local function resizeCanvas()
+   frame.CanvasSize=UDim2.fromOffset(0,math.max(layouts[1].AbsoluteContentSize.Y,layouts[2].AbsoluteContentSize.Y)+12)
+  end
+  local function reflow()
+   local wide=frame.AbsoluteSize.X>=480
+   columns[1].Size=wide and UDim2.new(.5,-6,0,0) or UDim2.new(1,-8,0,0)
+   columns[2].Visible=wide
+   for i,card in ipairs(cards) do local col=wide and ((i-1)%2+1) or 1;if card.Parent~=columns[col] then card.Parent=columns[col] end end
+   resizeCanvas()
+  end
+  frame.AutomaticCanvasSize=Enum.AutomaticSize.None
+  instances[#instances+1]=frame:GetPropertyChangedSignal('AbsoluteSize'):Connect(reflow)
+  for _,layout in ipairs(layouts) do instances[#instances+1]=layout:GetPropertyChangedSignal('AbsoluteContentSize'):Connect(resizeCanvas) end
   pages[name]={frame=frame,button=button};instances[#instances+1]=button.Activated:Connect(function() api:select(name) end)
   local page={}
   function page:section(title)
-   local card=make('Frame',{BackgroundColor3=Color3.fromRGB(29,29,29),BorderSizePixel=0,Size=UDim2.new(1,-6,0,0),AutomaticSize=Enum.AutomaticSize.Y},frame);corner(card,7);border(card)
+   local card=make('Frame',{BackgroundColor3=Color3.fromRGB(29,29,29),BorderSizePixel=0,Size=UDim2.new(1,0,0,0),AutomaticSize=Enum.AutomaticSize.Y},columns[1]);corner(card,7);border(card)
+   cards[#cards+1]=card;card.LayoutOrder=#cards;reflow()
    make('UIPadding',{PaddingTop=UDim.new(0,12),PaddingBottom=UDim.new(0,12),PaddingLeft=UDim.new(0,12),PaddingRight=UDim.new(0,12)},card)
    make('UIListLayout',{Padding=UDim.new(0,8),SortOrder=Enum.SortOrder.LayoutOrder},card)
    make('TextLabel',{Text=title,Font=Enum.Font.GothamBold,TextSize=14,TextColor3=Color3.fromRGB(240,240,240),TextXAlignment=Enum.TextXAlignment.Left,BackgroundTransparency=1,Size=UDim2.new(1,0,0,25),LayoutOrder=0},card)
    local section={}
    local function styleRow(row)
-    row.BackgroundColor3=Color3.fromRGB(35,35,37);row.BackgroundTransparency=.12;row.BorderSizePixel=0;corner(row,6);border(row)
-    instances[#instances+1]=row.MouseEnter:Connect(function() TweenService:Create(row,TweenInfo.new(.16),{BackgroundColor3=Color3.fromRGB(47,47,50)}):Play() end)
-    instances[#instances+1]=row.MouseLeave:Connect(function() TweenService:Create(row,TweenInfo.new(.16),{BackgroundColor3=Color3.fromRGB(35,35,37)}):Play() end)
+    row.BackgroundTransparency=1;row.BorderSizePixel=0
    end
    local entry={page=name,title=title,card=card,controls={}};indexed[#indexed+1]=entry
    local function index(object,label) entry.controls[#entry.controls+1]={object=object,name=label};filter();return object end
@@ -87,8 +103,8 @@ return function(parent,onClose)
    function section:toggle(label,initial,callback)
     local value=initial==true
     local control=make('TextButton',{Text='',BackgroundTransparency=1,AutoButtonColor=false,Size=UDim2.new(1,0,0,38)},card);styleRow(control)
-    make('TextLabel',{Text=label,BackgroundTransparency=1,Position=UDim2.fromOffset(10,0),Size=UDim2.new(1,-64,1,0),Font=Enum.Font.Gotham,TextSize=13,TextColor3=Color3.fromRGB(230,230,230),TextXAlignment=Enum.TextXAlignment.Left},control)
-    local track=make('Frame',{BackgroundColor3=Color3.fromRGB(57,57,57),AnchorPoint=Vector2.new(1,.5),Position=UDim2.new(1,-10,.5,0),Size=UDim2.fromOffset(38,20)},control);corner(track,10);border(track)
+    make('TextLabel',{Text=label,BackgroundTransparency=1,Position=UDim2.fromOffset(0,0),Size=UDim2.new(1,-54,1,0),Font=Enum.Font.Gotham,TextSize=13,TextColor3=Color3.fromRGB(230,230,230),TextXAlignment=Enum.TextXAlignment.Left},control)
+    local track=make('Frame',{BackgroundColor3=Color3.fromRGB(57,57,57),AnchorPoint=Vector2.new(1,.5),Position=UDim2.new(1,0,.5,0),Size=UDim2.fromOffset(38,20)},control);corner(track,10);border(track)
     local knob=make('Frame',{BackgroundColor3=Color3.fromRGB(235,235,235),Size=UDim2.fromOffset(14,14)},track);corner(knob,7)
     local function update() knob.Position=value and UDim2.new(1,-17,.5,-7) or UDim2.new(0,3,.5,-7);track.BackgroundColor3=value and Color3.fromRGB(120,120,120) or Color3.fromRGB(57,57,57) end
     update()
