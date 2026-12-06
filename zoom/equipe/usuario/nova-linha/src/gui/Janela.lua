@@ -1,6 +1,7 @@
 -- Interface independente da nova linha. Nenhum sistema é iniciado por este módulo.
 return function(parent,onClose)
  local instances={}
+ local TweenService=game:GetService('TweenService')
  local function make(class,props,parentObject)
   local object=Instance.new(class)
   for key,value in pairs(props or {}) do object[key]=value end
@@ -17,9 +18,11 @@ return function(parent,onClose)
  make('UIPadding',{PaddingTop=UDim.new(0,14),PaddingLeft=UDim.new(0,10),PaddingRight=UDim.new(0,10),PaddingBottom=UDim.new(0,12)},sidebar)
  make('UIListLayout',{Padding=UDim.new(0,6),SortOrder=Enum.SortOrder.LayoutOrder},sidebar)
  make('TextLabel',{Text='DZ   DAISHYN ZOOM',Font=Enum.Font.GothamBold,TextSize=14,TextColor3=Color3.fromRGB(240,240,240),TextXAlignment=Enum.TextXAlignment.Left,BackgroundTransparency=1,Size=UDim2.new(1,0,0,32),LayoutOrder=0},sidebar)
- local heading=make('TextLabel',{Text='',Font=Enum.Font.GothamBold,TextSize=18,TextColor3=Color3.fromRGB(240,240,240),TextXAlignment=Enum.TextXAlignment.Left,BackgroundTransparency=1,Position=UDim2.fromOffset(178,15),Size=UDim2.new(1,-230,0,28)},window)
+ local heading=make('TextLabel',{Text='',Font=Enum.Font.GothamBold,TextSize=18,TextColor3=Color3.fromRGB(240,240,240),TextXAlignment=Enum.TextXAlignment.Left,BackgroundTransparency=1,Position=UDim2.fromOffset(178,15),Size=UDim2.new(1,-420,0,28),TextTruncate=Enum.TextTruncate.AtEnd},window)
  local close=make('TextButton',{Text='X',Font=Enum.Font.Gotham,TextSize=16,TextColor3=Color3.fromRGB(220,220,220),BackgroundTransparency=1,Position=UDim2.new(1,-40,0,12),Size=UDim2.fromOffset(28,28)},window)
- local search=make('TextBox',{PlaceholderText='Pesquisar',Text='',ClearTextOnFocus=false,Font=Enum.Font.Gotham,TextSize=12,TextColor3=Color3.fromRGB(230,230,230),BackgroundColor3=Color3.fromRGB(38,38,38),Position=UDim2.new(1,-216,0,14),Size=UDim2.fromOffset(136,25)},window);corner(search,5)
+ local search=make('TextBox',{PlaceholderText='Pesquisar',Text='',ClearTextOnFocus=false,Font=Enum.Font.Gotham,TextSize=12,TextColor3=Color3.fromRGB(230,230,230),BackgroundColor3=Color3.fromRGB(38,38,38),Position=UDim2.new(1,-224,0,12),Size=UDim2.fromOffset(140,28),TextXAlignment=Enum.TextXAlignment.Left},window);corner(search,5);border(search)
+ make('UIPadding',{PaddingLeft=UDim.new(0,26),PaddingRight=UDim.new(0,5)},search)
+ make('ImageLabel',{BackgroundTransparency=1,Position=UDim2.fromOffset(7,6),Size=UDim2.fromOffset(15,15),Image='rbxassetid://121018724060431',ImageColor3=Color3.fromRGB(155,155,155)},search)
  local minimize=make('TextButton',{Text='-',Font=Enum.Font.Gotham,TextSize=20,TextColor3=Color3.fromRGB(220,220,220),BackgroundTransparency=1,Position=UDim2.new(1,-76,0,12),Size=UDim2.fromOffset(28,28)},window)
  local pages={};local active;local api={}
  local indexed={}
@@ -56,7 +59,7 @@ return function(parent,onClose)
    button.Text='       '..name;button.TextXAlignment=Enum.TextXAlignment.Left
    make('ImageLabel',{BackgroundTransparency=1,Position=UDim2.fromOffset(10,9),Size=UDim2.fromOffset(16,16),Image='rbxassetid://'..iconIds[name],ImageColor3=Color3.fromRGB(220,220,220)},button)
   end
-  local frame=make('ScrollingFrame',{Name=name,Visible=false,BackgroundTransparency=1,BorderSizePixel=0,Position=UDim2.fromOffset(174,52),Size=UDim2.new(1,-190,1,-65),ScrollBarThickness=3,AutomaticCanvasSize=Enum.AutomaticSize.Y,CanvasSize=UDim2.new()},window)
+  local frame=make('ScrollingFrame',{Name=name,Visible=false,BackgroundTransparency=1,BorderSizePixel=0,Position=UDim2.fromOffset(174,60),Size=UDim2.new(1,-190,1,-72),ScrollBarThickness=3,AutomaticCanvasSize=Enum.AutomaticSize.Y,CanvasSize=UDim2.new()},window)
   make('UIListLayout',{Padding=UDim.new(0,10),SortOrder=Enum.SortOrder.LayoutOrder},frame)
   pages[name]={frame=frame,button=button};instances[#instances+1]=button.Activated:Connect(function() api:select(name) end)
   local page={}
@@ -66,21 +69,26 @@ return function(parent,onClose)
    make('UIListLayout',{Padding=UDim.new(0,8),SortOrder=Enum.SortOrder.LayoutOrder},card)
    make('TextLabel',{Text=title,Font=Enum.Font.GothamBold,TextSize=14,TextColor3=Color3.fromRGB(240,240,240),TextXAlignment=Enum.TextXAlignment.Left,BackgroundTransparency=1,Size=UDim2.new(1,0,0,25),LayoutOrder=0},card)
    local section={}
+   local function styleRow(row)
+    row.BackgroundColor3=Color3.fromRGB(35,35,37);row.BackgroundTransparency=.12;row.BorderSizePixel=0;corner(row,6);border(row)
+    instances[#instances+1]=row.MouseEnter:Connect(function() TweenService:Create(row,TweenInfo.new(.16),{BackgroundColor3=Color3.fromRGB(47,47,50)}):Play() end)
+    instances[#instances+1]=row.MouseLeave:Connect(function() TweenService:Create(row,TweenInfo.new(.16),{BackgroundColor3=Color3.fromRGB(35,35,37)}):Play() end)
+   end
    local entry={page=name,title=title,card=card,controls={}};indexed[#indexed+1]=entry
    local function index(object,label) entry.controls[#entry.controls+1]={object=object,name=label};filter();return object end
    function section:label(text)
     return index(make('TextLabel',{Text=text,Font=Enum.Font.Gotham,TextSize=13,TextColor3=Color3.fromRGB(195,195,195),TextXAlignment=Enum.TextXAlignment.Left,TextWrapped=true,BackgroundTransparency=1,Size=UDim2.new(1,0,0,0),AutomaticSize=Enum.AutomaticSize.Y},card),text)
    end
    function section:button(label,callback)
-    local control=make('TextButton',{Text=label,Font=Enum.Font.Gotham,TextSize=13,TextColor3=Color3.fromRGB(230,230,230),BackgroundColor3=Color3.fromRGB(43,43,43),AutoButtonColor=true,Size=UDim2.new(1,0,0,34)},card);corner(control,5);border(control)
+    local control=make('TextButton',{Text=label,Font=Enum.Font.Gotham,TextSize=13,TextColor3=Color3.fromRGB(230,230,230),BackgroundColor3=Color3.fromRGB(43,43,43),AutoButtonColor=true,Size=UDim2.new(1,0,0,34)},card);styleRow(control)
     instances[#instances+1]=control.Activated:Connect(callback)
     return index(control,label)
    end
    function section:toggle(label,initial,callback)
     local value=initial==true
-    local control=make('TextButton',{Text='',BackgroundTransparency=1,AutoButtonColor=false,Size=UDim2.new(1,0,0,34)},card)
-    make('TextLabel',{Text=label,BackgroundTransparency=1,Size=UDim2.new(1,-54,1,0),Font=Enum.Font.Gotham,TextSize=13,TextColor3=Color3.fromRGB(230,230,230),TextXAlignment=Enum.TextXAlignment.Left},control)
-    local track=make('Frame',{BackgroundColor3=Color3.fromRGB(57,57,57),AnchorPoint=Vector2.new(1,.5),Position=UDim2.new(1,0,.5,0),Size=UDim2.fromOffset(38,20)},control);corner(track,10);border(track)
+    local control=make('TextButton',{Text='',BackgroundTransparency=1,AutoButtonColor=false,Size=UDim2.new(1,0,0,38)},card);styleRow(control)
+    make('TextLabel',{Text=label,BackgroundTransparency=1,Position=UDim2.fromOffset(10,0),Size=UDim2.new(1,-64,1,0),Font=Enum.Font.Gotham,TextSize=13,TextColor3=Color3.fromRGB(230,230,230),TextXAlignment=Enum.TextXAlignment.Left},control)
+    local track=make('Frame',{BackgroundColor3=Color3.fromRGB(57,57,57),AnchorPoint=Vector2.new(1,.5),Position=UDim2.new(1,-10,.5,0),Size=UDim2.fromOffset(38,20)},control);corner(track,10);border(track)
     local knob=make('Frame',{BackgroundColor3=Color3.fromRGB(235,235,235),Size=UDim2.fromOffset(14,14)},track);corner(knob,7)
     local function update() knob.Position=value and UDim2.new(1,-17,.5,-7) or UDim2.new(0,3,.5,-7);track.BackgroundColor3=value and Color3.fromRGB(120,120,120) or Color3.fromRGB(57,57,57) end
     update()
@@ -88,7 +96,7 @@ return function(parent,onClose)
     return index(control,label)
    end
    function section:input(label,initial,callback)
-    local box=make('TextBox',{PlaceholderText=label,Text=tostring(initial or ''),ClearTextOnFocus=false,Font=Enum.Font.Gotham,TextSize=13,TextColor3=Color3.fromRGB(230,230,230),BackgroundColor3=Color3.fromRGB(43,43,43),Size=UDim2.new(1,0,0,34)},card);corner(box,5);border(box)
+    local box=make('TextBox',{PlaceholderText=label,Text=tostring(initial or ''),ClearTextOnFocus=false,Font=Enum.Font.Gotham,TextSize=13,TextColor3=Color3.fromRGB(230,230,230),BackgroundColor3=Color3.fromRGB(43,43,43),Size=UDim2.new(1,0,0,34)},card);corner(box,5);border(box);make('UIPadding',{PaddingLeft=UDim.new(0,10),PaddingRight=UDim.new(0,10)},box)
     instances[#instances+1]=box.FocusLost:Connect(function(enter) callback(box.Text,enter) end)
     return index(box,label)
    end
