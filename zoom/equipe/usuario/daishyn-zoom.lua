@@ -365,7 +365,7 @@ local function showShell(visible)
  end
 end
 local gate=frame(content,'bg',{Name='LoadingGate',Size=UDim2.fromScale(1,1),ZIndex=90})
-local gateText=label(gate,'Verificando acesso e carregando a interface...',14,'muted',{Position=UDim2.fromOffset(18,16),Size=UDim2.new(1,-36,0,80),TextWrapped=true,ZIndex=91})
+local gateText=label(gate,'Carregando a interface...',14,'muted',{Position=UDim2.fromOffset(18,16),Size=UDim2.new(1,-36,0,80),TextWrapped=true,ZIndex=91})
 return {gui=gui,root=root,restore=restore,content=content,pages=pages,index=index,select=selectPage,gate=gate,gateText=gateText,scale=uiScale,sidebar=sidebar,title=title,titleIcon=titleIcon,searchButton=searchButton,collapse=collapse,minimize=minimize,
  setBeforeAction=function(fn) beforeAction=fn end,closeSearch=function() closeSearch() end,setCloseHandler=function(fn) closeHandler=fn end,
  setVisibilityHandler=function(fn) setWindowVisible=fn end,setVisible=showShell,
@@ -468,112 +468,6 @@ local function chooseIntroLanguage()
 end
 if not chooseIntroLanguage() then bootstrap.cancel();return end
 if bootstrap.cancelled then return end
-
--- Zoom Access conserva a verificação e utiliza a janela principal como apresentação.
-local function zoomAccessCheck()
-local API_URL = "https://zoom-auth-q78r.onrender.com"
-local DISCORD_URL = "https://discord.gg/VCqxYy6e6"
-local Players = game:GetService("Players")
-local HttpService = game:GetService("HttpService")
-if not game:IsLoaded() then game.Loaded:Wait() end
-local player = Players.LocalPlayer
-while not player do Players:GetPropertyChangedSignal("LocalPlayer"):Wait(); player = Players.LocalPlayer end
-local en=introLanguage=="English"
-local function L(pt,eng) return en and eng or pt end
-local gui=v2Shell.gui
-local sidebar=v2Shell.sidebar
-local hidden={}
-for _,page in pairs(v2Shell.pages) do hidden[page]=page.Visible;page.Visible=false end
-for _,child in ipairs(sidebar:GetChildren()) do if child:IsA("GuiObject") then hidden[child]=child.Visible;child.Visible=false end end
-for _,child in ipairs({v2Shell.searchButton,v2Shell.collapse,v2Shell.minimize}) do hidden[child]=child.Visible;child.Visible=false end
-v2Shell.title.Text=L("Verificação","Verification");v2Shell.gate.Visible=true
-v2Shell.gateText.Text=L("Verificando acesso...","Checking access...")
-local tab=Instance.new("TextButton");tab.Text=L("Verificação","Verification");tab.Font=Enum.Font.BuilderSansMedium;tab.TextSize=14;tab.TextColor3=Color3.new(1,1,1);tab.BackgroundColor3=Color3.fromRGB(43,43,48);tab.BorderSizePixel=0;tab.Size=UDim2.new(1,-2,0,34);tab.LayoutOrder=-1;tab.Parent=sidebar
-local tabRound=Instance.new("UICorner");tabRound.CornerRadius=UDim.new(0,6);tabRound.Parent=tab
-tab.Visible=false
-local frame=Instance.new("Frame");frame.Visible=false;frame.Name="AccessPanel";frame.AnchorPoint=Vector2.new(.5,.5);frame.Position=UDim2.fromScale(.5,.5);frame.Size=UDim2.new(1,-20,1,-20);frame.BackgroundColor3=Color3.fromRGB(31,31,35);frame.BorderSizePixel=0;frame.Parent=v2Shell.content
-local constraint=Instance.new("UISizeConstraint");constraint.MaxSize=Vector2.new(500,400);constraint.Parent=frame
-local corner=Instance.new("UICorner");corner.CornerRadius=UDim.new(0,10);corner.Parent=frame
-local function text(value,y,height,fontSize,color)
- local l=Instance.new("TextLabel");l.BackgroundTransparency=1;l.Position=UDim2.new(0,12,y,0);l.Size=UDim2.new(1,-24,0,height);l.Font=Enum.Font.BuilderSans;l.TextSize=fontSize;l.TextColor3=color or Color3.fromRGB(245,245,245);l.Text=value;l.TextWrapped=true;l.TextXAlignment=Enum.TextXAlignment.Center;l.Parent=frame;return l
-end
-local logo=Instance.new("ImageLabel");logo.BackgroundTransparency=1;logo.AnchorPoint=Vector2.new(.5,0);logo.Position=UDim2.new(.5,0,.04,0);logo.Size=UDim2.fromOffset(62,62);logo.Image="rbxthumb://type=Asset&id=18505728250&w=150&h=150";logo.Parent=frame
-local title=text(L("Verifique sua conta","Verify your account"),.23,32,19);title.Font=Enum.Font.BuilderSansBold
-text(L("Para acessar o Daishyn Zoom, entre no Discord da comunidade e verifique seu nick pelo bot.","To access Daishyn Zoom, join the community Discord and verify your username through the bot."),.34,55,14)
-local account=text("",.51,35,13,Color3.fromRGB(200,200,205));local showing=true
-local function updateAccount() account.Text=showing and (player.Name.."  ·  ID: "..tostring(player.UserId)) or "••••••••  ·  ID: ••••••••" end;updateAccount()
-local status=text(L("Verificando acesso...","Checking access..."),.62,34,12,Color3.fromRGB(195,195,202))
-local function button(label,x,y,color)
- local b=Instance.new("TextButton");b.Position=UDim2.new(x,6,y,0);b.Size=UDim2.new(.5,-12,0,36);b.BackgroundColor3=color or Color3.fromRGB(45,45,50);b.TextColor3=Color3.new(1,1,1);b.Font=Enum.Font.BuilderSans;b.TextSize=13;b.Text=label;b.Parent=frame;local c=Instance.new("UICorner");c.CornerRadius=UDim.new(0,7);c.Parent=b;return b
-end
-local copy=button(L("Entrar no Discord","Join Discord"),0,.74,Color3.fromRGB(75,92,180))
-local copyNick=button(L("Copiar nick","Copy username"),.5,.74)
-local check=button(L("Verificar novamente","Check again"),0,.87)
-local eye=button(L("Ocultar / mostrar","Hide / show"),.5,.87)
-local function copyText(value)
- local f=setclipboard or toclipboard
- if type(f)=="function" then local ok=pcall(f,value);return ok end
- return false
-end
-copy.Activated:Connect(function()
- local copied=copyText(DISCORD_URL)
- local requester=request or http_request or (syn and syn.request)
- if type(requester)=="function" then
-  task.spawn(function() pcall(requester,{Url="http://127.0.0.1:6463/rpc?v=1",Method="POST",Headers={["Content-Type"]="application/json",Origin="https://discord.com"},Body=HttpService:JSONEncode({cmd="INVITE_BROWSER",args={code="VCqxYy6e6"},nonce=HttpService:GenerateGUID(false)})}) end)
- end
- status.Text=copied and L("Convite copiado. Abra no Discord.","Invite copied. Open it in Discord.") or DISCORD_URL
-end)
-copyNick.Activated:Connect(function() status.Text=copyText(player.Name) and L("Nick copiado.","Username copied.") or L("Não foi possível copiar o nick.","Could not copy username.") end)
-eye.Activated:Connect(function() showing=not showing;updateAccount() end)
-local function showVerification()
- v2Shell.gate.Visible=false;tab.Visible=true;frame.Visible=true
-end
-local sequence=0
-local pending=false
-local finished = Instance.new("BindableEvent")
-local screenClosed=gui.Destroying:Connect(function() sequence+=1;finished:Fire(false) end)
-local function verify()
- if pending then return end
- pending=true
- sequence+=1;local current=sequence;status.Text=L("Verificando acesso...","Checking access...")
- task.delay(75,function()
-  if current==sequence and pending and gui.Parent then pending=false;sequence+=1;showVerification();status.Text=L("A API demorou a responder. Tente novamente.","The API timed out. Please try again.") end
- end)
- task.spawn(function()
-  local requester=request or http_request or (syn and syn.request)
-  if type(requester)~="function" then if current==sequence then pending=false;showVerification(); status.Text=L("Executor sem suporte a requisições HTTP.","HTTP requests are not supported.") end;return end
-  local ok,response=pcall(requester,{Url=API_URL.."/v1/access/"..tostring(player.UserId),Method="GET"})
-  if current~=sequence or not gui.Parent then return end
-  pending=false
-  local code=type(response)=="table" and tonumber(response.StatusCode or response.Status) or nil
-  if not ok or not code or code~=200 then showVerification(); status.Text=L("API indisponível","API unavailable")..(code and " (HTTP "..code..")" or ".")..L(" Tente novamente."," Please try again.");return end
-  local decoded,data=pcall(HttpService.JSONDecode,HttpService,response.Body or response.body or "")
-  if not decoded or type(data)~="table" or tostring(data.userId)~=tostring(player.UserId) or type(data.authorized)~="boolean" then showVerification(); status.Text=L("Resposta inválida da API.","Invalid API response.");return end
-  if data.authorized then
-   finished:Fire(true)
-  else
-   showVerification()
-   status.Text=L("Conta não cadastrada. Use /access no Discord.","Account not registered. Use /access on Discord.")
-  end
- end)
-end
-check.MouseButton1Click:Connect(verify)
-verify()
-local authorized = finished.Event:Wait()
-sequence += 1
-screenClosed:Disconnect();finished:Destroy()
-if frame.Parent then frame:Destroy() end;if tab.Parent then tab:Destroy() end
-for child,visible in pairs(hidden) do if child.Parent then child.Visible=visible end end
-return authorized == true
-end
-
-
-print("[Daishyn V2] Verificando acesso...")
-local okAccess, authorized = xpcall(zoomAccessCheck, function(e) return tostring(e) end)
-if bootstrap.cancelled then return end
-if not okAccess then v2Shell.gateText.Text="Falha ao iniciar a verificação de acesso. Veja o console."; warn("[Daishyn V2] Erro ao iniciar acesso: " .. tostring(authorized)); return end
-if not authorized then bootstrap.cancel(); warn("[Daishyn V2] Acesso não autorizado ou verificação cancelada."); return end
-print("[Daishyn V2] Acesso autorizado; iniciando...")
 
 -- DAISHYN ZOOM | Interface inspirada
 -- Base consolidada: source Codex mais recente + DaishynV8_Atualizado.
