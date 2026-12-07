@@ -2729,6 +2729,22 @@ local function buildGui()
             if not superseded() and (not ok or not result) then fail("Rollback não concluído.", ok and err or result) end
         end)
     end)
+    rowButton(pgA, "Rejoin manual", function(hint)
+        if Session.active or Session.spinPending or Session.rollbackPending or Machine.state == "SAVING" or Machine.state == "REJOINING" then
+            hint.Text = "Pare e aguarde"
+            return
+        end
+        Session.rollbackPending = true
+        task.spawn(function()
+            local function alive() return not superseded() and Session.rollbackPending end
+            setState("IDLE", "")
+            TRANSITIONS.IDLE.REJOINING = true
+            persist()
+            local ok, result, err = pcall(teleportRejoin, alive, "rejoin manual")
+            Session.rollbackPending = false
+            if not superseded() and (not ok or not result) then fail("Rejoin não concluído.", ok and err or result) end
+        end)
+    end)
     section(pgA, "Opções de sessão")
     rowSwitch(pgA, "Rollback se nada vier",
         function() return S.useRollback end,
