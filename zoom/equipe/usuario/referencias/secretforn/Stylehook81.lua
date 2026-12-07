@@ -1227,7 +1227,9 @@ local function waitForTarget(maxWait, alive, before, response, mode)
         -- Same name is not by itself evidence of a new roll. Only use a matching
         -- known response or an actual change in the observed slot.
         if k and now - t0 >= interval and now - stableAt >= math.min(interval, 0.1) then
-            if (acknowledged and nameKey(acknowledged) == k) or (not acknowledged and k ~= nameKey(before)) then
+            -- true confirma a aceitação do pedido mesmo quando o resultado se repete.
+            -- nil/false não confirmam um giro repetido; não reenviar um pedido ambíguo.
+            if (acknowledged and nameKey(acknowledged) == k) or (not acknowledged and (k ~= nameKey(before) or response == true)) then
                 Catalog.add(mode, current, true)
                 return nil, current, true
             end
@@ -1370,7 +1372,7 @@ local function rollLoop(alive)
         if not alive() then return nil end
         if signature ~= huntSignature() then fail("Alvos alterados; confira o resultado antes de reiniciar."); return nil end
         if response == false then
-            if not confirmed or not observed or nameKey(observed) == nameKey(before) then
+            if not confirmed or not observed then
                 fail("Giro não confirmado (retorno false).", "Nenhuma mudança comprovada; nenhum novo giro foi enviado.")
                 return nil
             end
