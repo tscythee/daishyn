@@ -1174,12 +1174,6 @@ local function spinWithRetry(alive)
     end
     if Session.spinPending then return false, "giro anterior ainda pendente", "Giro anterior ainda pendente." end
     Session.spinPending = true
-    local requestToken = Session.token
-    task.delay(20, function()
-        if Session.spinPending and Session.token == requestToken and Session.active then
-            setDetail("Servidor demorando para responder; aguardando o giro em andamento.")
-        end
-    end)
     local ok, res = pcall(function() return rf:InvokeServer(info.lucky) end)
     Session.spinPending = false
     if not ok then
@@ -1377,8 +1371,33 @@ local function rollLoop(alive)
             return nil
         end
         setState("ROLLING", "")
+        local recovery = {pending=false, timedOut=false}
+        task.delay(5, function()
+            if not alive() or not Session.spinPending or recovery.timedOut or signature ~= huntSignature() then return end
+            local seen = readCurrent()
+            if not seen then
+                setDetail("Giro sem resposta: personagem não identificado; aguardando.")
+                return
+            end
+            local found = matchTarget(seen)
+            recovery.timedOut = true
+            if found then
+                Session.active = false
+                Session.token += 1
+                P().pending = {name=found,slot=Session.slot,at=os.time()}
+                setState("IDLE", "Objetivo identificado: " .. found .. ". Confira o salvamento.")
+                persist()
+                Hooks.objective(found, mode, P().huntStartedAt, P().totalRolls, P().attempts)
+                return
+            end
+            recovery.pending = true
+            setDetail("Giro sem resposta: objetivo não identificado; aplicando rollback.")
+            local ok, err = rollbackAndRejoin(alive)
+            recovery.pending = false
+            if alive() and not ok then fail("Rollback não concluído.", err) end
+        end)
         local ok, response, diagnostic = spinWithRetry(alive)
-        if not alive() then return nil end
+        if not alive() or recovery.timedOut then return nil end
         if not ok then fail(diagnostic or "Falha ao girar.", response); return nil end
         local hit, observed, confirmed = waitForTarget(S.interval, alive, before, response, mode)
         if not alive() then return nil end
