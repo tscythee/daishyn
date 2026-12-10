@@ -2472,6 +2472,24 @@ local function buildGui()
         COMPLETED = "Concluído",
     }
 
+    local statusPanel = newInstance("Frame",{Name="StatusFlutuante",Position=UDim2.new(1,-250,0,18),Size=UDim2.fromOffset(230,112),BackgroundColor3=C.panel,BorderSizePixel=0,ZIndex=55},ScreenGui)
+    corner(statusPanel,9);stroke(statusPanel,C.line2,1)
+    local statusTitle=newInstance("TextLabel",{Active=true,BackgroundTransparency=1,Position=UDim2.fromOffset(10,7),Size=UDim2.new(1,-20,0,20),Text="STYLE METHOD",Font=Enum.Font.GothamBold,TextSize=12,TextColor3=C.text,TextXAlignment=Enum.TextXAlignment.Left,ZIndex=56},statusPanel)
+    local statusText=newInstance("TextLabel",{BackgroundTransparency=1,Position=UDim2.fromOffset(10,27),Size=UDim2.new(1,-20,0,30),Text="Parado",Font=Enum.Font.Gotham,TextSize=12,TextColor3=C.sub,TextTruncate=Enum.TextTruncate.AtEnd,TextXAlignment=Enum.TextXAlignment.Left,ZIndex=56},statusPanel)
+    local function statusButton(text,x,color,action)
+        local button=newInstance("TextButton",{Text=text,Font=Enum.Font.GothamBold,TextSize=12,TextColor3=Color3.new(1,1,1),BackgroundColor3=color,BorderSizePixel=0,Position=UDim2.new(x, x==0 and 10 or 4,1,-42),Size=UDim2.new(.5,-14,0,32),ZIndex=56},statusPanel)
+        corner(button,6);track(button.Activated:Connect(action));return button
+    end
+    local startStatus=statusButton("Iniciar",0,Color3.fromRGB(37,119,75),function() startSession(true) end)
+    local stopStatus=statusButton("Parar",.5,Color3.fromRGB(145,52,55),function() stopSession() end)
+    makeDraggable(statusTitle,statusPanel,nil)
+    local function refreshStatusPanel()
+        statusText.Text=(STATE_LABEL[Machine.state] or Machine.state)..(Machine.detail~="" and (" - "..Machine.detail) or "")
+        startStatus.BackgroundTransparency=Session.active and .55 or 0
+        stopStatus.BackgroundTransparency=Session.active and 0 or .55
+    end
+    ui.dynamic[#ui.dynamic+1]=refreshStatusPanel
+
     local function stateColor()
         local st = Machine.state
         if st == "ERROR" then return C.err end
@@ -2570,10 +2588,50 @@ local function buildGui()
     end)
     rowKV(pgD, "Giros confirmados", function() return tostring(P().totalRolls) end)
     rowKV(pgD, "Tentativas de sessão", function() return tostring(P().attempts) end)
-    rowInfo(pgD, function()
-        local list={}; for _,item in pairs(P().rollHistory) do if type(item)=="table" and type(item.name)=="string" then list[#list+1]=item.name.." ("..tostring(item.mode).."): "..tostring(item.count or 0) end end
-        table.sort(list); return #list>0 and ("Histórico de giros confirmados\n"..table.concat(list,"\n")) or "Nenhum giro confirmado ainda."
-    end, C.sub)
+    section(pgD, "Histórico de giros confirmados")
+    local history = newInstance("Frame", {BackgroundTransparency=1,Size=UDim2.new(1,0,0,0),AutomaticSize=Enum.AutomaticSize.Y,LayoutOrder=nextOrder(pgD),ZIndex=13},pgD.frame)
+    vlist(history,5)
+    local rarityDefinitions = {
+        {"Evo", "Encho", ""}, {"Ultra", "Akari|Hakka|Mamori|Ronin", ""},
+        {"Secreto", "Feiko|Hidari|Ibara|Jinko|Kazana|Kijo|Kisuki|Kumo|Mikage|Riku|Roketto|Sanju|Shiro|Taichou|The Twins|Timeskip Hinto|Timeskip Kyamo|Timeskip Okazu|Yogan", "Shield Breaker|Magnetic Pull|Lead Feet|Extra Touch"},
+        {"Godly", "Bakuri|Hirakumi|Kyamo|Okazu", "Godly|Redirection Jump|Curve Spike|Divine Strength"},
+        {"Lendário", "Azmei|Kozai|Kyoshin|Sazuroku|Uchikai|Yokai|Yomosuke", "Legendary|Steel Block|Zero Gravity Set"},
+        {"Raro", "Imaezi|Ninyoku|Oyatsu|Tsuchiro", "Rare|Boom Jump|Moonball"},
+        {"Comum", "Hakochi|Hinto|Koshoti|Sagumi|Tonkura", "Common|Super Sprint|Team Spirit|Rolling Thunder"},
+        {"Outros / não classificados", "", ""},
+    }
+    local rarityMaps = {Style={},Ability={}}
+    for i,def in ipairs(rarityDefinitions) do
+        for value in string.gmatch(def[2], "[^|]+") do rarityMaps.Style[nameKey(value)]=i end
+        for value in string.gmatch(def[3], "[^|]+") do rarityMaps.Ability[nameKey(value)]=i end
+    end
+    local lastHistorySignature
+    ui.dynamic[#ui.dynamic+1]=function()
+        local records={}
+        for _,item in pairs(P().rollHistory) do
+            if type(item)=="table" and type(item.name)=="string" then
+                local mode=item.mode=="Ability" and "Ability" or "Style"
+                records[#records+1]={name=item.name,mode=mode,count=tonumber(item.count) or 0,group=rarityMaps[mode][nameKey(item.name)] or #rarityDefinitions}
+            end
+        end
+        table.sort(records,function(a,b) if a.group~=b.group then return a.group<b.group end;return (a.name..a.mode)<(b.name..b.mode) end)
+        local parts={};for _,item in ipairs(records) do parts[#parts+1]=item.group..":"..item.mode..":"..item.name..":"..item.count end
+        local signature=table.concat(parts,"|");if signature==lastHistorySignature then return end;lastHistorySignature=signature
+        for _,child in ipairs(history:GetChildren()) do if child:IsA("GuiObject") then child:Destroy() end end
+        local order,lastGroup=0,0
+        if #records==0 then records={{name="Nenhum giro confirmado ainda",mode="",count=0,group=#rarityDefinitions}} end
+        for _,item in ipairs(records) do
+            if item.group~=lastGroup then
+                lastGroup=item.group;order+=1
+                newInstance("TextLabel",{BackgroundTransparency=1,Size=UDim2.new(1,0,0,22),Font=Enum.Font.GothamBold,TextSize=12,TextColor3=C.sub,TextXAlignment=Enum.TextXAlignment.Left,Text=rarityDefinitions[item.group][1],LayoutOrder=order,ZIndex=14},history)
+            end
+            order+=1
+            local card=newInstance("Frame",{BackgroundColor3=C.row,BorderSizePixel=0,Size=UDim2.new(1,0,0,36),LayoutOrder=order,ZIndex=13},history);corner(card,6);stroke(card,C.line,1)
+            local text=item.name..(item.mode=="Ability" and "  ·  Habilidade" or item.mode=="Style" and "  ·  Estilo" or "")
+            newInstance("TextLabel",{BackgroundTransparency=1,Position=UDim2.fromOffset(10,0),Size=UDim2.new(1,-75,1,0),Font=Enum.Font.Gotham,TextSize=12,TextColor3=C.text,TextXAlignment=Enum.TextXAlignment.Left,TextTruncate=Enum.TextTruncate.AtEnd,Text=text,ZIndex=14},card)
+            newInstance("TextLabel",{BackgroundTransparency=1,Position=UDim2.new(1,-60,0,0),Size=UDim2.fromOffset(50,36),Font=Enum.Font.GothamBold,TextSize=12,TextColor3=C.text,TextXAlignment=Enum.TextXAlignment.Right,Text=item.mode~="" and ("x"..item.count) or "",ZIndex=14},card)
+        end
+    end
     rowKV(pgD, "Estilo equipado", function()
         local primary, shirt = Identity.read()
         if primary then return primary end
@@ -2997,7 +3055,7 @@ local function buildGui()
     task.spawn(function()
         while not superseded() do
             task.wait(0.5)
-            if guiVisible or refreshPending then refreshNow() end
+            if guiVisible or refreshPending then refreshNow() else refreshStatusPanel() end
         end
     end)
 
