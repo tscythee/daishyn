@@ -575,6 +575,7 @@ local function syncHunt()
         p.done = {}
         p.huntDone = false
         p.pending = nil
+        p.cycles = 0; p.huntStartedAt = 0; p.totalRolls = 0; p.attempts = 0; p.rollHistory = {}
     end
 end
 
@@ -1176,7 +1177,7 @@ local function spinWithRetry(alive)
     local requestToken = Session.token
     task.delay(20, function()
         if Session.spinPending and Session.token == requestToken and Session.active then
-            fail("Giro sem resposta; aguardando servidor.", "InvokeServer ainda pendente; rollback automático suspenso para evitar resultado ambíguo.")
+            setDetail("Servidor demorando para responder; aguardando o giro em andamento.")
         end
     end)
     local ok, res = pcall(function() return rf:InvokeServer(info.lucky) end)
@@ -1288,7 +1289,14 @@ end
 -- Sem slots escolhidos (ou em habilidades) existe um unico lugar: o atual.
 local function chooseSlot()
     if S.mode == "Ability" or #S.slots == 0 then
-        if #P().done > 0 then return nil end
+        if #P().done > 0 then
+            if S.mode == "Ability" then return nil end
+            local current = readCurrent()
+            if not current then return nil end
+            for _, entry in ipairs(P().done) do
+                if type(entry.name) == "string" and nameKey(entry.name) == nameKey(current) then return nil end
+            end
+        end
         return (S.mode == "Ability") and "-" or "Atual"
     end
     local used = {}
@@ -1445,8 +1453,10 @@ local function sessionMain(token)
 
         local slot = chooseSlot()
         if not slot then
-            fail("Sem slot livre para o próximo objetivo.")
-            return
+            setDetail("Aguardando um slot disponível; confira a seleção no jogo.")
+            waitTime(3, alive)
+            if not alive() then return end
+            continue
         end
         if slot ~= "Atual" and slot ~= "-" then
             if not selectSlot(slot, alive) then
@@ -2574,6 +2584,15 @@ local function buildGui()
             Session.rollbackPending = false
             if not superseded() and (not ok or not result) then fail("Rollback não concluído.", ok and err or result) end
         end)
+    end)
+    rowConfirmButton(pgD, "Limpar dados da sessão", function()
+        if Session.active or Session.spinPending or Session.rollbackPending or Machine.state == "SAVING" or Machine.state == "REJOINING" then
+            setDetail("Pare a sessão e aguarde antes de limpar os dados.")
+            return
+        end
+        local progress = P()
+        progress.huntStartedAt = 0; progress.totalRolls = 0; progress.attempts = 0; progress.rollHistory = {}; progress.cycles = 0
+        saveStore(); Hooks.refresh()
     end)
     section(pgD, "Sessão")
     rowKV(pgD, "Status", function() return STATE_LABEL[Machine.state] or Machine.state end, stateColor)
