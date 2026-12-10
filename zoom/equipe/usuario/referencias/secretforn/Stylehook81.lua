@@ -1382,8 +1382,8 @@ local function rollLoop(alive)
                 return
             end
             local found = matchTarget(seen)
-            recovery.timedOut = true
             if found then
+                recovery.timedOut = true
                 Session.active = false
                 Session.token += 1
                 P().pending = {name=found,slot=Session.slot,at=os.time()}
@@ -1392,11 +1392,7 @@ local function rollLoop(alive)
                 Hooks.objective(found, mode, P().huntStartedAt, P().totalRolls, P().attempts)
                 return
             end
-            recovery.pending = true
-            setDetail("Giro sem resposta: objetivo não identificado; aplicando rollback.")
-            local ok, err = rollbackAndRejoin(alive)
-            recovery.pending = false
-            if alive() and not ok then fail("Rollback não concluído.", err) end
+            setDetail(string.format("Aguardando giro %d/%d; sem rollback antes do limite.", Session.tries + 1, S.spinsPerCycle))
         end)
         local ok, response, diagnostic = spinWithRetry(alive)
         if not alive() or recovery.timedOut then return nil end
