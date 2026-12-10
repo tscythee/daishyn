@@ -1372,8 +1372,10 @@ local function rollLoop(alive)
         end
         setState("ROLLING", "")
         local recovery = {pending=false, timedOut=false}
+        Session.rollSequence = (Session.rollSequence or 0) + 1
+        local rollSequence = Session.rollSequence
         task.delay(5, function()
-            if not alive() or not Session.spinPending or recovery.timedOut or signature ~= huntSignature() then return end
+            if not alive() or Session.rollSequence ~= rollSequence or not Session.spinPending or recovery.timedOut or signature ~= huntSignature() then return end
             local seen = readCurrent()
             if not seen then
                 setDetail("Giro sem resposta: personagem não identificado; aguardando.")
