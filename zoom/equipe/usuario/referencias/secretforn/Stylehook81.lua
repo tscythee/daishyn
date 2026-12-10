@@ -53,7 +53,7 @@ end
 -- Log e conexoes
 -- ============================================================
 
-local Hooks = { refresh = function() end }
+local Hooks = { refresh = function() end, objective = function() end }
 
 local function log(msg)
     print("[ScyFe] " .. tostring(msg))
@@ -298,6 +298,10 @@ local function P()
         Store.cfg.progress[key] = p
     end
     if type(p.done) ~= "table" then p.done = {} end
+    if type(p.rollHistory) ~= "table" then p.rollHistory = {} end
+    p.totalRolls = math.max(0, tonumber(p.totalRolls) or 0)
+    p.attempts = math.max(0, tonumber(p.attempts) or 0)
+    p.huntStartedAt = tonumber(p.huntStartedAt) or 0
     if type(p.codes) ~= "table" then p.codes = {} end
     for _, k in ipairs({ "done", "bad", "pending" }) do
         if type(p.codes[k]) ~= "table" then p.codes[k] = {} end
@@ -1380,6 +1384,16 @@ local function rollLoop(alive)
         end
         if not confirmed then fail("Resultado não confirmado. Confira o estilo antes de reiniciar."); return nil end
         Session.tries = Session.tries + 1
+        local progress = P()
+        progress.totalRolls += 1
+        local cleanName = Catalog.clean(observed)
+        if cleanName then
+            local historyKey = mode .. ":" .. cleanName
+            local item = progress.rollHistory[historyKey]
+            if type(item) ~= "table" then item = {name=cleanName, mode=mode, count=0}; progress.rollHistory[historyKey]=item end
+            item.count = (tonumber(item.count) or 0) + 1
+        end
+        saveStore()
         if hit then return hit end
     end
     return nil
@@ -1395,20 +1409,20 @@ local function sessionMain(token)
         fail("Selecione ao menos um alvo.")
         return
     end
-    local okReady, missing = ensureReady(alive)
-    if not alive() then return end
-    if not okReady then
-        if missing == "remote" then
-            fail("Serviço de spin indisponível.")
-        elseif missing == "menu" then
-            fail("Não foi possível abrir a seção. Abra pelo jogo e tente iniciar novamente.")
-        elseif missing == "cancelado" then
-            fail("Preparação cancelada; confira o modo selecionado.")
-        else
-            fail("Não foi possível preparar a seção de giro.")
+    local okReady, missing
+    local retries = 0
+    repeat
+        okReady, missing = ensureReady(alive)
+        if not alive() then return end
+        if not okReady then
+            if missing == "cancelado" then return end
+            retries += 1
+            local delaySeconds = math.min(30, 3 * retries)
+            setDetail("Seção indisponível. Nova tentativa em " .. delaySeconds .. " s.")
+            waitTime(delaySeconds, alive)
         end
-        return
-    end
+    until okReady or not alive()
+    if not alive() then return end
 
     -- Os codigos ja rodam em tarefa separada; nao bloqueiam o inicio dos giros.
     local okC, errC = confirmPending(alive)
@@ -1456,6 +1470,7 @@ local function sessionMain(token)
             P().pending = { name = hit, slot = slot, at = os.time() }
             persist()
             -- Notifica apenas um alvo novo, nunca um estilo que ja estava no slot.
+            Hooks.objective(hit, S.mode, P().huntStartedAt, P().totalRolls, P().attempts)
             local notification = Discord.notifyHit(hit, S.mode)
 
             waitTime(S.saveWait, alive)
@@ -1486,6 +1501,7 @@ local function resetProgress()
     p.huntDone = false
     p.pending = nil
     p.cycles = 0
+    p.huntStartedAt = 0; p.totalRolls = 0; p.attempts = 0; p.rollHistory = {}
     saveStore()
     Hooks.refresh()
 end
@@ -1495,6 +1511,9 @@ local function startSession(fresh)
     if Session.active or Session.spinPending or Session.rollbackPending then return false end
     if fresh and P().huntDone then resetProgress() end
     Session.active = true
+    local progress = P()
+    if progress.huntStartedAt <= 0 then progress.huntStartedAt = os.time() end
+    progress.attempts += 1
     Session.token = Session.token + 1
     Session.tries = 0
     Session.startedAt = os.time()
@@ -1691,6 +1710,18 @@ local function buildGui()
     newInstance("UIGradient", {Color = ColorSequence.new({ColorSequenceKeypoint.new(0, Color3.fromRGB(58,60,78)), ColorSequenceKeypoint.new(1,Color3.fromRGB(20,22,34))}), Rotation = 125}, FloatBtn)
     local FloatStroke = stroke(FloatBtn, C.line2, 1.5)
 
+    Hooks.objective = function(name, mode, started, rolls, attempts)
+        if superseded() then return end
+        local previous=ScreenGui:FindFirstChild("ObjectiveNotice"); if previous then previous:Destroy() end
+        local notice=newInstance("Frame", {Name="ObjectiveNotice",AnchorPoint=Vector2.new(.5,.5),Position=UDim2.fromScale(.5,.5),Size=UDim2.new(.8,0,0,160),BackgroundColor3=C.panel,BorderSizePixel=0,ZIndex=80}, ScreenGui)
+        newInstance("UISizeConstraint",{MaxSize=Vector2.new(440,160)},notice);corner(notice,12);stroke(notice,C.line2,1)
+        local elapsed=math.max(0,os.time()-(tonumber(started) or os.time()))
+        newInstance("TextLabel",{BackgroundTransparency=1,Position=UDim2.fromOffset(14,15),Size=UDim2.new(1,-28,0,100),Font=Enum.Font.GothamMedium,TextSize=15,TextWrapped=true,TextColor3=C.text,ZIndex=81,Text="Estilo / habilidade conseguida\n"..tostring(name).."\nTempo: "..math.floor(elapsed/60).." min  |  Giros: "..tostring(rolls).."  |  Tentativas: "..tostring(attempts)},notice)
+        local close=newInstance("TextButton",{Text="Fechar",Font=Enum.Font.Gotham,TextSize=13,TextColor3=C.text,BackgroundColor3=C.row,Position=UDim2.new(.5,-55,1,-40),Size=UDim2.fromOffset(110,30),ZIndex=81},notice);corner(close,6)
+        track(close.Activated:Connect(function() notice:Destroy() end))
+        task.delay(10,function() if notice.Parent then notice:Destroy() end end)
+    end
+
     local Window = newInstance("Frame", {
         Name = "Window",
         AnchorPoint = Vector2.new(0.5, 0.5),
@@ -1718,36 +1749,36 @@ local function buildGui()
 
     -- Arrastar. onTap so dispara se nao houve arrasto
     local function makeDraggable(handle, target, onTap)
-        local dragging = false
-        local moved = false
+        local dragging, moved, activeInput = false, false, nil
         local dragStart, posStart
         track(handle.InputBegan:Connect(function(input)
-            if input.UserInputType == Enum.UserInputType.MouseButton1
-                or input.UserInputType == Enum.UserInputType.Touch then
-                dragging = true
-                moved = false
-                dragStart = input.Position
-                posStart = target.Position
-                input.Changed:Connect(function()
-                    if input.UserInputState == Enum.UserInputState.End then
-                        dragging = false
-                        if not moved and onTap then onTap() end
-                    end
-                end)
+            if input.UserInputType == Enum.UserInputType.MouseButton1 or input.UserInputType == Enum.UserInputType.Touch then
+                if dragging then return end
+                dragging, moved, activeInput = true, false, input
+                dragStart, posStart = input.Position, target.Position
             end
         end))
         track(UserInputService.InputChanged:Connect(function(input)
-            if dragging and (input.UserInputType == Enum.UserInputType.MouseMovement
-                or input.UserInputType == Enum.UserInputType.Touch) then
-                local delta = input.Position - dragStart
-                if delta.Magnitude > 6 then moved = true end
-                if moved then
-                    target.Position = UDim2.new(
-                        posStart.X.Scale, posStart.X.Offset + delta.X,
-                        posStart.Y.Scale, posStart.Y.Offset + delta.Y
-                    )
-                end
+            if not dragging then return end
+            if not (input == activeInput or (activeInput.UserInputType == Enum.UserInputType.MouseButton1 and input.UserInputType == Enum.UserInputType.MouseMovement)) then return end
+            local delta = input.Position - dragStart
+            if delta.Magnitude > 6 then moved = true end
+            if moved then
+                local cam = workspace.CurrentCamera
+                local vp = cam and cam.ViewportSize or Vector2.new(800,600)
+                local desiredX = posStart.X.Scale * vp.X + posStart.X.Offset + delta.X
+                local desiredY = posStart.Y.Scale * vp.Y + posStart.Y.Offset + delta.Y
+                local w, h = target.AbsoluteSize.X, target.AbsoluteSize.Y
+                local ax, ay = target.AnchorPoint.X, target.AnchorPoint.Y
+                desiredX = math.clamp(desiredX, w*ax, math.max(w*ax, vp.X-w*(1-ax)))
+                desiredY = math.clamp(desiredY, h*ay, math.max(h*ay, vp.Y-h*(1-ay)))
+                target.Position = UDim2.fromOffset(desiredX, desiredY)
             end
+        end))
+        track(UserInputService.InputEnded:Connect(function(input)
+            if input ~= activeInput then return end
+            dragging, activeInput = false, nil
+            if not moved and onTap then onTap() end
         end))
     end
 
@@ -2490,12 +2521,59 @@ local function buildGui()
     end
 
 
+    rowButton(pgD, "Resgatar códigos", function(hint)
+        if codesBusy or Machine.state == "SAVING" or Machine.state == "REJOINING" then hint.Text="Aguarde"; return end
+        hint.Text="Verificando..."
+        task.spawn(function() runCodes(true); if hint.Parent then hint.Text="Executar >" end end)
+    end)
+    rowButton(pgD, "Rejoin manual", function(hint)
+        if Session.active or Session.spinPending or Session.rollbackPending or Machine.state == "SAVING" or Machine.state == "REJOINING" then
+            hint.Text = "Pare e aguarde"
+            return
+        end
+        Session.rollbackPending = true
+        task.spawn(function()
+            local function alive() return not superseded() and Session.rollbackPending end
+            setState("IDLE", "")
+            TRANSITIONS.IDLE.REJOINING = true
+            persist()
+            local ok, result, err = pcall(teleportRejoin, alive, "rejoin manual")
+            Session.rollbackPending = false
+            if not superseded() and (not ok or not result) then fail("Rejoin não concluído.", ok and err or result) end
+        end)
+    end)
+    rowButton(pgD, "Rollback manual", function(hint)
+        if Session.active or Session.spinPending or Session.rollbackPending or Machine.state == "SAVING" or Machine.state == "REJOINING" then
+            hint.Text = "Pare e aguarde"
+            return
+        end
+        Session.rollbackPending = true
+        task.spawn(function()
+            local function alive() return not superseded() and Session.rollbackPending end
+            setState("IDLE", "")
+            TRANSITIONS.IDLE.REJOINING = true
+            local ok, result, err = pcall(rollbackAndRejoin, alive)
+            Session.rollbackPending = false
+            if not superseded() and (not ok or not result) then fail("Rollback não concluído.", ok and err or result) end
+        end)
+    end)
     section(pgD, "Sessão")
     rowKV(pgD, "Status", function() return STATE_LABEL[Machine.state] or Machine.state end, stateColor)
     rowInfo(pgD, function()
         if Machine.state == "ERROR" or Machine.state == "LOADING" or Machine.state == "ROLLING" then return Machine.detail end
         return ""
     end, C.err, true)
+    rowKV(pgD, "Tempo decorrido", function()
+        local started=P().huntStartedAt; if started<=0 then return "00:00:00" end
+        local elapsed=math.max(0,os.time()-started)
+        return string.format("%02d:%02d:%02d",math.floor(elapsed/3600),math.floor(elapsed/60)%60,elapsed%60)
+    end)
+    rowKV(pgD, "Giros confirmados", function() return tostring(P().totalRolls) end)
+    rowKV(pgD, "Tentativas de sessão", function() return tostring(P().attempts) end)
+    rowInfo(pgD, function()
+        local list={}; for _,item in pairs(P().rollHistory) do if type(item)=="table" and type(item.name)=="string" then list[#list+1]=item.name.." ("..tostring(item.mode).."): "..tostring(item.count or 0) end end
+        table.sort(list); return #list>0 and ("Histórico de giros confirmados\n"..table.concat(list,"\n")) or "Nenhum giro confirmado ainda."
+    end, C.sub)
     rowKV(pgD, "Estilo equipado", function()
         local primary, shirt = Identity.read()
         if primary then return primary end
@@ -2714,37 +2792,6 @@ local function buildGui()
             if n then S.interval = math.clamp(math.floor(n * 100 + 0.5) / 100, 0.1, 10) end
             saveAll()
         end)
-    rowButton(pgA, "Rollback manual", function(hint)
-        if Session.active or Session.spinPending or Session.rollbackPending or Machine.state == "SAVING" or Machine.state == "REJOINING" then
-            hint.Text = "Pare e aguarde"
-            return
-        end
-        Session.rollbackPending = true
-        task.spawn(function()
-            local function alive() return not superseded() and Session.rollbackPending end
-            setState("IDLE", "")
-            TRANSITIONS.IDLE.REJOINING = true
-            local ok, result, err = pcall(rollbackAndRejoin, alive)
-            Session.rollbackPending = false
-            if not superseded() and (not ok or not result) then fail("Rollback não concluído.", ok and err or result) end
-        end)
-    end)
-    rowButton(pgA, "Rejoin manual", function(hint)
-        if Session.active or Session.spinPending or Session.rollbackPending or Machine.state == "SAVING" or Machine.state == "REJOINING" then
-            hint.Text = "Pare e aguarde"
-            return
-        end
-        Session.rollbackPending = true
-        task.spawn(function()
-            local function alive() return not superseded() and Session.rollbackPending end
-            setState("IDLE", "")
-            TRANSITIONS.IDLE.REJOINING = true
-            persist()
-            local ok, result, err = pcall(teleportRejoin, alive, "rejoin manual")
-            Session.rollbackPending = false
-            if not superseded() and (not ok or not result) then fail("Rejoin não concluído.", ok and err or result) end
-        end)
-    end)
     section(pgA, "Opções de sessão")
     rowSwitch(pgA, "Rollback se nada vier",
         function() return S.useRollback end,
