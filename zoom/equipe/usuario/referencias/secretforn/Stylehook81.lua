@@ -2389,8 +2389,11 @@ local function buildGui()
         end
     end
 
-    local function rowButton(pg, text, onClick)
+    local function rowButton(pg, text, onClick, colors)
         local row = baseRow(pg)
+        local normalColor = colors and colors.normal or C.row
+        local hoverColor = colors and colors.hover or C.rowHi
+        row.BackgroundColor3 = normalColor
         rowLabel(row, text, 135)
         local hintLabel = newInstance("TextLabel", {
             AnchorPoint = Vector2.new(1, 0.5),
@@ -2411,11 +2414,11 @@ local function buildGui()
             AutoButtonColor = false,
             ZIndex = 16,
         }, row)
-        track(click.MouseEnter:Connect(function() tween(row, { BackgroundColor3 = C.rowHi }, 0.1) end))
-        track(click.MouseLeave:Connect(function() tween(row, { BackgroundColor3 = C.row }, 0.1) end))
+        track(click.MouseEnter:Connect(function() tween(row, { BackgroundColor3 = hoverColor }, 0.1) end))
+        track(click.MouseLeave:Connect(function() tween(row, { BackgroundColor3 = normalColor }, 0.1) end))
         track(click.MouseButton1Click:Connect(function()
-            tween(row, { BackgroundColor3 = C.rowHi }, 0.06)
-            task.delay(0.12, function() tween(row, { BackgroundColor3 = C.row }, 0.12) end)
+            tween(row, { BackgroundColor3 = hoverColor }, 0.06)
+            task.delay(0.12, function() if row.Parent then tween(row, { BackgroundColor3 = normalColor }, 0.12) end end)
             onClick(hintLabel)
         end))
         return hintLabel
@@ -2569,7 +2572,7 @@ local function buildGui()
             Session.rollbackPending = false
             if not superseded() and (not ok or not result) then fail("Rejoin não concluído.", ok and err or result) end
         end)
-    end)
+    end, {normal=Color3.fromRGB(112,84,21),hover=Color3.fromRGB(151,115,31)})
     rowButton(pgD, "Rollback manual", function(hint)
         if Session.active or Session.spinPending or Session.rollbackPending or Machine.state == "SAVING" or Machine.state == "REJOINING" then
             hint.Text = "Pare e aguarde"
@@ -2584,7 +2587,7 @@ local function buildGui()
             Session.rollbackPending = false
             if not superseded() and (not ok or not result) then fail("Rollback não concluído.", ok and err or result) end
         end)
-    end)
+    end, {normal=Color3.fromRGB(115,38,43),hover=Color3.fromRGB(153,50,55)})
     rowConfirmButton(pgD, "Limpar dados da sessão", function()
         if Session.active or Session.spinPending or Session.rollbackPending or Machine.state == "SAVING" or Machine.state == "REJOINING" then
             setDetail("Pare a sessão e aguarde antes de limpar os dados.")
