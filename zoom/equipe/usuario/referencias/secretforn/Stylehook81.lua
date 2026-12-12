@@ -2514,21 +2514,83 @@ local function buildGui()
         COMPLETED = "Concluído",
     }
 
-    local statusPanel = newInstance("Frame",{Name="StatusFlutuante",Position=UDim2.new(1,-250,0,18),Size=UDim2.fromOffset(230,112),BackgroundColor3=C.panel,BorderSizePixel=0,ZIndex=55},ScreenGui)
-    corner(statusPanel,9);stroke(statusPanel,C.line2,1)
-    local statusTitle=newInstance("TextLabel",{Active=true,BackgroundTransparency=1,Position=UDim2.fromOffset(10,7),Size=UDim2.new(1,-20,0,20),Text="STYLE METHOD",Font=Enum.Font.GothamBold,TextSize=12,TextColor3=C.text,TextXAlignment=Enum.TextXAlignment.Left,ZIndex=56},statusPanel)
-    local statusText=newInstance("TextLabel",{BackgroundTransparency=1,Position=UDim2.fromOffset(10,27),Size=UDim2.new(1,-20,0,30),Text="Parado",Font=Enum.Font.Gotham,TextSize=12,TextColor3=C.sub,TextTruncate=Enum.TextTruncate.AtEnd,TextXAlignment=Enum.TextXAlignment.Left,ZIndex=56},statusPanel)
+    local rarityDefinitions = {
+        {"Evo", "Encho", ""}, {"Ultra", "Akari|Hakka|Mamori|Ronin", ""},
+        {"Secreto", "Feiko|Hidari|Ibara|Jinko|Kazana|Kijo|Kisuki|Kumo|Mikage|Riku|Roketto|Sanju|Shiro|Taichou|The Twins|Timeskip Hinto|Timeskip Kyamo|Timeskip Okazu|Yogan", "Shield Breaker|Magnetic Pull|Lead Feet|Extra Touch"},
+        {"Godly", "Bakuri|Hirakumi|Kyamo|Okazu", "Godly|Redirection Jump|Curve Spike|Divine Strength"},
+        {"Lendário", "Azmei|Kozai|Kyoshin|Sazuroku|Uchikai|Yokai|Yomosuke", "Legendary|Steel Block|Zero Gravity Set"},
+        {"Raro", "Imaezi|Ninyoku|Oyatsu|Tsuchiro", "Rare|Boom Jump|Moonball"},
+        {"Comum", "Hakochi|Hinto|Koshoti|Sagumi|Tonkura", "Common|Super Sprint|Team Spirit|Rolling Thunder"},
+        {"Outros / não classificados", "", ""},
+    }
+    local rarityMaps = {Style={},Ability={}}
+    for i,def in ipairs(rarityDefinitions) do
+        for value in string.gmatch(def[2], "[^|]+") do rarityMaps.Style[nameKey(value)]=i end
+        for value in string.gmatch(def[3], "[^|]+") do rarityMaps.Ability[nameKey(value)]=i end
+    end
+    local statusPanel = newInstance("Frame",{Name="StatusFlutuante",Position=UDim2.new(1,-278,0,18),Size=UDim2.fromOffset(258,154),BackgroundColor3=C.bg,BorderSizePixel=0,ZIndex=55},ScreenGui)
+    corner(statusPanel,10);stroke(statusPanel,C.line2,1)
+    local statusTitle=newInstance("TextLabel",{Active=true,BackgroundTransparency=1,Position=UDim2.fromOffset(12,8),Size=UDim2.new(1,-24,0,20),Text="DAISHYN / STYLE METHOD",Font=Enum.Font.GothamBold,TextSize=12,TextColor3=C.text,TextXAlignment=Enum.TextXAlignment.Left,ZIndex=56},statusPanel)
+    local indicator=newInstance("Frame",{Position=UDim2.fromOffset(12,37),Size=UDim2.fromOffset(8,8),BackgroundColor3=C.sub,BorderSizePixel=0,ZIndex=56},statusPanel);corner(indicator,4)
+    local statusText=newInstance("TextLabel",{BackgroundTransparency=1,Position=UDim2.fromOffset(27,30),Size=UDim2.new(1,-39,0,24),Text="Parado",Font=Enum.Font.GothamMedium,TextSize=12,TextColor3=C.text,TextTruncate=Enum.TextTruncate.AtEnd,TextXAlignment=Enum.TextXAlignment.Left,ZIndex=56},statusPanel)
+    local detail=newInstance("TextLabel",{BackgroundTransparency=1,Position=UDim2.fromOffset(12,54),Size=UDim2.new(1,-24,0,20),Text="",Font=Enum.Font.Gotham,TextSize=11,TextColor3=C.sub,TextTruncate=Enum.TextTruncate.AtEnd,TextXAlignment=Enum.TextXAlignment.Left,ZIndex=56},statusPanel)
     local function statusButton(text,x,color,action)
-        local button=newInstance("TextButton",{Text=text,Font=Enum.Font.GothamBold,TextSize=12,TextColor3=Color3.new(1,1,1),BackgroundColor3=color,BorderSizePixel=0,Position=UDim2.new(x, x==0 and 10 or 4,1,-42),Size=UDim2.new(.5,-14,0,32),ZIndex=56},statusPanel)
+        local button=newInstance("TextButton",{Text=text,Font=Enum.Font.GothamBold,TextSize=12,TextColor3=Color3.new(1,1,1),BackgroundColor3=color,BorderSizePixel=0,Position=UDim2.new(x,x==0 and 12 or 4,0,80),Size=UDim2.new(.5,-16,0,30),ZIndex=56},statusPanel)
         corner(button,6);track(button.Activated:Connect(action));return button
     end
     local startStatus=statusButton("Iniciar",0,Color3.fromRGB(37,119,75),function() startSession(true) end)
     local stopStatus=statusButton("Parar",.5,Color3.fromRGB(145,52,55),function() stopSession() end)
+    local showSession=false
+    local sessionToggle=newInstance("TextButton",{Text="Mostrar sessão  +",Font=Enum.Font.GothamMedium,TextSize=12,TextColor3=C.text,BackgroundColor3=C.row,BorderSizePixel=0,Position=UDim2.fromOffset(12,118),Size=UDim2.new(1,-24,0,27),ZIndex=56},statusPanel);corner(sessionToggle,6)
+    local sessionFrame=newInstance("Frame",{Visible=false,BackgroundTransparency=1,Position=UDim2.fromOffset(12,151),Size=UDim2.new(1,-24,0,0),ZIndex=56},statusPanel)
+    local stats=newInstance("TextLabel",{BackgroundTransparency=1,Size=UDim2.new(1,0,0,26),Text="",Font=Enum.Font.Gotham,TextSize=11,TextColor3=C.text,TextXAlignment=Enum.TextXAlignment.Left,ZIndex=57},sessionFrame)
+    local historyList=newInstance("ScrollingFrame",{Position=UDim2.fromOffset(0,29),Size=UDim2.new(1,0,0,160),BackgroundTransparency=1,BorderSizePixel=0,ScrollBarThickness=3,CanvasSize=UDim2.new(),AutomaticCanvasSize=Enum.AutomaticSize.Y,ZIndex=57},sessionFrame)
+    vlist(historyList,4)
+    local groups,historyRevision={},nil
+    for i,def in ipairs(rarityDefinitions) do
+        local wrapper=newInstance("Frame",{BackgroundColor3=C.panel,BorderSizePixel=0,Size=UDim2.new(1,-5,0,0),AutomaticSize=Enum.AutomaticSize.Y,LayoutOrder=i,ZIndex=57},historyList);corner(wrapper,6);vlist(wrapper,0)
+        local header=newInstance("TextButton",{BackgroundTransparency=1,Size=UDim2.new(1,0,0,30),Text="",Font=Enum.Font.GothamMedium,TextSize=11,TextColor3=C.text,TextXAlignment=Enum.TextXAlignment.Left,LayoutOrder=1,ZIndex=58},wrapper)
+        padding(header,9,8,0,0)
+        local list=newInstance("Frame",{Visible=false,BackgroundTransparency=1,Size=UDim2.new(1,0,0,0),AutomaticSize=Enum.AutomaticSize.Y,LayoutOrder=2,ZIndex=58},wrapper);vlist(list,0)
+        local group={header=header,list=list,open=false,name=def[1]};groups[i]=group
+        track(header.Activated:Connect(function() group.open=not group.open;list.Visible=group.open;historyRevision=nil end))
+    end
+    track(sessionToggle.Activated:Connect(function()
+        showSession=not showSession;sessionFrame.Visible=showSession
+        statusPanel.Size=UDim2.fromOffset(258,showSession and 352 or 154)
+        sessionToggle.Text=showSession and "Ocultar sessão  -" or "Mostrar sessão  +"
+    end))
     makeDraggable(statusTitle,statusPanel,nil)
     local function refreshStatusPanel()
-        statusText.Text=(STATE_LABEL[Machine.state] or Machine.state)..(Machine.detail~="" and (" - "..Machine.detail) or "")
+        statusText.Text=STATE_LABEL[Machine.state] or Machine.state
+        detail.Text=Machine.detail or ""
+        indicator.BackgroundColor3=Machine.state=="ERROR" and C.err or Session.active and C.ok or C.sub
         startStatus.BackgroundTransparency=Session.active and .55 or 0
         stopStatus.BackgroundTransparency=Session.active and 0 or .55
+        if not showSession then return end
+        local progress=P();local elapsed=progress.huntStartedAt>0 and math.max(0,os.time()-progress.huntStartedAt) or 0
+        stats.Text=string.format("Tempo: %d min  |  Giros: %d", math.floor(elapsed/60), progress.totalRolls)
+        local buckets={};for i=1,#groups do buckets[i]={} end
+        for _,item in pairs(progress.rollHistory) do
+            if type(item)=="table" and type(item.name)=="string" then
+                local mode=item.mode=="Ability" and "Ability" or "Style"
+                local group=rarityMaps[mode][nameKey(item.name)] or #groups
+                buckets[group][#buckets[group]+1]={name=item.name,mode=mode,count=math.max(0,tonumber(item.count) or 0)}
+            end
+        end
+        local parts={};for i,items in ipairs(buckets) do table.sort(items,function(a,b) return a.name<b.name end);for _,item in ipairs(items) do parts[#parts+1]=i..":"..item.mode..":"..item.name..":"..item.count end end
+        local signature=table.concat(parts,"|")
+        for i,group in ipairs(groups) do
+            local count=0;for _,item in ipairs(buckets[i]) do count+=item.count end
+            group.header.Text=group.name.." ("..count..")"..(group.open and "  -" or "  +")
+            if signature~=historyRevision then
+                for _,child in ipairs(group.list:GetChildren()) do if child:IsA("GuiObject") then child:Destroy() end end
+                for n,item in ipairs(buckets[i]) do
+                    newInstance("TextLabel",{BackgroundTransparency=1,Size=UDim2.new(1,-14,0,24),Position=UDim2.fromOffset(7,0),Text=item.name..(item.mode=="Ability" and " · habilidade" or "").."  x"..item.count,Font=Enum.Font.Gotham,TextSize=11,TextColor3=C.sub,TextTruncate=Enum.TextTruncate.AtEnd,TextXAlignment=Enum.TextXAlignment.Left,LayoutOrder=n,ZIndex=59},group.list)
+                end
+            end
+        end
+        historyRevision=signature
     end
     ui.dynamic[#ui.dynamic+1]=refreshStatusPanel
 
@@ -2642,20 +2704,6 @@ local function buildGui()
     section(pgD, "Histórico de giros confirmados")
     local history = newInstance("Frame", {BackgroundTransparency=1,Size=UDim2.new(1,0,0,0),AutomaticSize=Enum.AutomaticSize.Y,LayoutOrder=nextOrder(pgD),ZIndex=13},pgD.frame)
     vlist(history,5)
-    local rarityDefinitions = {
-        {"Evo", "Encho", ""}, {"Ultra", "Akari|Hakka|Mamori|Ronin", ""},
-        {"Secreto", "Feiko|Hidari|Ibara|Jinko|Kazana|Kijo|Kisuki|Kumo|Mikage|Riku|Roketto|Sanju|Shiro|Taichou|The Twins|Timeskip Hinto|Timeskip Kyamo|Timeskip Okazu|Yogan", "Shield Breaker|Magnetic Pull|Lead Feet|Extra Touch"},
-        {"Godly", "Bakuri|Hirakumi|Kyamo|Okazu", "Godly|Redirection Jump|Curve Spike|Divine Strength"},
-        {"Lendário", "Azmei|Kozai|Kyoshin|Sazuroku|Uchikai|Yokai|Yomosuke", "Legendary|Steel Block|Zero Gravity Set"},
-        {"Raro", "Imaezi|Ninyoku|Oyatsu|Tsuchiro", "Rare|Boom Jump|Moonball"},
-        {"Comum", "Hakochi|Hinto|Koshoti|Sagumi|Tonkura", "Common|Super Sprint|Team Spirit|Rolling Thunder"},
-        {"Outros / não classificados", "", ""},
-    }
-    local rarityMaps = {Style={},Ability={}}
-    for i,def in ipairs(rarityDefinitions) do
-        for value in string.gmatch(def[2], "[^|]+") do rarityMaps.Style[nameKey(value)]=i end
-        for value in string.gmatch(def[3], "[^|]+") do rarityMaps.Ability[nameKey(value)]=i end
-    end
     local lastHistorySignature
     ui.dynamic[#ui.dynamic+1]=function()
         local records={}
