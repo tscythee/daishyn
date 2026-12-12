@@ -224,11 +224,7 @@ local function sanitizeSettings(s)
     s.targetAbilities = toList(s.targetAbilities)
     s.extraStyles = tostring(s.extraStyles or "")
     s.extraAbilities = tostring(s.extraAbilities or "")
-    local slots = {}
-    for _, v in ipairs(toList(s.slots)) do
-        if indexOf(SLOT_ORDER, v) and not indexOf(slots, v) then slots[#slots + 1] = v end
-    end
-    s.slots = slots
+    s.slots = {} -- Usar sempre o slot atual.
     s.spinsPerCycle = math.clamp(math.floor(tonumber(s.spinsPerCycle) or 10), 1, 9999)
     s.interval = math.clamp(tonumber(s.interval) or 0.5, 0.1, 10)
     s.saveWait = math.clamp(tonumber(s.saveWait) or 3, 0, 30)
@@ -392,7 +388,7 @@ function Discord.send(url, event)
     local embed = {
         title = event.test and "Teste de conexão" or "Objetivo obtido",
         description = event.test and "Webhook configurada corretamente." or "Alvo detectado pelo Style Method. Salvamento ainda não confirmado.",
-        color = 0x8576B5,
+        color = event.test and 0x2EAD64 or 0xD84545,
         timestamp = os.date("!%Y-%m-%dT%H:%M:%SZ", event.at),
         footer = {text = "DAISHYN / STYLE METHOD"},
     }
@@ -1294,25 +1290,14 @@ end
 -- Primeiro slot escolhido que ainda nao guarda um objetivo concluido.
 -- Sem slots escolhidos (ou em habilidades) existe um unico lugar: o atual.
 local function chooseSlot()
-    if S.mode == "Ability" or #S.slots == 0 then
-        if #P().done > 0 then
-            if S.mode == "Ability" then return nil end
-            local current = readCurrent()
-            if not current then return nil end
-            for _, entry in ipairs(P().done) do
-                if type(entry.name) == "string" and nameKey(entry.name) == nameKey(current) then return nil end
-            end
+    if #P().done > 0 then
+        local current = readCurrent()
+        if not current then return nil end
+        for _, entry in ipairs(P().done) do
+            if type(entry.name) == "string" and nameKey(entry.name) == nameKey(current) then return nil end
         end
-        return (S.mode == "Ability") and "-" or "Atual"
     end
-    local used = {}
-    for _, e in ipairs(P().done) do
-        if e.slot then used[e.slot] = true end
-    end
-    for _, sl in ipairs(SLOT_ORDER) do
-        if indexOf(S.slots, sl) and not used[sl] then return sl end
-    end
-    return nil
+    return S.mode == "Ability" and "-" or "Atual"
 end
 
 -- Depois do rejoin: confirma que o resultado foi realmente salvo
@@ -1321,14 +1306,6 @@ local function confirmPending(alive)
     local pend = p.pending
     if not pend then return true end
     setDetail("Confirmando " .. pend.name)
-    if pend.slot and pend.slot ~= "Atual" and pend.slot ~= "-" then
-        if not selectSlot(pend.slot, alive) then
-            if not alive() then return false, "cancelado" end
-            return false, "Slot " .. pend.slot .. " indisponível para confirmar " .. pend.name .. "."
-        end
-        waitTime(1, alive)
-    end
-
     local t0 = os.clock()
     while alive() and os.clock() - t0 < 12 do
         local seen = readCurrent()
@@ -1341,9 +1318,9 @@ local function confirmPending(alive)
         task.wait(0.5)
     end
     if not alive() then return false, "cancelado" end
-    p.pending = nil
+    -- Preserve o resultado pendente: o jogador pode selecionar o slot correto no jogo.
     saveStore()
-    return false, pend.name .. " não foi confirmado após o rejoin."
+    return false, pend.name .. " não foi confirmado no slot atual. Confira no jogo e tente novamente."
 end
 
 -- ============================================================
@@ -1486,14 +1463,6 @@ local function sessionMain(token)
             waitTime(3, alive)
             if not alive() then return end
             continue
-        end
-        if slot ~= "Atual" and slot ~= "-" then
-            if not selectSlot(slot, alive) then
-                if alive() then fail("Slot " .. slot .. " indisponível.") end
-                return
-            end
-            waitTime(1, alive)
-            if not alive() then return end
         end
         Session.slot = slot
 
@@ -2907,28 +2876,6 @@ local function buildGui()
 
 
     -- --------------------------------------------------------
-    -- Slots
-    -- --------------------------------------------------------
-
-    local pgS = newPage("slots", "Slots")
-
-    section(pgS, "Slots selecionados")
-    rowChips(pgS, "Slots", { "Atual", "1", "2", "3", "4", "+" },
-        function(opt)
-            if opt == "Atual" then return #S.slots == 0 end
-            return indexOf(S.slots, opt) ~= nil
-        end,
-        function(opt)
-            if opt == "Atual" then
-                S.slots = {}
-            else
-                local idx = indexOf(S.slots, opt)
-                if idx then table.remove(S.slots, idx) else S.slots[#S.slots + 1] = opt end
-            end
-            saveAll()
-        end)
-
-    -- --------------------------------------------------------
     -- Automacao
     -- --------------------------------------------------------
 
@@ -3034,6 +2981,7 @@ local function buildGui()
             local targetText = #targets > 0 and table.concat(targets, ", ") or "Nenhum selecionado"
             local ok, sent, err = pcall(Discord.send, url, {test = true, at = os.time(), mode=S.mode, targets=targetText, enabled=d.enabled})
             Discord.testing = false
+            if ok and sent and d.url == url then d.verifiedUrl=url; saveStore() end
             Discord.setStatus(ok and sent and "Conexão confirmada" or (ok and err or "Falha no teste"))
         end)
     end)
@@ -3041,6 +2989,7 @@ local function buildGui()
         local d = Discord.config()
         d.enabled = false
         d.url = ""
+        d.verifiedUrl = nil
         Store.cfg.sharedWebhook = nil
         saveStore()
         Discord.setStatus("Webhook removida")
@@ -3092,8 +3041,9 @@ local function buildGui()
     -- Abas
     -- --------------------------------------------------------
 
-    local TAB_ORDER = { "dash", "targets", "slots", "auto", "codes", "config" }
-    local TAB_LABEL = { dash = "Início", targets = "Alvos", slots = "Slots", auto = "Rotina", codes = "Resgates", config = "Ajustes" }
+    local TAB_ORDER = { "dash", "targets", "auto", "codes", "config" }
+    local TAB_LABEL = { dash = "Início", targets = "Alvos", auto = "Rotina", codes = "Resgates", config = "Ajustes" }
+    local TAB_ICON = { ["Início"]="98755624629571", ["Alvos"]="81973586053257", ["Rotina"]="85538382643347", ["Resgates"]="111774323017047", ["Ajustes"]="80758916183665" }
     local tabButtons = {}
 
     local function makeTabButton(label, order, onClick)
@@ -3112,7 +3062,10 @@ local function buildGui()
             ZIndex = 12,
         }, TabBar)
         corner(btn, 8)
-        padding(btn, 13, 13, 0, 0)
+        padding(btn, 30, 13, 0, 0)
+        if TAB_ICON[label] then
+            newInstance("ImageLabel", {BackgroundTransparency=1,Position=UDim2.new(0,-20,0.5,-8),Size=UDim2.fromOffset(16,16),Image="rbxassetid://"..TAB_ICON[label],ImageColor3=C.sub,ZIndex=13},btn)
+        end
         local bar = newInstance("Frame", {
             AnchorPoint = Vector2.new(0, 1),
             Position = UDim2.new(0, 8, 1, 0),
@@ -3181,6 +3134,27 @@ if Discord.config().enabled then
     Discord.status = Discord.validURL(Discord.config().url) and "Aguardando objetivo" or "Configure a URL"
 end
 local ScreenGui = buildGui()
+
+-- Uma confirmação por conta e endereço; falhas só são repetidas em outra execução.
+do
+    local d=Discord.config()
+    local url=d.url
+    if Discord.validURL(url) and d.verifiedUrl~=url then
+        task.spawn(function()
+            Discord.testing=true
+            Discord.setStatus("Verificando conexão...")
+            local targets=activeTargets()
+            local ok,sent,err=pcall(Discord.send,url,{test=true,at=os.time(),mode=S.mode,targets=#targets>0 and table.concat(targets,", ") or "Nenhum selecionado",enabled=d.enabled})
+            Discord.testing=false
+            if superseded() or d.url~=url then return end
+            if ok and sent then
+                d.verifiedUrl=url
+                local saved=saveStore()
+                Discord.setStatus(saved and "Conexão confirmada" or "Conexão confirmada; não foi possível salvar")
+            else Discord.setStatus(ok and (err or "Falha no teste") or "Falha no teste") end
+        end)
+    end
+end
 
 -- ============================================================
 -- API, descarregar e inicio automatico
