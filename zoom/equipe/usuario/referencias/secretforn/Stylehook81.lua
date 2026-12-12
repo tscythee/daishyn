@@ -249,6 +249,7 @@ do
         cfg.settings = data.settings
         if type(data.discovered) == "table" then cfg.discovered = data.discovered end
         if type(data.progress) == "table" then cfg.progress = data.progress end
+        if type(data.sharedWebhook) == "string" then cfg.sharedWebhook = data.sharedWebhook end
     elseif migrated then
         local legacy = readJson(LEGACY_FILE)
         if legacy then cfg.settings = migrateLegacy(legacy) end
@@ -341,6 +342,9 @@ function Discord.config()
     local d = p.discord
     d.enabled = d.enabled == true
     if type(d.url) ~= "string" then d.url = "" end
+    if d.url == "" and type(Store.cfg.sharedWebhook) == "string" and Discord.validURL(Store.cfg.sharedWebhook) then
+        d.url = Store.cfg.sharedWebhook
+    end
     return d
 end
 function Discord.validURL(url)
@@ -392,7 +396,15 @@ function Discord.send(url, event)
         timestamp = os.date("!%Y-%m-%dT%H:%M:%SZ", event.at),
         footer = {text = "DAISHYN / STYLE METHOD"},
     }
-    if not event.test then
+    if event.test then
+        embed.fields = {
+            {name = "Nick da conta", value = LocalPlayer.Name, inline = true},
+            {name = "UserId", value = tostring(LocalPlayer.UserId), inline = true},
+            {name = "Modo", value = event.mode == "Ability" and "Habilidades" or "Estilos", inline = true},
+            {name = "Objetivos selecionados", value = tostring(event.targets or "Nenhum"):sub(1, 1000), inline = false},
+            {name = "Notificações", value = event.enabled and "Ativadas" or "Desativadas", inline = true},
+        }
+    else
         embed.fields = {
             {name = "Nick da conta", value = LocalPlayer.Name, inline = true},
             {name = event.mode == "Ability" and "Habilidade obtida" or "Estilo obtido", value = tostring(event.name):sub(1, 200), inline = true},
@@ -400,10 +412,10 @@ function Discord.send(url, event)
             {name = "Tempo de sessão", value = Discord.duration(event.elapsed), inline = true},
             {name = "Lucky Spins (estimativa)", value = tostring(event.lucky), inline = true},
         }
-        -- Somente a imagem publica do avatar da conta local, sem cookies ou tokens Roblox.
-        local avatar = Discord.headshot()
-        if avatar then embed.thumbnail = {url = avatar} end
     end
+    -- Somente a imagem pública do avatar da conta local.
+    local avatar = Discord.headshot()
+    if avatar then embed.thumbnail = {url = avatar} end
     -- Revalida a escolha do usuario depois da consulta externa.
     local d = Discord.config()
     if superseded() or d.url ~= url or (not event.test and not d.enabled) then return false, "Envio cancelado" end
@@ -1740,13 +1752,13 @@ local function buildGui()
     Hooks.objective = function(name, mode, started, rolls, attempts)
         if superseded() then return end
         local previous=ScreenGui:FindFirstChild("ObjectiveNotice"); if previous then previous:Destroy() end
-        local notice=newInstance("Frame", {Name="ObjectiveNotice",AnchorPoint=Vector2.new(.5,.5),Position=UDim2.fromScale(.5,.5),Size=UDim2.new(.8,0,0,160),BackgroundColor3=C.panel,BorderSizePixel=0,ZIndex=80}, ScreenGui)
+        local shade=newInstance("Frame", {Name="ObjectiveNotice",BackgroundColor3=Color3.new(0,0,0),BackgroundTransparency=.4,BorderSizePixel=0,Size=UDim2.fromScale(1,1),Active=true,ZIndex=79}, ScreenGui)
+        local notice=newInstance("Frame", {Name="Dialogo",AnchorPoint=Vector2.new(.5,.5),Position=UDim2.fromScale(.5,.5),Size=UDim2.new(.8,0,0,160),BackgroundColor3=C.panel,BorderSizePixel=0,ZIndex=80}, shade)
         newInstance("UISizeConstraint",{MaxSize=Vector2.new(440,160)},notice);corner(notice,12);stroke(notice,C.line2,1)
         local elapsed=math.max(0,os.time()-(tonumber(started) or os.time()))
         newInstance("TextLabel",{BackgroundTransparency=1,Position=UDim2.fromOffset(14,15),Size=UDim2.new(1,-28,0,100),Font=Enum.Font.GothamMedium,TextSize=15,TextWrapped=true,TextColor3=C.text,ZIndex=81,Text="Estilo / habilidade conseguida\n"..tostring(name).."\nTempo: "..math.floor(elapsed/60).." min  |  Giros: "..tostring(rolls).."  |  Tentativas: "..tostring(attempts)},notice)
         local close=newInstance("TextButton",{Text="Fechar",Font=Enum.Font.Gotham,TextSize=13,TextColor3=C.text,BackgroundColor3=C.row,Position=UDim2.new(.5,-55,1,-40),Size=UDim2.fromOffset(110,30),ZIndex=81},notice);corner(close,6)
-        track(close.Activated:Connect(function() notice:Destroy() end))
-        task.delay(10,function() if notice.Parent then notice:Destroy() end end)
+        track(close.Activated:Connect(function() shade:Destroy() end))
     end
 
     local Window = newInstance("Frame", {
@@ -2948,9 +2960,20 @@ local function buildGui()
         d.url = value
         -- Um novo destino exige reativacao explicita.
         d.enabled = false
-        saveStore()
-        Discord.setStatus("URL salva; ative o envio")
+        if Store.cfg.sharedWebhook ~= nil then Store.cfg.sharedWebhook = value end
+        local saved = saveStore()
+        Discord.setStatus(saved and "URL salva; ative o envio" or "URL apenas nesta sessão; ative o envio")
     end, "Cole sua URL do Discord")
+    rowSwitch(pgC, "Usar webhook em outras contas", function()
+        return Discord.validURL(Store.cfg.sharedWebhook)
+    end, function(v)
+        local d=Discord.config()
+        if v and not Discord.validURL(d.url) then Discord.setStatus("Configure a URL primeiro"); return end
+        local previous=Store.cfg.sharedWebhook
+        Store.cfg.sharedWebhook = v and d.url or nil
+        if not saveStore() then Store.cfg.sharedWebhook=previous; Discord.setStatus("Não foi possível salvar no executor"); return end
+        Discord.setStatus(v and "Webhook disponível para outras contas" or "Compartilhamento desativado")
+    end)
     rowButton(pgC, "Testar conexão", function(hint)
         local d = Discord.config()
         if Discord.testing then return end
@@ -2959,7 +2982,9 @@ local function buildGui()
         local url = d.url
         Discord.setStatus("Testando…")
         task.spawn(function()
-            local ok, sent, err = pcall(Discord.send, url, {test = true, at = os.time()})
+            local targets = activeTargets()
+            local targetText = #targets > 0 and table.concat(targets, ", ") or "Nenhum selecionado"
+            local ok, sent, err = pcall(Discord.send, url, {test = true, at = os.time(), mode=S.mode, targets=targetText, enabled=d.enabled})
             Discord.testing = false
             Discord.setStatus(ok and sent and "Conexão confirmada" or (ok and err or "Falha no teste"))
         end)
@@ -2968,6 +2993,7 @@ local function buildGui()
         local d = Discord.config()
         d.enabled = false
         d.url = ""
+        Store.cfg.sharedWebhook = nil
         saveStore()
         Discord.setStatus("Webhook removida")
     end)
