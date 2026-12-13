@@ -2589,8 +2589,19 @@ local function buildGui()
 
     local pgD = newPage("dash", "Visão geral")
 
-    local hero = baseRow(pgD, 106)
-    hero.BackgroundColor3 = C.panel
+    local overview = newInstance("Frame",{BackgroundTransparency=1,Size=UDim2.new(1,0,0,132),LayoutOrder=nextOrder(pgD),ZIndex=13},pgD.frame)
+    local hero = newInstance("Frame",{BackgroundColor3=C.panel,BorderSizePixel=0,Size=UDim2.new(.5,-4,1,0),ZIndex=13},overview);corner(hero,8);stroke(hero,C.line,1)
+    local sessionCard = newInstance("Frame",{BackgroundColor3=C.panel,BorderSizePixel=0,Position=UDim2.new(.5,4,0,0),Size=UDim2.new(.5,-4,1,0),ZIndex=13},overview);corner(sessionCard,8);stroke(sessionCard,C.line,1)
+    local sessionTitle=newInstance("TextLabel",{BackgroundTransparency=1,Position=UDim2.fromOffset(12,8),Size=UDim2.new(1,-24,0,20),Text="Sessão",Font=Enum.Font.GothamBold,TextSize=13,TextColor3=C.text,TextXAlignment=Enum.TextXAlignment.Left,ZIndex=14},sessionCard)
+    local sessionStats=newInstance("TextLabel",{BackgroundTransparency=1,Position=UDim2.fromOffset(12,31),Size=UDim2.new(1,-24,1,-36),Text="",Font=Enum.Font.Gotham,TextSize=12,TextColor3=C.sub,TextWrapped=true,TextXAlignment=Enum.TextXAlignment.Left,TextYAlignment=Enum.TextYAlignment.Top,ZIndex=14},sessionCard)
+    local function resizeOverview()
+        local narrow=pgD.frame.AbsoluteSize.X<440
+        overview.Size=UDim2.new(1,0,0,narrow and 248 or 132)
+        hero.Size=narrow and UDim2.new(1,0,0,106) or UDim2.new(.5,-4,1,0)
+        sessionCard.Position=narrow and UDim2.fromOffset(0,114) or UDim2.new(.5,4,0,0)
+        sessionCard.Size=narrow and UDim2.new(1,0,0,134) or UDim2.new(.5,-4,1,0)
+    end
+    track(pgD.frame:GetPropertyChangedSignal("AbsoluteSize"):Connect(resizeOverview));resizeOverview()
     local heroTitle = newInstance("TextLabel", {Position = UDim2.fromOffset(14,10), Size = UDim2.new(1,-28,0,18), BackgroundTransparency = 1, Text = "PROGRESSO DA SESSÃO", TextColor3 = C.sub, TextSize = 11, Font = Enum.Font.GothamMedium, TextXAlignment = Enum.TextXAlignment.Left, ZIndex = 14}, hero)
     local heroValue = newInstance("TextLabel", {Position = UDim2.fromOffset(14,30), Size = UDim2.new(1,-28,0,32), BackgroundTransparency = 1, Text = "0 / 0", TextColor3 = C.text, TextSize = 26, Font = Enum.Font.GothamBold, TextXAlignment = Enum.TextXAlignment.Left, ZIndex = 14}, hero)
     local barBg = newInstance("Frame", {Position = UDim2.fromOffset(14,78), Size = UDim2.new(1,-28,0,6), BackgroundColor3 = C.line, BorderSizePixel = 0, ZIndex = 14}, hero)
@@ -2603,6 +2614,8 @@ local function buildGui()
         local done = math.max(0,total - #remainingTargets())
         heroValue.Text = tostring(done) .. " / " .. tostring(total)
         fill.Size = UDim2.new(total > 0 and math.clamp(done/total,0,1) or 0,0,1,0)
+        local elapsed=P().huntStartedAt>0 and math.max(0,os.time()-P().huntStartedAt) or 0
+        sessionStats.Text=string.format("Tempo: %d min\nGiros confirmados: %d\nTentativas: %d\nObjetivo: %s",math.floor(elapsed/60),P().totalRolls,P().attempts,remainingTargets()[1] or "-")
     end
     local startBtn, stopBtn = rowDual(pgD, "INICIAR", function() startSession(true) end, "PARAR", function() stopSession() end)
     ui.dynamic[#ui.dynamic + 1] = function()
@@ -2612,14 +2625,36 @@ local function buildGui()
     end
 
 
-    rowButton(pgD, "Resgatar códigos", function(hint)
+    local actions = newInstance("Frame",{BackgroundTransparency=1,Size=UDim2.new(1,0,0,0),LayoutOrder=nextOrder(pgD),ZIndex=13},pgD.frame)
+    local actionLayout=newInstance("UIGridLayout",{CellSize=UDim2.new(.333,-5,0,40),CellPadding=UDim2.fromOffset(6,6),SortOrder=Enum.SortOrder.LayoutOrder},actions)
+    local function sizeActions() actions.Size=UDim2.new(1,0,0,actionLayout.AbsoluteContentSize.Y) end
+    track(actionLayout:GetPropertyChangedSignal("AbsoluteContentSize"):Connect(sizeActions))
+    local actionRows={}
+    local function addAction(row)
+        row.Parent=actions;row.LayoutOrder=#actionRows+1;actionRows[#actionRows+1]=row
+        for _,child in ipairs(row:GetChildren()) do
+            if child:IsA("TextLabel") then
+                if child.Text=="Executar ›" then child.Visible=false else child.Size=UDim2.new(1,-16,1,0);child.TextXAlignment=Enum.TextXAlignment.Center end
+            end
+        end
+    end
+    local startRow=startBtn.Parent
+    addAction(startRow)
+    local function resizeActions()
+        local wide=pgD.frame.AbsoluteSize.X>=510
+        actionLayout.CellSize=wide and UDim2.new(.25,-5,0,40) or UDim2.new(.5,-3,0,40)
+    end
+    track(pgD.frame:GetPropertyChangedSignal("AbsoluteSize"):Connect(resizeActions));resizeActions();sizeActions()
+    local redeemHint = rowButton(pgD, "Resgatar códigos", function(hint)
         if codesBusy or Machine.state == "SAVING" or Machine.state == "REJOINING" then hint.Text="Aguarde"; return end
         hint.Text="Verificando..."
         task.spawn(function() runCodes(true); if hint.Parent then hint.Text="Executar >" end end)
     end)
-    rowButton(pgD, "Rejoin manual", function(hint)
+    addAction(redeemHint.Parent)
+    local rejoinHint = rowButton(pgD, "Rejoin manual", function(hint)
         if Session.active or Session.spinPending or Session.rollbackPending or Machine.state == "SAVING" or Machine.state == "REJOINING" then
             hint.Text = "Pare e aguarde"
+            setDetail("Pare a sessão e aguarde antes de continuar.")
             return
         end
         Session.rollbackPending = true
@@ -2633,9 +2668,11 @@ local function buildGui()
             if not superseded() and (not ok or not result) then fail("Rejoin não concluído.", ok and err or result) end
         end)
     end, {normal=Color3.fromRGB(112,84,21),hover=Color3.fromRGB(151,115,31)})
-    rowButton(pgD, "Rollback manual", function(hint)
+    addAction(rejoinHint.Parent)
+    local rollbackHint = rowButton(pgD, "Rollback manual", function(hint)
         if Session.active or Session.spinPending or Session.rollbackPending or Machine.state == "SAVING" or Machine.state == "REJOINING" then
             hint.Text = "Pare e aguarde"
+            setDetail("Pare a sessão e aguarde antes de continuar.")
             return
         end
         Session.rollbackPending = true
@@ -2648,6 +2685,7 @@ local function buildGui()
             if not superseded() and (not ok or not result) then fail("Rollback não concluído.", ok and err or result) end
         end)
     end, {normal=Color3.fromRGB(115,38,43),hover=Color3.fromRGB(153,50,55)})
+    addAction(rollbackHint.Parent)
     rowConfirmButton(pgD, "Limpar dados da sessão", function()
         if Session.active or Session.spinPending or Session.rollbackPending or Machine.state == "SAVING" or Machine.state == "REJOINING" then
             setDetail("Pare a sessão e aguarde antes de limpar os dados.")
@@ -2673,31 +2711,39 @@ local function buildGui()
     section(pgD, "Histórico de giros confirmados")
     local history = newInstance("Frame", {BackgroundTransparency=1,Size=UDim2.new(1,0,0,0),AutomaticSize=Enum.AutomaticSize.Y,LayoutOrder=nextOrder(pgD),ZIndex=13},pgD.frame)
     vlist(history,5)
+    local dashboardGroups={}
+    for i,definition in ipairs(rarityDefinitions) do
+        local wrap=newInstance("Frame",{BackgroundColor3=C.panel,BorderSizePixel=0,Size=UDim2.new(1,0,0,0),AutomaticSize=Enum.AutomaticSize.Y,LayoutOrder=i,ZIndex=13},history);corner(wrap,6);stroke(wrap,C.line,1);vlist(wrap,0)
+        local header=newInstance("TextButton",{BackgroundTransparency=1,Size=UDim2.new(1,0,0,32),Text="",Font=Enum.Font.GothamMedium,TextSize=12,TextColor3=C.text,TextXAlignment=Enum.TextXAlignment.Left,LayoutOrder=1,ZIndex=14},wrap);padding(header,10,10,0,0)
+        local content=newInstance("Frame",{Visible=false,BackgroundTransparency=1,Size=UDim2.new(1,0,0,0),AutomaticSize=Enum.AutomaticSize.Y,LayoutOrder=2,ZIndex=14},wrap);vlist(content,0)
+        local group={header=header,content=content,open=false,name=definition[1]};dashboardGroups[i]=group
+        track(header.Activated:Connect(function() group.open=not group.open;content.Visible=group.open end))
+    end
     local lastHistorySignature
     ui.dynamic[#ui.dynamic+1]=function()
-        local records={}
+        local buckets={};for i=1,#dashboardGroups do buckets[i]={} end
         for _,item in pairs(P().rollHistory) do
             if type(item)=="table" and type(item.name)=="string" then
                 local mode=item.mode=="Ability" and "Ability" or "Style"
-                records[#records+1]={name=item.name,mode=mode,count=tonumber(item.count) or 0,group=rarityMaps[mode][nameKey(item.name)] or #rarityDefinitions}
+                local rarity=rarityMaps[mode][nameKey(item.name)] or #dashboardGroups
+                buckets[rarity][#buckets[rarity]+1]={name=item.name,mode=mode,count=math.max(0,tonumber(item.count) or 0)}
             end
         end
-        table.sort(records,function(a,b) if a.group~=b.group then return a.group<b.group end;return (a.name..a.mode)<(b.name..b.mode) end)
-        local parts={};for _,item in ipairs(records) do parts[#parts+1]=item.group..":"..item.mode..":"..item.name..":"..item.count end
-        local signature=table.concat(parts,"|");if signature==lastHistorySignature then return end;lastHistorySignature=signature
-        for _,child in ipairs(history:GetChildren()) do if child:IsA("GuiObject") then child:Destroy() end end
-        local order,lastGroup=0,0
-        if #records==0 then records={{name="Nenhum giro confirmado ainda",mode="",count=0,group=#rarityDefinitions}} end
-        for _,item in ipairs(records) do
-            if item.group~=lastGroup then
-                lastGroup=item.group;order+=1
-                newInstance("TextLabel",{BackgroundTransparency=1,Size=UDim2.new(1,0,0,22),Font=Enum.Font.GothamBold,TextSize=12,TextColor3=C.sub,TextXAlignment=Enum.TextXAlignment.Left,Text=rarityDefinitions[item.group][1],LayoutOrder=order,ZIndex=14},history)
+        local parts={}
+        for i,items in ipairs(buckets) do
+            table.sort(items,function(a,b) return a.name..a.mode<b.name..b.mode end)
+            for _,item in ipairs(items) do parts[#parts+1]=i..":"..item.mode..":"..item.name..":"..item.count end
+        end
+        local signature=table.concat(parts,"|")
+        if signature==lastHistorySignature then return end
+        lastHistorySignature=signature
+        for i,group in ipairs(dashboardGroups) do
+            local count=0;for _,item in ipairs(buckets[i]) do count+=item.count end
+            group.header.Text=group.name.." ("..count..")"
+            for _,child in ipairs(group.content:GetChildren()) do if child:IsA("GuiObject") then child:Destroy() end end
+            for n,item in ipairs(buckets[i]) do
+                local label=newInstance("TextLabel",{BackgroundTransparency=1,Size=UDim2.new(1,0,0,26),Text=item.name..(item.mode=="Ability" and " · habilidade" or "").."  x"..item.count,Font=Enum.Font.Gotham,TextSize=12,TextColor3=C.sub,TextTruncate=Enum.TextTruncate.AtEnd,TextXAlignment=Enum.TextXAlignment.Left,LayoutOrder=n,ZIndex=14},group.content);padding(label,18,10,0,0)
             end
-            order+=1
-            local card=newInstance("Frame",{BackgroundColor3=C.row,BorderSizePixel=0,Size=UDim2.new(1,0,0,36),LayoutOrder=order,ZIndex=13},history);corner(card,6);stroke(card,C.line,1)
-            local text=item.name..(item.mode=="Ability" and "  ·  Habilidade" or item.mode=="Style" and "  ·  Estilo" or "")
-            newInstance("TextLabel",{BackgroundTransparency=1,Position=UDim2.fromOffset(10,0),Size=UDim2.new(1,-75,1,0),Font=Enum.Font.Gotham,TextSize=12,TextColor3=C.text,TextXAlignment=Enum.TextXAlignment.Left,TextTruncate=Enum.TextTruncate.AtEnd,Text=text,ZIndex=14},card)
-            newInstance("TextLabel",{BackgroundTransparency=1,Position=UDim2.new(1,-60,0,0),Size=UDim2.fromOffset(50,36),Font=Enum.Font.GothamBold,TextSize=12,TextColor3=C.text,TextXAlignment=Enum.TextXAlignment.Right,Text=item.mode~="" and ("x"..item.count) or "",ZIndex=14},card)
         end
     end
     rowKV(pgD, "Estilo equipado", function()
