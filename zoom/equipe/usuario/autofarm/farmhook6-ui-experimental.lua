@@ -73,7 +73,7 @@ if type(env.DaishynFarmStop)=="function" then pcall(env.DaishynFarmStop) end
 
             local AF = {
                 tp = true, block = true, spike = true, jump = true,
-                interval = 0.05, tpOffset = 1, jumpState = false, running = false,
+                interval = 0.05, tpOffset = 0, jumpState = false, running = false,
             }
 
             -- Entrada automatica: Home/Away, P1 a P6.
@@ -209,9 +209,9 @@ if type(env.DaishynFarmStop)=="function" then pcall(env.DaishynFarmStop) end
                     local ball = getBall()
                     local hrp = getHRP()
                     if ball and hrp then
-                        local target = ball.Position + Vector3.new(0, ball.Size.Y * 0.5 + AF.tpOffset, 0)
+                        local target = ball.Position + Vector3.new(0, AF.tpOffset, 0)
                         pcall(function()
-                            hrp.CFrame = CFrame.new(target, target + Camera.CFrame.LookVector)
+                            hrp.CFrame = CFrame.new(target) * CFrame.Angles(0, os.clock() * math.rad(65), 0)
                             -- Evita acumulo de velocidade vertical entre reposicionamentos.
                             local velocity = hrp.AssemblyLinearVelocity
                             hrp.AssemblyLinearVelocity = Vector3.new(velocity.X, 0, velocity.Z)
@@ -577,17 +577,17 @@ local function make(class, parent, props)
     return o
 end
 local colors = {
-    bg=Color3.fromRGB(12,15,21), panel=Color3.fromRGB(22,26,34),
-    line=Color3.fromRGB(43,45,54), white=Color3.fromRGB(241,242,246),
-    muted=Color3.fromRGB(145,149,163), accent=Color3.fromRGB(119,151,205),
-    off=Color3.fromRGB(45,48,58), dark=Color3.fromRGB(12,13,17),
-    green=Color3.fromRGB(104,188,151)
+    bg=Color3.fromRGB(12,12,12), panel=Color3.fromRGB(24,24,24),
+    line=Color3.fromRGB(145,145,145), white=Color3.fromRGB(244,244,244),
+    muted=Color3.fromRGB(166,166,166), accent=Color3.fromRGB(205,205,205),
+    off=Color3.fromRGB(53,53,53), dark=Color3.fromRGB(11,11,11),
+    green=Color3.fromRGB(200,200,200)
 }
 local function corner(parent, n)
     make("UICorner",parent,{CornerRadius=UDim.new(0,n)})
 end
 local function stroke(parent, color)
-    make("UIStroke",parent,{Color=color or colors.line,Thickness=1,ApplyStrokeMode=Enum.ApplyStrokeMode.Border})
+    make("UIStroke",parent,{Color=color or colors.line,Thickness=1,Transparency=.72,ApplyStrokeMode=Enum.ApplyStrokeMode.Border})
 end
 local function animate(obj, props, duration)
     TweenService:Create(obj,TweenInfo.new(duration or 0.16,Enum.EasingStyle.Quad,Enum.EasingDirection.Out),props):Play()
@@ -604,12 +604,12 @@ local bubble = make("TextButton",gui,{Name="LogoBubble",Size=UDim2.fromOffset(54
     Font=Enum.Font.GothamBold,TextSize=29,AutoButtonColor=false,ZIndex=10})
 make("UICorner",bubble,{CornerRadius=UDim.new(1,0)})
 stroke(bubble,colors.accent)
-make("UIGradient",bubble,{Color=ColorSequence.new(Color3.fromRGB(255,255,255),Color3.fromRGB(161,165,189)),Rotation=110})
+make("UIGradient",bubble,{Color=ColorSequence.new(Color3.fromRGB(255,255,255),Color3.fromRGB(170,170,170)),Rotation=110})
 local bubbleDot=make("Frame",bubble,{Size=UDim2.fromOffset(7,7),Position=UDim2.new(1,-11,1,-12),
     BackgroundColor3=colors.accent,BorderSizePixel=0,ZIndex=11})
 corner(bubbleDot,5)
 
-local frame = make("Frame",gui,{Name="MainPanel",Size=UDim2.fromOffset(880,570),BackgroundTransparency=.18,
+local frame = make("Frame",gui,{Name="MainPanel",Size=UDim2.fromOffset(800,520),BackgroundTransparency=.14,
     AnchorPoint=Vector2.new(.5,.5),Position=UDim2.fromScale(.5,.5),
     BackgroundColor3=colors.bg,BorderSizePixel=0,Active=true,Visible=true})
 corner(frame,13)
@@ -637,9 +637,9 @@ local minimize=headerButton("–",-86)
 local close=headerButton("×",-46)
 local line=make("Frame",frame,{Position=UDim2.fromOffset(16,70),Size=UDim2.new(1,-32,0,1),BackgroundColor3=colors.line,BorderSizePixel=0})
 -- Perfil e progresso permanecem visíveis em todas as abas.
-local sidebar=make("Frame",frame,{Position=UDim2.fromOffset(0,72),Size=UDim2.new(0,182,1,-72),BackgroundColor3=colors.dark,BackgroundTransparency=.32,BorderSizePixel=0})
+local sidebar=make("Frame",frame,{Position=UDim2.fromOffset(0,72),Size=UDim2.new(0,182,1,-72),BackgroundColor3=colors.dark,BackgroundTransparency=.2,BorderSizePixel=0})
 local divider=make("Frame",frame,{Position=UDim2.fromOffset(182,72),Size=UDim2.new(0,1,1,-72),BackgroundColor3=colors.line,BorderSizePixel=0})
-local overview=make("Frame",frame,{Position=UDim2.fromOffset(198,83),Size=UDim2.new(1,-214,0,104),BackgroundColor3=colors.panel,BackgroundTransparency=.28,BorderSizePixel=0})
+local overview=make("Frame",frame,{Position=UDim2.fromOffset(198,83),Size=UDim2.new(1,-214,0,88),BackgroundColor3=colors.panel,BackgroundTransparency=.2,BorderSizePixel=0})
 corner(overview,12); stroke(overview)
 local avatar=make("ImageLabel",overview,{Position=UDim2.fromOffset(12,12),Size=UDim2.fromOffset(43,43),BackgroundColor3=colors.dark,BorderSizePixel=0,Image="rbxthumb://type=AvatarHeadShot&id="..LocalPlayer.UserId.."&w=150&h=150"})
 corner(avatar,9)
@@ -649,10 +649,10 @@ local levelLabel=label(overview,"LVL — / 15",15,Enum.Font.GothamBold,colors.wh
 levelLabel.TextXAlignment=Enum.TextXAlignment.Right
 local timeLabel=label(overview,"00h 00m 00s",11,Enum.Font.GothamMedium,colors.muted,UDim2.new(1,-123,0,34),UDim2.fromOffset(111,20))
 timeLabel.TextXAlignment=Enum.TextXAlignment.Right
-local track=make("Frame",overview,{Position=UDim2.fromOffset(12,66),Size=UDim2.new(1,-24,0,5),BackgroundColor3=colors.off,BorderSizePixel=0,ClipsDescendants=true})
+local track=make("Frame",overview,{Position=UDim2.fromOffset(12,59),Size=UDim2.new(1,-24,0,3),BackgroundColor3=colors.off,BorderSizePixel=0,ClipsDescendants=true})
 corner(track,3)
 local fill=make("Frame",track,{Size=UDim2.fromScale(0,1),BackgroundColor3=colors.accent,BorderSizePixel=0});corner(fill,3)
-local sourceLabel=label(overview,"Aguardando leitura do nível",10,Enum.Font.Gotham,colors.muted,UDim2.fromOffset(12,79),UDim2.new(1,-24,0,16))
+local sourceLabel=label(overview,"Aguardando leitura do nível",10,Enum.Font.Gotham,colors.muted,UDim2.fromOffset(12,67),UDim2.new(1,-24,0,15))
 local tabBar=make("Frame",sidebar,{Position=UDim2.fromOffset(12,16),Size=UDim2.new(1,-24,0,150),BackgroundTransparency=1})
 local pages, tabButtons, pageColumns, currentSection = {}, {}, {}, {}
 local scroll
@@ -661,21 +661,26 @@ local function selectTab(name)
         page.Visible=key==name
         tabButtons[key].BackgroundColor3=key==name and colors.off or colors.dark
         tabButtons[key].BackgroundTransparency=key==name and .12 or 1
-        tabButtons[key].TextColor3=key==name and colors.white or colors.muted
+        local text=tabButtons[key]:FindFirstChild("TabText")
+        local icon=tabButtons[key]:FindFirstChild("TabIcon")
+        if text then text.TextColor3=key==name and colors.white or colors.muted end
+        if icon then icon.ImageColor3=key==name and colors.white or colors.muted end
     end
 end
 local tabIcons={Farm="98755624629571",Ajustes="80758916183665",Discord="81973586053257"}
 for i,name in ipairs({"Farm","Ajustes","Discord"}) do
-    local button=make("TextButton",tabBar,{Position=UDim2.fromOffset(0,(i-1)*43),Size=UDim2.new(1,0,0,37),BackgroundColor3=colors.dark,BackgroundTransparency=1,BorderSizePixel=0,Text="       "..name,TextXAlignment=Enum.TextXAlignment.Left,Font=Enum.Font.GothamMedium,TextSize=13,TextColor3=colors.muted,AutoButtonColor=false})
+    local button=make("TextButton",tabBar,{Position=UDim2.fromOffset(0,(i-1)*43),Size=UDim2.new(1,0,0,37),BackgroundColor3=colors.dark,BackgroundTransparency=1,BorderSizePixel=0,Text="",TextXAlignment=Enum.TextXAlignment.Left,Font=Enum.Font.GothamMedium,TextSize=13,TextColor3=colors.muted,AutoButtonColor=false})
     corner(button,8); tabButtons[name]=button
-    make("ImageLabel",button,{Position=UDim2.fromOffset(12,10),Size=UDim2.fromOffset(16,16),BackgroundTransparency=1,Image="rbxassetid://"..tabIcons[name],ImageColor3=colors.muted})
+    make("ImageLabel",button,{Name="TabIcon",Position=UDim2.fromOffset(12,10),Size=UDim2.fromOffset(16,16),BackgroundTransparency=1,Image="rbxassetid://"..tabIcons[name],ImageColor3=colors.muted})
+    local tabText=label(button,name,13,Enum.Font.GothamMedium,colors.muted,UDim2.fromOffset(39,0),UDim2.new(1,-45,1,0))
+    tabText.Name="TabText"
     button.MouseEnter:Connect(function() if not pages[name].Visible then animate(button,{BackgroundTransparency=.5}) end end)
     button.MouseLeave:Connect(function() if not pages[name].Visible then animate(button,{BackgroundTransparency=1}) end end)
-    local page=make("ScrollingFrame",frame,{Position=UDim2.fromOffset(198,201),Size=UDim2.new(1,-214,1,-242),BackgroundTransparency=1,BorderSizePixel=0,ScrollBarThickness=3,ScrollBarImageColor3=colors.off,CanvasSize=UDim2.fromOffset(0,0),ScrollingDirection=Enum.ScrollingDirection.Y,Visible=false})
+    local page=make("ScrollingFrame",frame,{Position=UDim2.fromOffset(198,183),Size=UDim2.new(1,-214,1,-224),BackgroundTransparency=1,BorderSizePixel=0,ScrollBarThickness=3,ScrollBarImageColor3=colors.off,CanvasSize=UDim2.fromOffset(0,0),ScrollingDirection=Enum.ScrollingDirection.Y,Visible=false})
     local columns, layouts = {}, {}
     for column=1,2 do
         local col=make("Frame",page,{Position=UDim2.new((column-1)*.5,column==2 and 5 or 0,0,0),Size=UDim2.new(.5,-8,0,0),AutomaticSize=Enum.AutomaticSize.Y,BackgroundTransparency=1})
-        layouts[column]=make("UIListLayout",col,{Padding=UDim.new(0,10),SortOrder=Enum.SortOrder.LayoutOrder})
+        layouts[column]=make("UIListLayout",col,{Padding=UDim.new(0,8),SortOrder=Enum.SortOrder.LayoutOrder})
         columns[column]=col
     end
     local function updateCanvas()
@@ -694,20 +699,20 @@ local function section(title)
     local info=pageColumns[scroll]
     info.count+=1
     local column=info.columns[(info.count-1)%2+1]
-    local card=make("Frame",column,{Size=UDim2.new(1,0,0,0),AutomaticSize=Enum.AutomaticSize.Y,BackgroundColor3=colors.panel,BackgroundTransparency=.24,BorderSizePixel=0,LayoutOrder=info.count})
+    local card=make("Frame",column,{Size=UDim2.new(1,0,0,0),AutomaticSize=Enum.AutomaticSize.Y,BackgroundColor3=colors.panel,BackgroundTransparency=.20,BorderSizePixel=0,LayoutOrder=info.count})
     corner(card,10);stroke(card)
-    make("UIPadding",card,{PaddingTop=UDim.new(0,10),PaddingBottom=UDim.new(0,8),PaddingLeft=UDim.new(0,10),PaddingRight=UDim.new(0,10)})
-    make("UIListLayout",card,{Padding=UDim.new(0,4),SortOrder=Enum.SortOrder.LayoutOrder})
-    local t=label(card,title,11,Enum.Font.GothamBold,colors.white,UDim2.fromOffset(0,0),UDim2.new(1,0,0,22))
+    make("UIPadding",card,{PaddingTop=UDim.new(0,8),PaddingBottom=UDim.new(0,6),PaddingLeft=UDim.new(0,10),PaddingRight=UDim.new(0,10)})
+    make("UIListLayout",card,{Padding=UDim.new(0,2),SortOrder=Enum.SortOrder.LayoutOrder})
+    local t=label(card,title,11,Enum.Font.GothamBold,colors.white,UDim2.fromOffset(0,0),UDim2.new(1,0,0,20))
     t.LayoutOrder=-1000000
     currentSection[scroll]=card
 end
 local function row(title,desc,wide)
     order+=1
-    local r=make("Frame",currentSection[scroll],{Size=UDim2.new(1,0,0,wide and 68 or 53),BackgroundColor3=colors.panel,BackgroundTransparency=1,BorderSizePixel=0,LayoutOrder=order})
-    local t=label(r,title,13,Enum.Font.GothamMedium,colors.white,UDim2.fromOffset(2,8),UDim2.new(1,wide and -4 or -90,0,18))
+    local r=make("Frame",currentSection[scroll],{Size=UDim2.new(1,0,0,wide and 64 or 44),BackgroundColor3=colors.panel,BackgroundTransparency=1,BorderSizePixel=0,LayoutOrder=order})
+    local t=label(r,title,13,Enum.Font.GothamMedium,colors.white,UDim2.fromOffset(2,4),UDim2.new(1,wide and -4 or -90,0,18))
     if not wide then
-        label(r,desc,10,Enum.Font.Gotham,colors.muted,UDim2.fromOffset(2,28),UDim2.new(1,-90,0,16))
+        label(r,desc,10,Enum.Font.Gotham,colors.muted,UDim2.fromOffset(2,23),UDim2.new(1,-90,0,15))
     end
     return r
 end
@@ -719,15 +724,15 @@ local function toggle(title,desc,callback,initial)
         BackgroundColor3=on and colors.accent or colors.off,BorderSizePixel=0,Text="",AutoButtonColor=false})
     corner(btn,12)
     local knob=make("Frame",btn,{Size=UDim2.fromOffset(16,16),Position=UDim2.fromOffset(on and 24 or 4,4),
-        BackgroundColor3=colors.white,BorderSizePixel=0})
+        BackgroundColor3=on and colors.dark or colors.white,BorderSizePixel=0})
     corner(knob,8)
-    btn.MouseEnter:Connect(function() animate(knob,{BackgroundColor3=Color3.fromRGB(215,218,230)}) end)
-    btn.MouseLeave:Connect(function() animate(knob,{BackgroundColor3=colors.white}) end)
+    btn.MouseEnter:Connect(function() animate(btn,{BackgroundTransparency=.15}) end)
+    btn.MouseLeave:Connect(function() animate(btn,{BackgroundTransparency=0}) end)
     local function flip()
         on=not on
         playUISound(on and "on" or "off")
         animate(btn,{BackgroundColor3=on and colors.accent or colors.off})
-        animate(knob,{Position=UDim2.fromOffset(on and 24 or 4,4)})
+        animate(knob,{Position=UDim2.fromOffset(on and 24 or 4,4),BackgroundColor3=on and colors.dark or colors.white})
         callback(on)
     end
     btn:SetAttribute("DaishynManagedSound",true)
@@ -739,7 +744,7 @@ local function toggle(title,desc,callback,initial)
         if btn:GetAttribute("ForceOff") then
             on=false
             animate(btn,{BackgroundColor3=colors.off})
-            animate(knob,{Position=UDim2.fromOffset(4,4)})
+            animate(knob,{Position=UDim2.fromOffset(4,4),BackgroundColor3=colors.white})
             btn:SetAttribute("ForceOff",false)
         end
     end)
@@ -806,7 +811,7 @@ local function resizePanel()
     local camera=Workspace.CurrentCamera
     if camera then
         local v=camera.ViewportSize
-        scale.Scale=math.min(1,math.max(.25,(v.X-24)/880),math.max(.25,(v.Y-40)/570))
+        scale.Scale=math.min(1,math.max(.25,(v.X-24)/800),math.max(.25,(v.Y-40)/520))
     end
 end
 resizePanel()
@@ -817,14 +822,14 @@ gui.Destroying:Connect(function()
     for _,c in ipairs(uiConnections) do c:Disconnect() end
 end)
 section("FARM")
-toggle("Teleport para bola","Mantém o personagem acima da bola.",function(v) AF.tp=v end)
+toggle("Teleport para bola","Centraliza e gira o personagem na bola.",function(v) AF.tp=v end)
 toggle("Block automático","Executa o bloqueio original.",function(v) AF.block=v end)
 toggle("Spike automático","Executa o ataque original.",function(v) AF.spike=v end)
 toggle("Pular","Alterna o pulo automaticamente.",function(v) AF.jump=v end)
 scroll=pages.Ajustes
 section("AJUSTES")
 number("Intervalo","Tempo entre ações (segundos).",0.05,0.03,0.3,function(v) AF.interval=v end)
-number("Offset do TP","Altura acima da bola.",1,1,8,function(v) AF.tpOffset=v end)
+number("Offset do TP","Altura relativa ao centro da bola.",0,-8,8,function(v) AF.tpOffset=v end)
 local requested = true
 local lastConfirmed = os.clock()
 local closed = false
