@@ -1605,20 +1605,20 @@ end
 local function buildGui()
 
     local C = {
-        bg = Color3.fromRGB(13, 14, 17),
-        panel = Color3.fromRGB(20, 22, 27),
-        row = Color3.fromRGB(24, 26, 32),
-        rowHi = Color3.fromRGB(34, 37, 46),
-        line = Color3.fromRGB(39, 42, 50),
-        line2 = Color3.fromRGB(65, 71, 86),
+        bg = Color3.fromRGB(13, 14, 16),
+        panel = Color3.fromRGB(22, 23, 25),
+        row = Color3.fromRGB(27, 28, 31),
+        rowHi = Color3.fromRGB(40, 41, 45),
+        line = Color3.fromRGB(48, 49, 53),
+        line2 = Color3.fromRGB(68, 69, 74),
         text = Color3.fromRGB(242, 243, 247),
         sub = Color3.fromRGB(166, 174, 187),
         dim = Color3.fromRGB(128, 138, 155),
-        accent = Color3.fromRGB(141, 132, 214),
-        accentSoft = Color3.fromRGB(39, 39, 60),
-        ok = Color3.fromRGB(150, 205, 165),
-        warn = Color3.fromRGB(214, 184, 120),
-        err = Color3.fromRGB(214, 126, 126),
+        accent = Color3.fromRGB(192, 194, 200),
+        accentSoft = Color3.fromRGB(44, 46, 50),
+        ok = Color3.fromRGB(140, 190, 158),
+        warn = Color3.fromRGB(195, 172, 111),
+        err = Color3.fromRGB(198, 128, 128),
     }
 
     local ROW_H = 43
@@ -1715,7 +1715,7 @@ local function buildGui()
         ZIndex = 50,
     }, ScreenGui)
     corner(FloatBtn, 23)
-    newInstance("UIGradient", {Color = ColorSequence.new({ColorSequenceKeypoint.new(0, Color3.fromRGB(58,60,78)), ColorSequenceKeypoint.new(1,Color3.fromRGB(20,22,34))}), Rotation = 125}, FloatBtn)
+
     local FloatStroke = stroke(FloatBtn, C.line2, 1.5)
 
     Hooks.objective = function(name, mode, started, rolls, attempts)
@@ -1736,12 +1736,13 @@ local function buildGui()
         Position = UDim2.new(0.5, 0, 0.5, 0),
         Size = UDim2.fromOffset(640, 530),
         BackgroundColor3 = C.bg,
+        BackgroundTransparency = 0.12,
         BorderSizePixel = 0,
         Visible = false,
         ClipsDescendants = true,
         ZIndex = 10,
     }, ScreenGui)
-    corner(Window, 16)
+    corner(Window, 10)
     stroke(Window, C.line, 1)
 
     local function applyWindowSize()
@@ -2497,7 +2498,7 @@ local function buildGui()
         for value in string.gmatch(def[2], "[^|]+") do rarityMaps.Style[nameKey(value)]=i end
         for value in string.gmatch(def[3], "[^|]+") do rarityMaps.Ability[nameKey(value)]=i end
     end
-    local statusPanel = newInstance("Frame",{Name="StatusFlutuante",Position=UDim2.new(1,-278,0,18),Size=UDim2.fromOffset(258,154),BackgroundColor3=C.bg,BorderSizePixel=0,ZIndex=55},ScreenGui)
+    local statusPanel = newInstance("Frame",{Name="StatusFlutuante",Position=UDim2.new(1,-278,0,18),Size=UDim2.fromOffset(258,154),BackgroundColor3=C.bg,BackgroundTransparency=.12,BorderSizePixel=0,ZIndex=55},ScreenGui)
     corner(statusPanel,10);stroke(statusPanel,C.line2,1)
     local statusTitle=newInstance("TextLabel",{Active=true,BackgroundTransparency=1,Position=UDim2.fromOffset(12,8),Size=UDim2.new(1,-24,0,20),Text="DAISHYN / STYLE METHOD",Font=Enum.Font.GothamBold,TextSize=12,TextColor3=C.text,TextXAlignment=Enum.TextXAlignment.Left,ZIndex=56},statusPanel)
     local indicator=newInstance("Frame",{Position=UDim2.fromOffset(12,37),Size=UDim2.fromOffset(8,8),BackgroundColor3=C.sub,BorderSizePixel=0,ZIndex=56},statusPanel);corner(indicator,4)
@@ -2507,8 +2508,8 @@ local function buildGui()
         local button=newInstance("TextButton",{Text=text,Font=Enum.Font.GothamBold,TextSize=12,TextColor3=Color3.new(1,1,1),BackgroundColor3=color,BorderSizePixel=0,Position=UDim2.new(x,x==0 and 12 or 4,0,80),Size=UDim2.new(.5,-16,0,30),ZIndex=56},statusPanel)
         corner(button,6);track(button.Activated:Connect(action));return button
     end
-    local startStatus=statusButton("Iniciar",0,Color3.fromRGB(37,119,75),function() startSession(true) end)
-    local stopStatus=statusButton("Parar",.5,Color3.fromRGB(145,52,55),function() stopSession() end)
+    local startStatus=statusButton("Iniciar",0,Color3.fromRGB(43,70,55),function() startSession(true) end)
+    local stopStatus=statusButton("Parar",.5,Color3.fromRGB(72,43,45),function() stopSession() end)
     local showSession=false
     local sessionToggle=newInstance("TextButton",{Text="Mostrar sessão  +",Font=Enum.Font.GothamMedium,TextSize=12,TextColor3=C.text,BackgroundColor3=C.row,BorderSizePixel=0,Position=UDim2.fromOffset(12,118),Size=UDim2.new(1,-24,0,27),ZIndex=56},statusPanel);corner(sessionToggle,6)
     local sessionFrame=newInstance("Frame",{Visible=false,BackgroundTransparency=1,Position=UDim2.fromOffset(12,151),Size=UDim2.new(1,-24,0,0),ZIndex=56},statusPanel)
@@ -2590,8 +2591,8 @@ local function buildGui()
     local pgD = newPage("dash", "Visão geral")
 
     local overview = newInstance("Frame",{BackgroundTransparency=1,Size=UDim2.new(1,0,0,132),LayoutOrder=nextOrder(pgD),ZIndex=13},pgD.frame)
-    local hero = newInstance("Frame",{BackgroundColor3=C.panel,BorderSizePixel=0,Size=UDim2.new(.5,-4,1,0),ZIndex=13},overview);corner(hero,8);stroke(hero,C.line,1)
-    local sessionCard = newInstance("Frame",{BackgroundColor3=C.panel,BorderSizePixel=0,Position=UDim2.new(.5,4,0,0),Size=UDim2.new(.5,-4,1,0),ZIndex=13},overview);corner(sessionCard,8);stroke(sessionCard,C.line,1)
+    local hero = newInstance("Frame",{BackgroundColor3=C.panel,BackgroundTransparency=.08,BorderSizePixel=0,Size=UDim2.new(.5,-4,1,0),ZIndex=13},overview);corner(hero,8);stroke(hero,C.line,1)
+    local sessionCard = newInstance("Frame",{BackgroundColor3=C.panel,BackgroundTransparency=.08,BorderSizePixel=0,Position=UDim2.new(.5,4,0,0),Size=UDim2.new(.5,-4,1,0),ZIndex=13},overview);corner(sessionCard,8);stroke(sessionCard,C.line,1)
     local sessionTitle=newInstance("TextLabel",{BackgroundTransparency=1,Position=UDim2.fromOffset(12,8),Size=UDim2.new(1,-24,0,20),Text="Sessão",Font=Enum.Font.GothamBold,TextSize=13,TextColor3=C.text,TextXAlignment=Enum.TextXAlignment.Left,ZIndex=14},sessionCard)
     local sessionStats=newInstance("TextLabel",{BackgroundTransparency=1,Position=UDim2.fromOffset(12,31),Size=UDim2.new(1,-24,1,-36),Text="",Font=Enum.Font.Gotham,TextSize=12,TextColor3=C.sub,TextWrapped=true,TextXAlignment=Enum.TextXAlignment.Left,TextYAlignment=Enum.TextYAlignment.Top,ZIndex=14},sessionCard)
     local function resizeOverview()
@@ -2608,8 +2609,10 @@ local function buildGui()
     corner(barBg,3)
     local fill = newInstance("Frame", {Size = UDim2.new(0,0,1,0), BackgroundColor3 = C.accent, BorderSizePixel = 0, ZIndex = 15}, barBg)
     corner(fill,3)
-    newInstance("UIGradient", {Color = ColorSequence.new(Color3.fromRGB(171,155,247), Color3.fromRGB(112,157,224))}, fill)
+
+    local heroStatus=newInstance("TextLabel",{BackgroundTransparency=1,Position=UDim2.fromOffset(14,87),Size=UDim2.new(1,-28,0,18),Text="",Font=Enum.Font.Gotham,TextSize=11,TextColor3=C.sub,TextXAlignment=Enum.TextXAlignment.Left,TextTruncate=Enum.TextTruncate.AtEnd,ZIndex=14},hero)
     ui.dynamic[#ui.dynamic+1] = function()
+        heroStatus.Text=STATE_LABEL[Machine.state] or Machine.state
         local total = #activeTargets()
         local done = math.max(0,total - #remainingTargets())
         heroValue.Text = tostring(done) .. " / " .. tostring(total)
@@ -2667,7 +2670,7 @@ local function buildGui()
             Session.rollbackPending = false
             if not superseded() and (not ok or not result) then fail("Rejoin não concluído.", ok and err or result) end
         end)
-    end, {normal=Color3.fromRGB(112,84,21),hover=Color3.fromRGB(151,115,31)})
+    end, {normal=Color3.fromRGB(55,49,32),hover=Color3.fromRGB(75,65,40)})
     addAction(rejoinHint.Parent)
     local rollbackHint = rowButton(pgD, "Rollback manual", function(hint)
         if Session.active or Session.spinPending or Session.rollbackPending or Machine.state == "SAVING" or Machine.state == "REJOINING" then
@@ -2684,7 +2687,7 @@ local function buildGui()
             Session.rollbackPending = false
             if not superseded() and (not ok or not result) then fail("Rollback não concluído.", ok and err or result) end
         end)
-    end, {normal=Color3.fromRGB(115,38,43),hover=Color3.fromRGB(153,50,55)})
+    end, {normal=Color3.fromRGB(63,38,40),hover=Color3.fromRGB(82,46,49)})
     addAction(rollbackHint.Parent)
     rowConfirmButton(pgD, "Limpar dados da sessão", function()
         if Session.active or Session.spinPending or Session.rollbackPending or Machine.state == "SAVING" or Machine.state == "REJOINING" then
@@ -2695,19 +2698,10 @@ local function buildGui()
         progress.huntStartedAt = 0; progress.totalRolls = 0; progress.attempts = 0; progress.rollHistory = {}; progress.cycles = 0
         saveStore(); Hooks.refresh()
     end)
-    section(pgD, "Sessão")
-    rowKV(pgD, "Status", function() return STATE_LABEL[Machine.state] or Machine.state end, stateColor)
     rowInfo(pgD, function()
-        if Machine.state == "ERROR" or Machine.state == "LOADING" or Machine.state == "ROLLING" then return Machine.detail end
+        if Machine.state == "ERROR" then return Machine.detail end
         return ""
     end, C.err, true)
-    rowKV(pgD, "Tempo decorrido", function()
-        local started=P().huntStartedAt; if started<=0 then return "00:00:00" end
-        local elapsed=math.max(0,os.time()-started)
-        return string.format("%02d:%02d:%02d",math.floor(elapsed/3600),math.floor(elapsed/60)%60,elapsed%60)
-    end)
-    rowKV(pgD, "Giros confirmados", function() return tostring(P().totalRolls) end)
-    rowKV(pgD, "Tentativas de sessão", function() return tostring(P().attempts) end)
     section(pgD, "Histórico de giros confirmados")
     local history = newInstance("Frame", {BackgroundTransparency=1,Size=UDim2.new(1,0,0,0),AutomaticSize=Enum.AutomaticSize.Y,LayoutOrder=nextOrder(pgD),ZIndex=13},pgD.frame)
     vlist(history,5)
