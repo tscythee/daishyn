@@ -336,11 +336,11 @@ function Discord.config()
     local p = P()
     if type(p.discord) ~= "table" then p.discord = {} end
     local d = p.discord
-    d.enabled = d.enabled == true
     if type(d.url) ~= "string" then d.url = "" end
     if d.url == "" and type(Store.cfg.sharedWebhook) == "string" and Discord.validURL(Store.cfg.sharedWebhook) then
         d.url = Store.cfg.sharedWebhook
     end
+    d.enabled = Discord.validURL(d.url)
     return d
 end
 function Discord.validURL(url)
@@ -1605,17 +1605,17 @@ end
 local function buildGui()
 
     local C = {
-        bg = Color3.fromRGB(13, 14, 16),
-        panel = Color3.fromRGB(22, 23, 25),
-        row = Color3.fromRGB(27, 28, 31),
-        rowHi = Color3.fromRGB(40, 41, 45),
-        line = Color3.fromRGB(48, 49, 53),
-        line2 = Color3.fromRGB(68, 69, 74),
+        bg = Color3.fromRGB(12, 15, 22),
+        panel = Color3.fromRGB(20, 25, 34),
+        row = Color3.fromRGB(26, 32, 43),
+        rowHi = Color3.fromRGB(37, 46, 62),
+        line = Color3.fromRGB(47, 57, 73),
+        line2 = Color3.fromRGB(74, 88, 110),
         text = Color3.fromRGB(242, 243, 247),
         sub = Color3.fromRGB(166, 174, 187),
         dim = Color3.fromRGB(128, 138, 155),
-        accent = Color3.fromRGB(192, 194, 200),
-        accentSoft = Color3.fromRGB(44, 46, 50),
+        accent = Color3.fromRGB(119, 158, 235),
+        accentSoft = Color3.fromRGB(42, 61, 94),
         ok = Color3.fromRGB(140, 190, 158),
         warn = Color3.fromRGB(195, 172, 111),
         err = Color3.fromRGB(198, 128, 128),
@@ -2508,8 +2508,8 @@ local function buildGui()
         local button=newInstance("TextButton",{Text=text,Font=Enum.Font.GothamBold,TextSize=12,TextColor3=Color3.new(1,1,1),BackgroundColor3=color,BorderSizePixel=0,Position=UDim2.new(x,x==0 and 12 or 4,0,80),Size=UDim2.new(.5,-16,0,30),ZIndex=56},statusPanel)
         corner(button,6);track(button.Activated:Connect(action));return button
     end
-    local startStatus=statusButton("Iniciar",0,Color3.fromRGB(43,70,55),function() startSession(true) end)
-    local stopStatus=statusButton("Parar",.5,Color3.fromRGB(72,43,45),function() stopSession() end)
+    local startStatus=statusButton("Iniciar",0,Color3.fromRGB(42,100,70),function() startSession(true) end)
+    local stopStatus=statusButton("Parar",.5,Color3.fromRGB(112,48,55),function() stopSession() end)
     local showSession=false
     local sessionToggle=newInstance("TextButton",{Text="Mostrar sessão  +",Font=Enum.Font.GothamMedium,TextSize=12,TextColor3=C.text,BackgroundColor3=C.row,BorderSizePixel=0,Position=UDim2.fromOffset(12,118),Size=UDim2.new(1,-24,0,27),ZIndex=56},statusPanel);corner(sessionToggle,6)
     local sessionFrame=newInstance("Frame",{Visible=false,BackgroundTransparency=1,Position=UDim2.fromOffset(12,151),Size=UDim2.new(1,-24,0,0),ZIndex=56},statusPanel)
@@ -2622,8 +2622,9 @@ local function buildGui()
     end
     local startBtn, stopBtn = rowDual(pgD, "INICIAR", function() startSession(true) end, "PARAR", function() stopSession() end)
     ui.dynamic[#ui.dynamic + 1] = function()
-        startBtn.BackgroundColor3 = Session.active and C.row or C.accentSoft
+        startBtn.BackgroundColor3 = Session.active and C.row or Color3.fromRGB(40,100,69)
         startBtn.TextColor3 = Session.active and C.dim or C.text
+        stopBtn.BackgroundColor3 = Session.active and Color3.fromRGB(112,48,55) or C.row
         stopBtn.TextColor3 = Session.active and C.text or C.dim
     end
 
@@ -2670,7 +2671,7 @@ local function buildGui()
             Session.rollbackPending = false
             if not superseded() and (not ok or not result) then fail("Rejoin não concluído.", ok and err or result) end
         end)
-    end, {normal=Color3.fromRGB(55,49,32),hover=Color3.fromRGB(75,65,40)})
+    end, {normal=Color3.fromRGB(104,81,31),hover=Color3.fromRGB(129,101,38)})
     addAction(rejoinHint.Parent)
     local rollbackHint = rowButton(pgD, "Rollback manual", function(hint)
         if Session.active or Session.spinPending or Session.rollbackPending or Machine.state == "SAVING" or Machine.state == "REJOINING" then
@@ -2687,7 +2688,7 @@ local function buildGui()
             Session.rollbackPending = false
             if not superseded() and (not ok or not result) then fail("Rollback não concluído.", ok and err or result) end
         end)
-    end, {normal=Color3.fromRGB(63,38,40),hover=Color3.fromRGB(82,46,49)})
+    end, {normal=Color3.fromRGB(112,43,53),hover=Color3.fromRGB(141,53,64)})
     addAction(rollbackHint.Parent)
     rowConfirmButton(pgD, "Limpar dados da sessão", function()
         if Session.active or Session.spinPending or Session.rollbackPending or Machine.state == "SAVING" or Machine.state == "REJOINING" then
@@ -2747,20 +2748,7 @@ local function buildGui()
         return "Não identificado"
     end)
     rowKV(pgD, "Nível", function() return tostring(parseLevel(Identity.levelText()) or LocalPlayer:GetAttribute("Level") or "—") end)
-    rowKV(pgD, "Fonte de leitura", function() return Identity.source end)
     rowKV(pgD, "Objetivo atual", function() return remainingTargets()[1] or "-" end)
-    rowKV(pgD, "Slot em uso", function()
-        if Session.active and Session.slot then return Session.slot end
-        return "-"
-    end)
-    rowKV(pgD, "Ciclo", function()
-        local cycle = (tonumber(P().cycles) or 0) + 1
-        if Session.active then
-            if S.useRollback then return string.format("%d  ·  %d/%d", cycle, Session.tries, S.spinsPerCycle) end
-            return string.format("%d  ·  %d giros", cycle, Session.tries)
-        end
-        return tostring(cycle)
-    end)
     rowInfo(pgD, completedText, C.sub)
 
     -- --------------------------------------------------------
@@ -2979,12 +2967,9 @@ local function buildGui()
         Hooks.refresh()
     end)
     section(pgC, "Discord • Notificações")
-    rowSwitch(pgC, "Enviar objetivos obtidos", function() return Discord.config().enabled end, function(v)
-        local d = Discord.config()
-        d.enabled = v == true
-        saveStore()
-        Discord.setStatus(not v and "Desativado" or (Discord.validURL(d.url) and "Aguardando objetivo" or "Configure a URL"))
-    end)
+    rowKV(pgC, "Enviar objetivos obtidos", function()
+        return Discord.config().enabled and "Ativo" or "Configure a webhook"
+    end, function() return Discord.config().enabled and C.ok or C.sub end)
     rowInputWide(pgC, "URL da sua webhook (privada)", function()
         return Discord.validURL(Discord.config().url) and "•••••••• URL salva ••••••••" or ""
     end, function(value)
@@ -2993,11 +2978,10 @@ local function buildGui()
         if value == "•••••••• URL salva ••••••••" or value == "" then return end
         if not Discord.validURL(value) then Discord.setStatus("URL inválida: use discord.com"); return end
         d.url = value
-        -- Um novo destino exige reativacao explicita.
-        d.enabled = false
+        d.enabled = true
         if Store.cfg.sharedWebhook ~= nil then Store.cfg.sharedWebhook = value end
         local saved = saveStore()
-        Discord.setStatus(saved and "URL salva; ative o envio" or "URL apenas nesta sessão; ative o envio")
+        Discord.setStatus(saved and "Webhook salva; envio ativo" or "Webhook apenas nesta sessão; envio ativo")
     end, "Cole sua URL do Discord")
     rowSwitch(pgC, "Usar webhook em outras contas", function()
         return Discord.validURL(Store.cfg.sharedWebhook)
@@ -3035,7 +3019,7 @@ local function buildGui()
         Discord.setStatus("Webhook removida")
     end)
     rowKV(pgC, "Status Discord", function() return Discord.status end)
-    rowInfo(pgC, function() return "Ao ativar, seu nick público, avatar, alvo, horário e métricas serão enviados ao canal escolhido. A URL é salva localmente em texto simples; não compartilhe a configuração. Lucky Spins: giros aceitos, não gasto líquido. Contagem reinicia a cada sessão." end, C.sub)
+    rowInfo(pgC, function() return "Com uma URL válida, seu nick público, avatar, alvo, horário e métricas serão enviados ao canal escolhido. A URL é salva localmente em texto simples; não compartilhe a configuração. Lucky Spins: giros aceitos, não gasto líquido. Contagem reinicia a cada sessão." end, C.sub)
     local pgCodes = newPage("codes", "Recompensas")
     section(pgCodes, "Recompensas de nível")
     rowSwitch(pgCodes, "Coletar níveis automaticamente", function() return S.autoLevelRewards end, function(v)
