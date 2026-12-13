@@ -287,7 +287,9 @@ local Discord = {
     startedAt = os.clock(), level = nil, style = nil, source = nil, below = false,
     status = "Desativado", avatar = nil, rejoinEnabled = false,
     elapsedBase = 0, lastLevel = nil, lastLevelAt = nil, lastJob = "",
-    pendingRejoin = nil, rejoins = 0, color = 0xFFFFFF
+    pendingRejoin = nil, rejoins = 0, color = 0xFFFFFF,
+    autoRejoin=false, rejoinMinutes=15, verifiedUrl="", shareWebhook=true,
+    uiSounds=true, soundVolume=25
 }
 local sharedPath = "Daishyn_AutoFarm_Webhook.json"
 local configPath = "Daishyn_AutoFarm_Discord_" .. tostring(LocalPlayer.UserId) .. ".json"
@@ -305,6 +307,12 @@ local function loadDiscord()
         Discord.enabled = data.enabled == true and Discord.url ~= ""
         Discord.sent = data.sent == true
         Discord.rejoinEnabled = data.rejoinEnabled == true
+        Discord.autoRejoin = data.autoRejoin == true
+        Discord.rejoinMinutes = math.clamp(tonumber(data.rejoinMinutes) or 15,1,1440)
+        Discord.verifiedUrl = type(data.verifiedUrl)=="string" and data.verifiedUrl or ""
+        Discord.shareWebhook = data.shareWebhook ~= false
+        Discord.uiSounds = data.uiSounds ~= false
+        Discord.soundVolume = math.clamp(tonumber(data.soundVolume) or 25,0,100)
         Discord.elapsedBase = math.max(0, math.min(tonumber(data.elapsed) or 0, 31536000))
         local n = tonumber(data.lastLevel)
         if n and n >= 0 and n < 1000000 and n == math.floor(n) then Discord.lastLevel = n end
@@ -328,17 +336,19 @@ local function saveDiscord()
             rejoinEnabled = Discord.rejoinEnabled, elapsed = math.floor(elapsedTotal()),
             lastLevel = Discord.lastLevel, lastLevelAt = Discord.lastLevelAt,
             lastJob = Discord.lastJob, pendingRejoin = Discord.pendingRejoin,
-            rejoins = Discord.rejoins, color = Discord.color
+            rejoins = Discord.rejoins, color = test and 0x2EAD64 or 0xD84545, autoRejoin=Discord.autoRejoin,
+            rejoinMinutes=Discord.rejoinMinutes, verifiedUrl=Discord.verifiedUrl, shareWebhook=Discord.shareWebhook,
+            uiSounds=Discord.uiSounds, soundVolume=Discord.soundVolume
         }))
     end)
 end
 loadDiscord()
-if Discord.url=="" and type(readfile)=="function" then
+if Discord.shareWebhook and Discord.url=="" and type(readfile)=="function" then
     local ok,data=pcall(function() return HttpService:JSONDecode(readfile(sharedPath)) end)
     if ok and type(data)=="table" and validWebhook(data.url) then Discord.url=data.url end
 end
 -- Migra uma URL já salva para o arquivo compartilhado quando ele ainda não existe.
-if Discord.url~="" and type(writefile)=="function" and type(isfile)=="function" then
+if Discord.shareWebhook and Discord.url~="" and type(writefile)=="function" and type(isfile)=="function" then
     local ok,exists=pcall(isfile,sharedPath)
     if ok and not exists then pcall(function() writefile(sharedPath,HttpService:JSONEncode({url=Discord.url})) end) end
 end
@@ -501,6 +511,7 @@ local function sendDiscord(url, test, level, at, elapsed, isClosed, style, rejoi
     do
         embed.fields = {
             {name="Nick da conta",value=LocalPlayer.Name,inline=true},
+            {name="UserId",value=tostring(LocalPlayer.UserId),inline=true},
             {name="Nível atual",value=level and tostring(level) or "Aguardando sincronização",inline=true},
             {name="Tempo acumulado",value=duration(elapsed),inline=true},
             {name="Horário",value="<t:"..tostring(at)..":F>",inline=false}
@@ -543,6 +554,22 @@ gui.Name = "DaishynAutoFarmStandalone"
 gui.ResetOnSpawn = false
 gui.ZIndexBehavior = Enum.ZIndexBehavior.Sibling
 gui.Parent = game:GetService("CoreGui")
+local uiSounds={}
+for name,id in pairs({click="rbxassetid://13460252014",success="rbxassetid://13444899169",error="rbxassetid://17106177878"}) do
+    local sound=Instance.new("Sound");sound.Name="DaishynUI_"..name;sound.SoundId=id;sound.Parent=gui;uiSounds[name]=sound
+end
+local function playUISound(kind)
+    if not Discord.uiSounds or not gui.Parent then return end
+    local sound=uiSounds[(kind=="success" or kind=="error") and kind or "click"]
+    if not sound then return end
+    sound.Volume=math.clamp(Discord.soundVolume/100,0,1)*.45
+    sound.PlaybackSpeed=kind=="off" and .86 or kind=="on" and 1.14 or 1
+    pcall(function() sound.TimePosition=0;sound:Play() end)
+end
+local function bindSound(node)
+    if node:IsA("GuiButton") then node.Activated:Connect(function() if not node:GetAttribute("DaishynManagedSound") then playUISound("click") end end) end
+end
+gui.DescendantAdded:Connect(bindSound)
 local function make(class, parent, props)
     local o = Instance.new(class)
     for k,v in pairs(props) do o[k] = v end
@@ -550,9 +577,9 @@ local function make(class, parent, props)
     return o
 end
 local colors = {
-    bg=Color3.fromRGB(13,13,15), panel=Color3.fromRGB(24,24,27),
+    bg=Color3.fromRGB(12,15,21), panel=Color3.fromRGB(22,26,34),
     line=Color3.fromRGB(43,45,54), white=Color3.fromRGB(241,242,246),
-    muted=Color3.fromRGB(145,149,163), accent=Color3.fromRGB(137,135,160),
+    muted=Color3.fromRGB(145,149,163), accent=Color3.fromRGB(119,151,205),
     off=Color3.fromRGB(45,48,58), dark=Color3.fromRGB(12,13,17),
     green=Color3.fromRGB(104,188,151)
 }
@@ -582,7 +609,7 @@ local bubbleDot=make("Frame",bubble,{Size=UDim2.fromOffset(7,7),Position=UDim2.n
     BackgroundColor3=colors.accent,BorderSizePixel=0,ZIndex=11})
 corner(bubbleDot,5)
 
-local frame = make("Frame",gui,{Name="MainPanel",Size=UDim2.fromOffset(460,550),
+local frame = make("Frame",gui,{Name="MainPanel",Size=UDim2.fromOffset(460,550),BackgroundTransparency=.12,
     AnchorPoint=Vector2.new(.5,.5),Position=UDim2.fromScale(.5,.5),
     BackgroundColor3=colors.bg,BorderSizePixel=0,Active=true,Visible=true})
 corner(frame,16)
@@ -632,9 +659,11 @@ local function selectTab(name)
         tabButtons[key].TextColor3=key==name and colors.white or colors.muted
     end
 end
+local tabIcons={Farm="98755624629571",Ajustes="80758916183665",Discord="81973586053257"}
 for i,name in ipairs({"Farm","Ajustes","Discord"}) do
     local button=make("TextButton",tabBar,{Position=UDim2.new((i-1)/3,0,0,0),Size=UDim2.new(1/3,-4,1,0),BackgroundColor3=colors.bg,BorderSizePixel=0,Text=name,Font=Enum.Font.GothamMedium,TextSize=13,TextColor3=colors.muted,AutoButtonColor=false})
     corner(button,8); tabButtons[name]=button
+    make("ImageLabel",button,{Position=UDim2.fromOffset(10,9),Size=UDim2.fromOffset(16,16),BackgroundTransparency=1,Image="rbxassetid://"..tabIcons[name],ImageColor3=colors.muted})
     button.MouseEnter:Connect(function() if not pages[name].Visible then animate(button,{BackgroundColor3=colors.off}) end end)
     button.MouseLeave:Connect(function() if not pages[name].Visible then animate(button,{BackgroundColor3=colors.bg}) end end)
     local page=make("ScrollingFrame",frame,{Position=UDim2.fromOffset(16,243),Size=UDim2.new(1,-32,1,-282),BackgroundTransparency=1,BorderSizePixel=0,ScrollBarThickness=3,ScrollBarImageColor3=colors.off,CanvasSize=UDim2.fromOffset(0,0),AutomaticCanvasSize=Enum.AutomaticSize.Y,ScrollingDirection=Enum.ScrollingDirection.Y,Visible=false})
@@ -679,12 +708,15 @@ local function toggle(title,desc,callback,initial)
     btn.MouseLeave:Connect(function() animate(knob,{BackgroundColor3=colors.white}) end)
     local function flip()
         on=not on
+        playUISound(on and "on" or "off")
         animate(btn,{BackgroundColor3=on and colors.accent or colors.off})
         animate(knob,{Position=UDim2.fromOffset(on and 24 or 4,4)})
         callback(on)
     end
+    btn:SetAttribute("DaishynManagedSound",true)
     btn.Activated:Connect(flip)
     local hit=make("TextButton",r,{Size=UDim2.new(1,-70,1,0),BackgroundTransparency=1,Text="",AutoButtonColor=false,ZIndex=3})
+    hit:SetAttribute("DaishynManagedSound",true)
     hit.Activated:Connect(flip)
     btn:GetAttributeChangedSignal("ForceOff"):Connect(function()
         if btn:GetAttribute("ForceOff") then
@@ -860,9 +892,21 @@ actionButton("Rejoin",function(button)
     if not ok then rejoinBusy=false;button.Text="Falha ao reentrar";task.delay(3,function() if button.Parent then button.Text="Rejoin" end end) end
     task.delay(15,function() if button.Parent then rejoinBusy=false;button.Text="Rejoin" end end)
 end)
+actionButton("Atualizar nível",function(button)
+    button.Text="Consultando nível..."
+    task.spawn(function()
+        local ok,level,_,source=pcall(getPlayerLevel)
+        if ok and validLevel(level) then
+            Discord.level=level;Discord.source=source;Discord.lastLevel=level;Discord.lastLevelAt=os.time();saveDiscord()
+            if button.Parent then button.Text="Nível atual: "..level end
+        elseif button.Parent then button.Text="Nível não identificado" end
+        task.delay(4,function() if button.Parent then button.Text="Atualizar nível" end end)
+    end)
+end)
 local codeBusy=false
-actionButton("Resgatar códigos",function(button)
-    if codeBusy then return end;codeBusy=true;button.Text="Buscando códigos..."
+local codeRunSucceeded=false
+local function runCodes(button)
+    if codeBusy then return end;codeBusy=true;codeRunSucceeded=false;button.Text="Buscando códigos..."
     task.spawn(function()
         local ok,html=pcall(function() return game:HttpGet("https://beebom.com/haikyuu-legends-codes/") end)
         local codes,seen={},{}
@@ -888,16 +932,49 @@ actionButton("Resgatar códigos",function(button)
         end)
         if not success or not result or #codes==0 then button.Text="Códigos indisponíveis";codeBusy=false;task.delay(3,function() if button.Parent then button.Text="Resgatar códigos" end end);return end
         local confirmed=0
+        local transportFailed=false
         for _,code in ipairs(codes) do
             if closed then break end
             button.Text="Resgatando "..code
             local sent,response=pcall(result.InvokeServer,result,code)
+            if not sent then transportFailed=true;break end
             if sent and (response==true or (type(response)=="table" and (response.Success==true or response.success==true))) then confirmed+=1 end
             task.wait(.5)
         end
-        codeBusy=false;if button.Parent then button.Text="Confirmados: "..confirmed.." / "..#codes;task.delay(5,function() if button.Parent then button.Text="Resgatar códigos" end end) end
+        codeRunSucceeded=not closed and not transportFailed;codeBusy=false;if button.Parent then button.Text="Confirmados: "..confirmed.." / "..#codes;task.delay(5,function() if button.Parent then button.Text="Resgatar códigos" end end) end
     end)
-end)
+end
+local codeButton=actionButton("Resgatar códigos",runCodes)
+local function getServiceRemote(serviceName,remoteName)
+    local packages=ReplicatedStorage:FindFirstChild("Packages");local index=packages and packages:FindFirstChild("_Index")
+    if not index then return nil end
+    for _,folder in ipairs(index:GetChildren()) do
+        if folder.Name:find("knit") then
+            local knit=folder:FindFirstChild("knit");local services=knit and knit:FindFirstChild("Services")
+            local service=services and services:FindFirstChild(serviceName);local rf=service and service:FindFirstChild("RF");local remote=rf and rf:FindFirstChild(remoteName)
+            if remote and remote:IsA("RemoteFunction") then return remote end
+        end
+    end
+end
+local rewardsBusy=false
+local function claimRewards(button)
+    if rewardsBusy then return false end
+    rewardsBusy=true;button.Text="Solicitando recompensas..."
+    local remote=getServiceRemote("LevelService","ClaimLevelRewards")
+    if not remote then rewardsBusy=false;button.Text="Serviço indisponível";return false end
+    local ok,result=pcall(remote.InvokeServer,remote)
+    rewardsBusy=false;button.Text=ok and result~=false and "Solicitação enviada" or "Recompensas não confirmadas"
+    return ok and result~=false
+end
+local rewardButton=actionButton("Resgatar recompensas de nível",function(button) task.spawn(claimRewards,button) end)
+local rejoinTimerStart=os.clock()
+scroll=pages.Ajustes
+section("SONS DA INTERFACE")
+toggle("Sons de interação","Cliques e avisos locais.",function(v) Discord.uiSounds=v;saveDiscord() end,Discord.uiSounds)
+number("Volume dos sons (%)","Volume independente do jogo.",Discord.soundVolume,0,100,function(v) Discord.soundVolume=math.floor(v);saveDiscord() end)
+section("REJOIN AUTOMÁTICO")
+toggle("Rejoin automático","Reentra após o tempo escolhido.",function(v) Discord.autoRejoin=v;rejoinTimerStart=os.clock();saveDiscord() end,Discord.autoRejoin)
+number("Intervalo (minutos)","Tempo entre reentradas.",Discord.rejoinMinutes,1,1440,function(v) Discord.rejoinMinutes=math.floor(v);rejoinTimerStart=os.clock();saveDiscord() end)
 scroll=pages.Discord
 section("DISCORD")
 local discordEnabledButton = toggle("Notificações Discord","Envia o objetivo de nível 15.",function(v)
@@ -931,12 +1008,18 @@ webhookInput.FocusLost:Connect(function()
     webhookInput.Text = ""
     if url == "" then return end
     if not validWebhook(url) then Discord.status = "URL inválida"; return end
-    if Discord.url ~= url then Discord.pendingRejoin = nil end
+    if Discord.url ~= url then Discord.pendingRejoin = nil;Discord.verifiedUrl="" end
     Discord.url = url
-    if type(writefile)=="function" then pcall(function() writefile(sharedPath,HttpService:JSONEncode({url=url})) end) end
+    if Discord.shareWebhook and type(writefile)=="function" then pcall(function() writefile(sharedPath,HttpService:JSONEncode({url=url})) end) end
     webhookInput.PlaceholderText = "URL salva • cole para substituir"
     Discord.status = saveDiscord() and "Webhook salva" or "Webhook salva apenas nesta sessão"
 end)
+toggle("Usar em outras contas","Salva a URL no mesmo executor.",function(v)
+    Discord.shareWebhook=v
+    if v and validWebhook(Discord.url) and type(writefile)=="function" then pcall(function() writefile(sharedPath,HttpService:JSONEncode({url=Discord.url})) end)
+    elseif not v then if type(delfile)=="function" then pcall(delfile,sharedPath) elseif type(writefile)=="function" then pcall(writefile,sharedPath,"{}") end end
+    saveDiscord()
+end,Discord.shareWebhook)
 local function discordButton(text, callback)
     local r = row("","",true)
     r.Size = UDim2.new(1,-4,0,44)
@@ -961,6 +1044,7 @@ discordButton("Testar conexão",function(button)
     task.spawn(function()
         local ok, result, err = pcall(sendDiscord,url,true,Discord.source and Discord.level or nil,os.time(),elapsedTotal(),function() return closed end,Discord.style)
         Discord.busy=false
+        if ok and result and Discord.url==url then Discord.verifiedUrl=url;saveDiscord() end
         Discord.status=ok and result and "Conexão sincronizada" or (ok and (err or "Falha no teste") or "Falha no teste")
         if button.Parent then
             button.Text=ok and result and "Sincronizado" or "Falha • tentar novamente"
@@ -993,6 +1077,60 @@ if Discord.enabled then
     Discord.status = Discord.sent and "Objetivo já notificado" or "Monitorando nível"
 end
 -- Mantem o ultimo nivel salvo como historico, nunca como prova de conquista nova.
+local levelNoticeShown=false
+local levelNoticeOpen=false
+local noticeBusy=false
+local function showLevelNotice(level)
+    if closed or levelNoticeShown then return end
+    levelNoticeShown=true;levelNoticeOpen=true;playUISound("success")
+    local shade=make("Frame",gui,{Name="Nivel15",Size=UDim2.fromScale(1,1),BackgroundColor3=Color3.new(0,0,0),BackgroundTransparency=.36,BorderSizePixel=0,Active=true,ZIndex=90})
+    local panel=make("Frame",shade,{AnchorPoint=Vector2.new(.5,.5),Position=UDim2.fromScale(.5,.5),Size=UDim2.new(.9,0,0,220),BackgroundColor3=colors.bg,BorderSizePixel=0,ZIndex=91})
+    make("UISizeConstraint",panel,{MaxSize=Vector2.new(420,220)});corner(panel,12);stroke(panel)
+    local title=label(panel,"Nível "..tostring(level).." alcançado",18,Enum.Font.GothamBold,colors.white,UDim2.fromOffset(16,14),UDim2.new(1,-32,0,25));title.ZIndex=92
+    local message=label(panel,"Resgatar códigos e recompensas de nível antes de reentrar?",12,Enum.Font.Gotham,colors.muted,UDim2.fromOffset(16,44),UDim2.new(1,-32,0,38));message.TextWrapped=true;message.ZIndex=92
+    local function button(text,y,callback)
+        local b=make("TextButton",panel,{Text=text,Font=Enum.Font.GothamMedium,TextSize=13,TextColor3=colors.white,BackgroundColor3=colors.off,BorderSizePixel=0,Position=UDim2.new(0,16,0,y),Size=UDim2.new(1,-32,0,34),ZIndex=92,AutoButtonColor=false});corner(b,7)
+        b.MouseEnter:Connect(function() animate(b,{BackgroundColor3=colors.accent}) end)
+        b.MouseLeave:Connect(function() animate(b,{BackgroundColor3=colors.off}) end)
+        b.Activated:Connect(function() callback(b) end);return b
+    end
+    button("Resgatar e reentrar",88,function(b)
+        if noticeBusy or codeBusy or rewardsBusy then return end;noticeBusy=true;b.Text="Resgatando códigos..."
+        runCodes(codeButton)
+        task.spawn(function()
+            local deadline=os.clock()+60
+            while codeBusy and not closed and os.clock()<deadline do task.wait(.2) end
+            if closed then return end
+            if codeBusy or not codeRunSucceeded then noticeBusy=false;b.Text="Códigos não confirmados; tente novamente";return end
+            b.Text="Solicitando recompensas..."
+            if not claimRewards(rewardButton) then noticeBusy=false;b.Text="Recompensas não confirmadas";return end
+            if closed then return end
+            b.Text="Reentrando...";saveDiscord()
+            local ok=pcall(function() game:GetService("TeleportService"):Teleport(game.PlaceId,LocalPlayer) end)
+            if not ok then noticeBusy=false;b.Text="Rejoin falhou" end
+        end)
+    end)
+    button("Carregar Style Hook",128,function(b)
+        if noticeBusy then return end;b.Text="Carregando..."
+        task.spawn(function()
+            local ok=pcall(function()
+                local source=game:HttpGet("https://raw.githubusercontent.com/tscythee/daishyn/trabalho/zoom-usuario/zoom/equipe/usuario/referencias/secretforn/Stylehook81.lua")
+                local fn,err=loadstring(source);if not fn then error(err) end;fn()
+            end)
+            if b.Parent then b.Text=ok and "Style Hook carregado" or "Falha ao carregar" end
+        end)
+    end)
+    button("Agora não",168,function() if not noticeBusy then levelNoticeOpen=false;shade:Destroy() end end)
+end
+if validWebhook(Discord.url) and Discord.verifiedUrl~=Discord.url then
+    local url=Discord.url
+    Discord.busy=true
+    task.spawn(function()
+        local ok,sent=pcall(sendDiscord,url,true,Discord.source and Discord.level or nil,os.time(),elapsedTotal(),function() return closed end,nil,nil)
+        Discord.busy=false
+        if not closed and ok and sent and Discord.url==url then Discord.verifiedUrl=url;saveDiscord();Discord.status="Conexão confirmada" end
+    end)
+end
 local nextAttempt = 0
 local nextCheckpoint = 0
 local firstRead = os.clock()
@@ -1023,6 +1161,7 @@ task.spawn(function()
         local live = ok and validLevel(level)
         if ok then Discord.style = style end
         if live then
+            if level >= 15 then showLevelNotice(level) end
             Discord.level, Discord.source = level, source
             if Discord.lastLevel ~= level or not Discord.lastLevelAt then
                 Discord.lastLevel, Discord.lastLevelAt = level, os.time()
@@ -1094,6 +1233,12 @@ end
 task.spawn(function()
     while not closed do
         task.wait(5)
+        if not closed and Discord.autoRejoin and not levelNoticeOpen and not noticeBusy and not codeBusy and not rewardsBusy and not rejoinBusy and os.clock()-rejoinTimerStart>=Discord.rejoinMinutes*60 then
+            rejoinTimerStart=os.clock();rejoinBusy=true;saveDiscord()
+            local ok=pcall(function() game:GetService("TeleportService"):Teleport(game.PlaceId,LocalPlayer) end)
+            if not ok then Discord.status="Rejoin automático falhou" end
+            task.delay(15,function() rejoinBusy=false end)
+        end
         if not closed and requested and Join.enabled and not Join.active and Join.confirmed and os.clock() - lastConfirmed >= 120 then
             Join.confirmed = false
             Join.status = "Revalidando entrada"
