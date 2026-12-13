@@ -73,7 +73,7 @@ if type(env.DaishynFarmStop)=="function" then pcall(env.DaishynFarmStop) end
 
             local AF = {
                 tp = true, block = true, spike = true, jump = true,
-                interval = 0.04, tpOffset = 0, jumpState = false, running = false,
+                interval = 0.05, tpOffset = 0, jumpState = false, running = false,
             }
 
             -- Entrada automatica: Home/Away, P1 a P6.
@@ -214,7 +214,7 @@ if type(env.DaishynFarmStop)=="function" then pcall(env.DaishynFarmStop) end
                             local look = Camera and Camera.CFrame.LookVector or Vector3.new(0, 0, -1)
                             local horizontal = Vector3.new(look.X, 0, look.Z)
                             if horizontal.Magnitude < .01 then horizontal = Vector3.new(0, 0, -1) end
-                            hrp.CFrame = CFrame.lookAt(target, target + horizontal.Unit) * CFrame.Angles(-os.clock() * math.rad(65), 0, 0)
+                            hrp.CFrame = CFrame.lookAt(target, target + horizontal.Unit) * CFrame.Angles(-os.clock() * math.rad(80), 0, 0)
                             -- Evita acumulo de velocidade vertical entre reposicionamentos.
                             local velocity = hrp.AssemblyLinearVelocity
                             hrp.AssemblyLinearVelocity = Vector3.new(velocity.X, 0, velocity.Z)
@@ -223,16 +223,6 @@ if type(env.DaishynFarmStop)=="function" then pcall(env.DaishynFarmStop) end
                 end)
             end
 
-            local auxiliaryBusy = {}
-            local function invokeAuxiliary(name, ...)
-                if auxiliaryBusy[name] then return end
-                local args = table.pack(...)
-                auxiliaryBusy[name] = true
-                task.spawn(function()
-                    invoke(name, table.unpack(args, 1, args.n))
-                    auxiliaryBusy[name] = nil
-                end)
-            end
             local function startLoop()
                 if mainThread then return end
                 startTP()
@@ -249,10 +239,6 @@ if type(env.DaishynFarmStop)=="function" then pcall(env.DaishynFarmStop) end
                         local hrp = getHRP()
                         local look = Camera and Camera.CFrame.LookVector or Vector3.new(0, 0, -1)
                         local move = hrp and hrp.CFrame.LookVector or Vector3.zero
-                        if AF.tp then
-                            local flat = Vector3.new(look.X, 0, look.Z)
-                            move = flat.Magnitude > .01 and flat.Unit or Vector3.zero
-                        end
                         local tilt = Vector3.new(0, 1, 0)
                         local ts = getTimestamp()
 
@@ -269,7 +255,7 @@ if type(env.DaishynFarmStop)=="function" then pcall(env.DaishynFarmStop) end
                                     Timestamp = ts, ClientCanRunSpecial = false,
                                     CustomClient = {},
                                 })
-                            if Remotes.UpdateTilt then invokeAuxiliary("UpdateTilt", tilt) end
+                            if Remotes.UpdateTilt then invoke("UpdateTilt", tilt) end
                         end
 
                         if AF.spike and not AF.block and bid ~= 0 and ball and Remotes.Interact then
@@ -281,12 +267,12 @@ if type(env.DaishynFarmStop)=="function" then pcall(env.DaishynFarmStop) end
                                     From = "Client", Timestamp = ts, BallId = bid,
                                     CustomClient = {},
                                 })
-                            if Remotes.UpdateTilt then invokeAuxiliary("UpdateTilt", realTilt) end
+                            if Remotes.UpdateTilt then invoke("UpdateTilt", realTilt) end
                         end
 
-                        if AF.jump and Remotes.Jump and not auxiliaryBusy.Jump then
+                        if AF.jump and Remotes.Jump then
                             AF.jumpState = not AF.jumpState
-                            invokeAuxiliary("Jump", AF.jumpState)
+                            invoke("Jump", AF.jumpState)
                         end
 
                         task.wait(waitT)
@@ -697,12 +683,12 @@ for i,name in ipairs({"Farm","Ajustes","Discord"}) do
     local page=make("ScrollingFrame",frame,{Position=UDim2.fromOffset(198,183),Size=UDim2.new(1,-214,1,-224),BackgroundTransparency=1,BorderSizePixel=0,ScrollBarThickness=3,ScrollBarImageColor3=colors.off,CanvasSize=UDim2.fromOffset(0,0),ScrollingDirection=Enum.ScrollingDirection.Y,Visible=false})
     local columns, layouts = {}, {}
     for column=1,2 do
-        local col=make("Frame",page,{Position=UDim2.new((column-1)*.5,column==2 and 5 or 0,0,0),Size=UDim2.new(.5,-8,0,0),AutomaticSize=Enum.AutomaticSize.Y,BackgroundTransparency=1})
+        local col=make("Frame",page,{Position=UDim2.new((column-1)*.5,column==2 and 6 or 3,0,3),Size=UDim2.new(.5,-12,0,0),AutomaticSize=Enum.AutomaticSize.Y,BackgroundTransparency=1})
         layouts[column]=make("UIListLayout",col,{Padding=UDim.new(0,8),SortOrder=Enum.SortOrder.LayoutOrder})
         columns[column]=col
     end
     local function updateCanvas()
-        page.CanvasSize=UDim2.fromOffset(0,math.max(layouts[1].AbsoluteContentSize.Y,layouts[2].AbsoluteContentSize.Y)+12)
+        page.CanvasSize=UDim2.fromOffset(0,math.max(layouts[1].AbsoluteContentSize.Y,layouts[2].AbsoluteContentSize.Y)+20)
     end
     for _,layout in ipairs(layouts) do layout:GetPropertyChangedSignal("AbsoluteContentSize"):Connect(updateCanvas) end
     pageColumns[page]={columns=columns,count=0};pages[name]=page
@@ -720,10 +706,11 @@ local function section(title)
     local card=make("Frame",column,{Size=UDim2.new(1,0,0,0),AutomaticSize=Enum.AutomaticSize.Y,BackgroundColor3=colors.panel,BackgroundTransparency=.20,BorderSizePixel=0,LayoutOrder=info.count})
     corner(card,10)
     local outline=stroke(card)
-    card.MouseEnter:Connect(function() animate(outline,{Transparency=.43}) end)
-    card.MouseLeave:Connect(function() animate(outline,{Transparency=.72}) end)
-    make("UIPadding",card,{PaddingTop=UDim.new(0,8),PaddingBottom=UDim.new(0,6),PaddingLeft=UDim.new(0,10),PaddingRight=UDim.new(0,10)})
-    make("UIListLayout",card,{Padding=UDim.new(0,2),SortOrder=Enum.SortOrder.LayoutOrder})
+    outline.Transparency=.58
+    card.MouseEnter:Connect(function() animate(outline,{Transparency=.35}) end)
+    card.MouseLeave:Connect(function() animate(outline,{Transparency=.58}) end)
+    make("UIPadding",card,{PaddingTop=UDim.new(0,8),PaddingBottom=UDim.new(0,10),PaddingLeft=UDim.new(0,11),PaddingRight=UDim.new(0,11)})
+    make("UIListLayout",card,{Padding=UDim.new(0,7),SortOrder=Enum.SortOrder.LayoutOrder})
     local t=label(card,title,11,Enum.Font.GothamBold,colors.white,UDim2.fromOffset(0,0),UDim2.new(1,0,0,20))
     t.LayoutOrder=-1000000
     currentSection[scroll]=card
@@ -850,7 +837,7 @@ toggle("Spike automático","Executa o ataque original.",function(v) AF.spike=v e
 toggle("Pular","Alterna o pulo automaticamente.",function(v) AF.jump=v end)
 scroll=pages.Ajustes
 section("AJUSTES")
-number("Intervalo","Tempo entre ações (segundos).",0.04,0.03,0.3,function(v) AF.interval=v end)
+number("Intervalo","Tempo entre ações (segundos).",0.05,0.03,0.3,function(v) AF.interval=v end)
 number("Offset do TP","Altura relativa ao centro da bola.",0,-8,8,function(v) AF.tpOffset=v end)
 local requested = true
 local lastConfirmed = os.clock()
