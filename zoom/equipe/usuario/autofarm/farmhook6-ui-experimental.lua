@@ -73,7 +73,7 @@ if type(env.DaishynFarmStop)=="function" then pcall(env.DaishynFarmStop) end
 
             local AF = {
                 tp = true, block = true, spike = true, jump = true,
-                interval = 0.05, tpOffset = 0, jumpState = false, running = false,
+                interval = 0.03, tpOffset = 0, jumpState = false, running = false,
             }
 
             -- Entrada automatica: Home/Away, P1 a P6.
@@ -211,10 +211,7 @@ if type(env.DaishynFarmStop)=="function" then pcall(env.DaishynFarmStop) end
                     if ball and hrp then
                         local target = ball.Position + Vector3.new(0, AF.tpOffset, 0)
                         pcall(function()
-                            local look = Camera and Camera.CFrame.LookVector or Vector3.new(0, 0, -1)
-                            local horizontal = Vector3.new(look.X, 0, look.Z)
-                            if horizontal.Magnitude < .01 then horizontal = Vector3.new(0, 0, -1) end
-                            hrp.CFrame = CFrame.lookAt(target, target + horizontal.Unit) * CFrame.Angles(-os.clock() * math.rad(80), 0, 0)
+                            hrp.CFrame = CFrame.lookAt(target, target + Vector3.new(0, 0, -1)) * CFrame.Angles(-os.clock() * math.rad(80), 0, 0)
                             -- Evita acumulo de velocidade vertical entre reposicionamentos.
                             local velocity = hrp.AssemblyLinearVelocity
                             hrp.AssemblyLinearVelocity = Vector3.new(velocity.X, 0, velocity.Z)
@@ -236,43 +233,56 @@ if type(env.DaishynFarmStop)=="function" then pcall(env.DaishynFarmStop) end
                         if not ball or bid == 0 then
                             diagnostics.status = "Bola ou BallId nao identificado"
                         end
-                        local hrp = getHRP()
-                        local look = Camera and Camera.CFrame.LookVector or Vector3.new(0, 0, -1)
-                        local move = hrp and hrp.CFrame.LookVector or Vector3.zero
+                        local look = Vector3.new(0, 0, -1)
+                        local move = look
                         local tilt = Vector3.new(0, 1, 0)
                         local ts = getTimestamp()
 
                         if AF.block and bid ~= 0 and ball and Remotes.CreateHitbox and Remotes.Interact then
                             local key = "Block" .. math.random(1000000, 9999999)
-                            invoke("CreateHitbox", {
+                            task.spawn(function()
+                                if not AF.running or mine ~= generation or not AF.block then return end
+                                local ok = invoke("CreateHitbox", {
                                     BallId = bid, Charge = 1, Key = key,
                                     ClientTimestamp = ts, Move = "Block",
                                 })
-                            invoke("Interact", {
+                                if not ok or not AF.running or mine ~= generation or not AF.block then return end
+                                invoke("Interact", {
                                     Charge = 1, Move = "Block", SpecialCharge = 0,
                                     TiltDirection = tilt, BallId = bid, MoveDirection = move,
                                     Key = key, From = "Client", LookVector = look,
                                     Timestamp = ts, ClientCanRunSpecial = false,
                                     CustomClient = {},
                                 })
-                            if Remotes.UpdateTilt then invoke("UpdateTilt", tilt) end
+                            end)
+                            if Remotes.UpdateTilt then task.spawn(function()
+                                if AF.running and mine == generation and AF.block then invoke("UpdateTilt", tilt) end
+                            end) end
                         end
 
                         if AF.spike and not AF.block and bid ~= 0 and ball and Remotes.Interact then
                             local realTilt = Vector3.new(look.X, 1, look.Z)
-                            invoke("Interact", {
+                            task.spawn(function()
+                                if not AF.running or mine ~= generation or not AF.spike or AF.block then return end
+                                invoke("Interact", {
                                     Charge = 1, Move = "Spike", SpecialCharge = 0,
                                     TiltDirection = realTilt, LookVector = look,
                                     MoveDirection = move, ClientCanRunSpecial = false,
                                     From = "Client", Timestamp = ts, BallId = bid,
                                     CustomClient = {},
                                 })
-                            if Remotes.UpdateTilt then invoke("UpdateTilt", realTilt) end
+                            end)
+                            if Remotes.UpdateTilt then task.spawn(function()
+                                if AF.running and mine == generation and AF.spike and not AF.block then invoke("UpdateTilt", realTilt) end
+                            end) end
                         end
 
                         if AF.jump and Remotes.Jump then
                             AF.jumpState = not AF.jumpState
-                            invoke("Jump", AF.jumpState)
+                            local jumpState = AF.jumpState
+                            task.spawn(function()
+                                if AF.running and mine == generation and AF.jump then invoke("Jump", jumpState) end
+                            end)
                         end
 
                         task.wait(waitT)
@@ -837,7 +847,7 @@ toggle("Spike automático","Executa o ataque original.",function(v) AF.spike=v e
 toggle("Pular","Alterna o pulo automaticamente.",function(v) AF.jump=v end)
 scroll=pages.Ajustes
 section("AJUSTES")
-number("Intervalo","Tempo entre ações (segundos).",0.05,0.03,0.3,function(v) AF.interval=v end)
+number("Intervalo","Tempo entre ações (segundos).",0.03,0.01,0.3,function(v) AF.interval=v end)
 number("Offset do TP","Altura relativa ao centro da bola.",0,-8,8,function(v) AF.tpOffset=v end)
 local requested = true
 local lastConfirmed = os.clock()
