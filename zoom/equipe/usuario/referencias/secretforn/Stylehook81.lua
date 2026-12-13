@@ -53,7 +53,7 @@ end
 -- Log e conexoes
 -- ============================================================
 
-local Hooks = { refresh = function() end, objective = function() end }
+local Hooks = { refresh = function() end, objective = function() end, sound = function() end }
 
 local function log(msg)
     print("[ScyFe] " .. tostring(msg))
@@ -190,6 +190,8 @@ local DEFAULT_SETTINGS = {
     saveWait = 3,
     autoCodes = false,
     autoLevelRewards = false,
+    uiSounds = true,
+    uiSoundVolume = 25,
 }
 
 -- Converte o config antigo (v2) para o formato atual
@@ -228,6 +230,8 @@ local function sanitizeSettings(s)
     s.spinsPerCycle = math.clamp(math.floor(tonumber(s.spinsPerCycle) or 10), 1, 9999)
     s.interval = math.clamp(tonumber(s.interval) or 0.5, 0.1, 10)
     s.saveWait = math.clamp(tonumber(s.saveWait) or 3, 0, 30)
+    s.uiSounds = s.uiSounds == true
+    s.uiSoundVolume = math.clamp(tonumber(s.uiSoundVolume) or 25, 0, 100)
     for _, k in ipairs({ "useRollback", "autoStart", "rejoinOnHit", "autoCodes", "autoLevelRewards" }) do
         s[k] = s[k] == true
     end
@@ -1056,6 +1060,7 @@ end
 
 -- msg: texto curto para o usuario | detail: informacao tecnica (so no console)
 local function fail(msg, detail)
+    Hooks.sound("error")
     log("ERRO: " .. tostring(detail or msg))
     Session.active = false
     setState("ERROR", tostring(msg))
@@ -1720,6 +1725,7 @@ local function buildGui()
 
     Hooks.objective = function(name, mode, started, rolls, attempts)
         if superseded() then return end
+        Hooks.sound("success")
         local previous=ScreenGui:FindFirstChild("ObjectiveNotice"); if previous then previous:Destroy() end
         local shade=newInstance("Frame", {Name="ObjectiveNotice",BackgroundColor3=Color3.new(0,0,0),BackgroundTransparency=.4,BorderSizePixel=0,Size=UDim2.fromScale(1,1),Active=true,ZIndex=79}, ScreenGui)
         local notice=newInstance("Frame", {Name="Dialogo",AnchorPoint=Vector2.new(.5,.5),Position=UDim2.fromScale(.5,.5),Size=UDim2.new(.8,0,0,160),BackgroundColor3=C.panel,BorderSizePixel=0,ZIndex=80}, shade)
@@ -1988,8 +1994,12 @@ local function buildGui()
             knob.BackgroundColor3 = on and C.text or C.sub
             if animate then tween(knob, { Position = pos }, 0.12) else knob.Position = pos end
         end
+        click:SetAttribute("StyleMethodSoundManaged", true)
         track(click.MouseButton1Click:Connect(function()
-            set(not (get() == true))
+            local before = get() == true
+            set(not before)
+            local after = get() == true
+            if before ~= after then Hooks.sound(after and "on" or "off") end
             paint(true)
         end))
         paint(false)
@@ -2393,7 +2403,8 @@ local function buildGui()
         local normalColor = colors and colors.normal or C.row
         local hoverColor = colors and colors.hover or C.rowHi
         row.BackgroundColor3 = normalColor
-        rowLabel(row, text, 135)
+        local titleLabel = rowLabel(row, text, 135)
+        if colors and colors.text then titleLabel.TextColor3 = colors.text end
         local hintLabel = newInstance("TextLabel", {
             AnchorPoint = Vector2.new(1, 0.5),
             Position = UDim2.new(1, -10, 0.5, 0),
@@ -2508,8 +2519,8 @@ local function buildGui()
         local button=newInstance("TextButton",{Text=text,Font=Enum.Font.GothamBold,TextSize=12,TextColor3=Color3.new(1,1,1),BackgroundColor3=color,BorderSizePixel=0,Position=UDim2.new(x,x==0 and 12 or 4,0,80),Size=UDim2.new(.5,-16,0,30),ZIndex=56},statusPanel)
         corner(button,6);track(button.Activated:Connect(action));return button
     end
-    local startStatus=statusButton("Iniciar",0,Color3.fromRGB(42,100,70),function() startSession(true) end)
-    local stopStatus=statusButton("Parar",.5,Color3.fromRGB(112,48,55),function() stopSession() end)
+    local startStatus=statusButton("Iniciar",0,Color3.fromRGB(44,68,61),function() startSession(true) end)
+    local stopStatus=statusButton("Parar",.5,Color3.fromRGB(75,48,53),function() stopSession() end)
     local showSession=false
     local sessionToggle=newInstance("TextButton",{Text="Mostrar sessão  +",Font=Enum.Font.GothamMedium,TextSize=12,TextColor3=C.text,BackgroundColor3=C.row,BorderSizePixel=0,Position=UDim2.fromOffset(12,118),Size=UDim2.new(1,-24,0,27),ZIndex=56},statusPanel);corner(sessionToggle,6)
     local sessionFrame=newInstance("Frame",{Visible=false,BackgroundTransparency=1,Position=UDim2.fromOffset(12,151),Size=UDim2.new(1,-24,0,0),ZIndex=56},statusPanel)
@@ -2622,9 +2633,9 @@ local function buildGui()
     end
     local startBtn, stopBtn = rowDual(pgD, "INICIAR", function() startSession(true) end, "PARAR", function() stopSession() end)
     ui.dynamic[#ui.dynamic + 1] = function()
-        startBtn.BackgroundColor3 = Session.active and C.row or Color3.fromRGB(40,100,69)
+        startBtn.BackgroundColor3 = Session.active and C.row or Color3.fromRGB(44,68,61)
         startBtn.TextColor3 = Session.active and C.dim or C.text
-        stopBtn.BackgroundColor3 = Session.active and Color3.fromRGB(112,48,55) or C.row
+        stopBtn.BackgroundColor3 = Session.active and Color3.fromRGB(75,48,53) or C.row
         stopBtn.TextColor3 = Session.active and C.text or C.dim
     end
 
@@ -2645,8 +2656,7 @@ local function buildGui()
     local startRow=startBtn.Parent
     addAction(startRow)
     local function resizeActions()
-        local wide=pgD.frame.AbsoluteSize.X>=510
-        actionLayout.CellSize=wide and UDim2.new(.25,-5,0,40) or UDim2.new(.5,-3,0,40)
+        actionLayout.CellSize=UDim2.new(.5,-3,0,40)
     end
     track(pgD.frame:GetPropertyChangedSignal("AbsoluteSize"):Connect(resizeActions));resizeActions();sizeActions()
     local redeemHint = rowButton(pgD, "Resgatar códigos", function(hint)
@@ -2671,7 +2681,7 @@ local function buildGui()
             Session.rollbackPending = false
             if not superseded() and (not ok or not result) then fail("Rejoin não concluído.", ok and err or result) end
         end)
-    end, {normal=Color3.fromRGB(104,81,31),hover=Color3.fromRGB(129,101,38)})
+    end, {normal=Color3.fromRGB(39,42,48),hover=Color3.fromRGB(53,57,65),text=Color3.fromRGB(223,194,118)})
     addAction(rejoinHint.Parent)
     local rollbackHint = rowButton(pgD, "Rollback manual", function(hint)
         if Session.active or Session.spinPending or Session.rollbackPending or Machine.state == "SAVING" or Machine.state == "REJOINING" then
@@ -2688,7 +2698,7 @@ local function buildGui()
             Session.rollbackPending = false
             if not superseded() and (not ok or not result) then fail("Rollback não concluído.", ok and err or result) end
         end)
-    end, {normal=Color3.fromRGB(112,43,53),hover=Color3.fromRGB(141,53,64)})
+    end, {normal=Color3.fromRGB(39,42,48),hover=Color3.fromRGB(53,57,65),text=Color3.fromRGB(224,143,148)})
     addAction(rollbackHint.Parent)
     rowConfirmButton(pgD, "Limpar dados da sessão", function()
         if Session.active or Session.spinPending or Session.rollbackPending or Machine.state == "SAVING" or Machine.state == "REJOINING" then
@@ -2951,6 +2961,13 @@ local function buildGui()
 
     local pgC = newPage("config", "Preferências")
 
+    section(pgC, "Sons da interface")
+    rowSwitch(pgC, "Sons de interação", function() return S.uiSounds end, function(v)
+        S.uiSounds = v == true; saveAll()
+    end)
+    rowInput(pgC, "Volume dos sons (%)", function() return S.uiSoundVolume end, function(value)
+        local n=tonumber(value); if n then S.uiSoundVolume=math.clamp(math.floor(n),0,100);saveAll() end
+    end)
     section(pgC, "Inicialização")
     rowSwitch(pgC, "Iniciar automaticamente",
         function() return S.autoStart end,
@@ -3158,6 +3175,32 @@ if Discord.config().enabled then
     Discord.status = Discord.validURL(Discord.config().url) and "Aguardando objetivo" or "Configure a URL"
 end
 local ScreenGui = buildGui()
+
+-- Sons locais: não alteram o volume geral do jogo.
+do
+    local ids={click="rbxassetid://13460252014",success="rbxassetid://13444899169",error="rbxassetid://17106177878"}
+    local sounds={}
+    for name,id in pairs(ids) do
+        local sound=Instance.new("Sound")
+        sound.Name="DaishynUI_"..name;sound.SoundId=id;sound.Volume=0;sound.Parent=ScreenGui;sounds[name]=sound
+    end
+    Hooks.sound=function(kind)
+        if superseded() or not S.uiSounds then return end
+        local sound=sounds[(kind=="success" or kind=="error") and kind or "click"]
+        if not sound or not sound.Parent then return end
+        sound.Volume=math.clamp(S.uiSoundVolume/100,0,1)*.45
+        sound.PlaybackSpeed=kind=="off" and .86 or kind=="on" and 1.14 or 1
+        pcall(function() sound.TimePosition=0;sound:Play() end)
+    end
+    local function bindButton(node)
+        if not node:IsA("GuiButton") then return end
+        node.Activated:Connect(function()
+            if not node:GetAttribute("StyleMethodSoundManaged") then Hooks.sound("click") end
+        end)
+    end
+    for _,node in ipairs(ScreenGui:GetDescendants()) do bindButton(node) end
+    track(ScreenGui.DescendantAdded:Connect(bindButton))
+end
 
 -- Uma confirmação por conta e endereço; falhas só são repetidas em outra execução.
 do
