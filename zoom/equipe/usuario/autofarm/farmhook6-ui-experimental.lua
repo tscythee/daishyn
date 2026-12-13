@@ -73,7 +73,7 @@ if type(env.DaishynFarmStop)=="function" then pcall(env.DaishynFarmStop) end
 
             local AF = {
                 tp = true, block = true, spike = true, jump = true,
-                interval = 0.05, tpOffset = 0, jumpState = false, running = false,
+                interval = 0.04, tpOffset = 0, jumpState = false, running = false,
             }
 
             -- Entrada automatica: Home/Away, P1 a P6.
@@ -211,7 +211,10 @@ if type(env.DaishynFarmStop)=="function" then pcall(env.DaishynFarmStop) end
                     if ball and hrp then
                         local target = ball.Position + Vector3.new(0, AF.tpOffset, 0)
                         pcall(function()
-                            hrp.CFrame = CFrame.new(target) * CFrame.Angles(0, os.clock() * math.rad(65), 0)
+                            local look = Camera and Camera.CFrame.LookVector or Vector3.new(0, 0, -1)
+                            local horizontal = Vector3.new(look.X, 0, look.Z)
+                            if horizontal.Magnitude < .01 then horizontal = Vector3.new(0, 0, -1) end
+                            hrp.CFrame = CFrame.lookAt(target, target + horizontal.Unit) * CFrame.Angles(-os.clock() * math.rad(65), 0, 0)
                             -- Evita acumulo de velocidade vertical entre reposicionamentos.
                             local velocity = hrp.AssemblyLinearVelocity
                             hrp.AssemblyLinearVelocity = Vector3.new(velocity.X, 0, velocity.Z)
@@ -220,6 +223,16 @@ if type(env.DaishynFarmStop)=="function" then pcall(env.DaishynFarmStop) end
                 end)
             end
 
+            local auxiliaryBusy = {}
+            local function invokeAuxiliary(name, ...)
+                if auxiliaryBusy[name] then return end
+                local args = table.pack(...)
+                auxiliaryBusy[name] = true
+                task.spawn(function()
+                    invoke(name, table.unpack(args, 1, args.n))
+                    auxiliaryBusy[name] = nil
+                end)
+            end
             local function startLoop()
                 if mainThread then return end
                 startTP()
@@ -236,6 +249,10 @@ if type(env.DaishynFarmStop)=="function" then pcall(env.DaishynFarmStop) end
                         local hrp = getHRP()
                         local look = Camera and Camera.CFrame.LookVector or Vector3.new(0, 0, -1)
                         local move = hrp and hrp.CFrame.LookVector or Vector3.zero
+                        if AF.tp then
+                            local flat = Vector3.new(look.X, 0, look.Z)
+                            move = flat.Magnitude > .01 and flat.Unit or Vector3.zero
+                        end
                         local tilt = Vector3.new(0, 1, 0)
                         local ts = getTimestamp()
 
@@ -252,7 +269,7 @@ if type(env.DaishynFarmStop)=="function" then pcall(env.DaishynFarmStop) end
                                     Timestamp = ts, ClientCanRunSpecial = false,
                                     CustomClient = {},
                                 })
-                            if Remotes.UpdateTilt then invoke("UpdateTilt", tilt) end
+                            if Remotes.UpdateTilt then invokeAuxiliary("UpdateTilt", tilt) end
                         end
 
                         if AF.spike and not AF.block and bid ~= 0 and ball and Remotes.Interact then
@@ -264,12 +281,12 @@ if type(env.DaishynFarmStop)=="function" then pcall(env.DaishynFarmStop) end
                                     From = "Client", Timestamp = ts, BallId = bid,
                                     CustomClient = {},
                                 })
-                            if Remotes.UpdateTilt then invoke("UpdateTilt", realTilt) end
+                            if Remotes.UpdateTilt then invokeAuxiliary("UpdateTilt", realTilt) end
                         end
 
-                        if AF.jump and Remotes.Jump then
+                        if AF.jump and Remotes.Jump and not auxiliaryBusy.Jump then
                             AF.jumpState = not AF.jumpState
-                            invoke("Jump", AF.jumpState)
+                            invokeAuxiliary("Jump", AF.jumpState)
                         end
 
                         task.wait(waitT)
@@ -555,16 +572,18 @@ gui.ResetOnSpawn = false
 gui.ZIndexBehavior = Enum.ZIndexBehavior.Sibling
 gui.Parent = game:GetService("CoreGui")
 local uiSounds={}
-for name,id in pairs({click="rbxassetid://13460252014",success="rbxassetid://13444899169",error="rbxassetid://17106177878"}) do
-    local sound=Instance.new("Sound");sound.Name="DaishynUI_"..name;sound.SoundId=id;sound.Parent=gui;uiSounds[name]=sound
+local soundService=game:GetService("SoundService")
+for name,id in pairs({click="rbxasset://sounds/action_jump.mp3",success="rbxasset://sounds/action_jump.mp3",error="rbxasset://sounds/action_jump.mp3"}) do
+    local sound=Instance.new("Sound")
+    sound.Name="DaishynAutoFarmUI_"..name;sound.SoundId=id;sound.Parent=soundService;uiSounds[name]=sound
 end
 local function playUISound(kind)
     if not Discord.uiSounds or not gui.Parent then return end
     local sound=uiSounds[(kind=="success" or kind=="error") and kind or "click"]
     if not sound then return end
-    sound.Volume=math.clamp(Discord.soundVolume/100,0,1)*.45
-    sound.PlaybackSpeed=kind=="off" and .86 or kind=="on" and 1.14 or 1
-    pcall(function() sound.TimePosition=0;sound:Play() end)
+    sound.Volume=math.clamp(Discord.soundVolume/100,0,1)
+    sound.PlaybackSpeed=kind=="off" and .85 or kind=="success" and 1.4 or kind=="error" and .7 or 1.15
+    pcall(function() sound:Stop();sound.TimePosition=0;sound:Play() end)
 end
 local function bindSound(node)
     if node:IsA("GuiButton") then node.Activated:Connect(function() if not node:GetAttribute("DaishynManagedSound") then playUISound("click") end end) end
@@ -587,7 +606,7 @@ local function corner(parent, n)
     make("UICorner",parent,{CornerRadius=UDim.new(0,n)})
 end
 local function stroke(parent, color)
-    make("UIStroke",parent,{Color=color or colors.line,Thickness=1,Transparency=.72,ApplyStrokeMode=Enum.ApplyStrokeMode.Border})
+    return make("UIStroke",parent,{Color=color or colors.line,Thickness=1,Transparency=.72,ApplyStrokeMode=Enum.ApplyStrokeMode.Border})
 end
 local function animate(obj, props, duration)
     TweenService:Create(obj,TweenInfo.new(duration or 0.16,Enum.EasingStyle.Quad,Enum.EasingDirection.Out),props):Play()
@@ -659,8 +678,7 @@ local scroll
 local function selectTab(name)
     for key,page in pairs(pages) do
         page.Visible=key==name
-        tabButtons[key].BackgroundColor3=key==name and colors.off or colors.dark
-        tabButtons[key].BackgroundTransparency=key==name and .12 or 1
+        animate(tabButtons[key],{BackgroundColor3=key==name and colors.off or colors.dark,BackgroundTransparency=key==name and .12 or 1})
         local text=tabButtons[key]:FindFirstChild("TabText")
         local icon=tabButtons[key]:FindFirstChild("TabIcon")
         if text then text.TextColor3=key==name and colors.white or colors.muted end
@@ -700,7 +718,10 @@ local function section(title)
     info.count+=1
     local column=info.columns[(info.count-1)%2+1]
     local card=make("Frame",column,{Size=UDim2.new(1,0,0,0),AutomaticSize=Enum.AutomaticSize.Y,BackgroundColor3=colors.panel,BackgroundTransparency=.20,BorderSizePixel=0,LayoutOrder=info.count})
-    corner(card,10);stroke(card)
+    corner(card,10)
+    local outline=stroke(card)
+    card.MouseEnter:Connect(function() animate(outline,{Transparency=.43}) end)
+    card.MouseLeave:Connect(function() animate(outline,{Transparency=.72}) end)
     make("UIPadding",card,{PaddingTop=UDim.new(0,8),PaddingBottom=UDim.new(0,6),PaddingLeft=UDim.new(0,10),PaddingRight=UDim.new(0,10)})
     make("UIListLayout",card,{Padding=UDim.new(0,2),SortOrder=Enum.SortOrder.LayoutOrder})
     local t=label(card,title,11,Enum.Font.GothamBold,colors.white,UDim2.fromOffset(0,0),UDim2.new(1,0,0,20))
@@ -709,10 +730,10 @@ local function section(title)
 end
 local function row(title,desc,wide)
     order+=1
-    local r=make("Frame",currentSection[scroll],{Size=UDim2.new(1,0,0,wide and 64 or 44),BackgroundColor3=colors.panel,BackgroundTransparency=1,BorderSizePixel=0,LayoutOrder=order})
-    local t=label(r,title,13,Enum.Font.GothamMedium,colors.white,UDim2.fromOffset(2,4),UDim2.new(1,wide and -4 or -90,0,18))
+    local r=make("Frame",currentSection[scroll],{Size=UDim2.new(1,0,0,wide and 64 or 42),BackgroundColor3=colors.panel,BackgroundTransparency=1,BorderSizePixel=0,LayoutOrder=order})
+    local t=label(r,title,13,Enum.Font.GothamMedium,colors.white,UDim2.fromOffset(2,4),UDim2.new(1,wide and -4 or -67,0,18))
     if not wide then
-        label(r,desc,10,Enum.Font.Gotham,colors.muted,UDim2.fromOffset(2,23),UDim2.new(1,-90,0,15))
+        label(r,desc,10,Enum.Font.Gotham,colors.muted,UDim2.fromOffset(2,23),UDim2.new(1,-67,0,15))
     end
     return r
 end
@@ -820,6 +841,7 @@ if Workspace.CurrentCamera then
 end
 gui.Destroying:Connect(function()
     for _,c in ipairs(uiConnections) do c:Disconnect() end
+    for _,sound in pairs(uiSounds) do sound:Destroy() end
 end)
 section("FARM")
 toggle("Teleport para bola","Centraliza e gira o personagem na bola.",function(v) AF.tp=v end)
@@ -828,7 +850,7 @@ toggle("Spike automático","Executa o ataque original.",function(v) AF.spike=v e
 toggle("Pular","Alterna o pulo automaticamente.",function(v) AF.jump=v end)
 scroll=pages.Ajustes
 section("AJUSTES")
-number("Intervalo","Tempo entre ações (segundos).",0.05,0.03,0.3,function(v) AF.interval=v end)
+number("Intervalo","Tempo entre ações (segundos).",0.04,0.03,0.3,function(v) AF.interval=v end)
 number("Offset do TP","Altura relativa ao centro da bola.",0,-8,8,function(v) AF.tpOffset=v end)
 local requested = true
 local lastConfirmed = os.clock()
@@ -902,8 +924,8 @@ local function actionButton(title, callback)
     local r=row("","",true); r.Size=UDim2.new(1,0,0,38)
     local b=make("TextButton",r,{Size=UDim2.fromScale(1,1),BackgroundColor3=colors.off,BackgroundTransparency=.48,Text=title,Font=Enum.Font.GothamMedium,TextSize=12,TextColor3=colors.white,BorderSizePixel=0,AutoButtonColor=false})
     corner(b,8);stroke(b)
-    b.MouseEnter:Connect(function() animate(b,{BackgroundColor3=colors.accent}) end)
-    b.MouseLeave:Connect(function() animate(b,{BackgroundColor3=colors.off}) end)
+    b.MouseEnter:Connect(function() animate(b,{BackgroundColor3=colors.line,BackgroundTransparency=.3}) end)
+    b.MouseLeave:Connect(function() animate(b,{BackgroundColor3=colors.off,BackgroundTransparency=.48}) end)
     b.Activated:Connect(function() callback(b) end);return b
 end
 local rejoinBusy=false
@@ -994,6 +1016,10 @@ scroll=pages.Ajustes
 section("SONS DA INTERFACE")
 toggle("Sons de interação","Cliques e avisos locais.",function(v) Discord.uiSounds=v;saveDiscord() end,Discord.uiSounds)
 number("Volume dos sons (%)","Volume independente do jogo.",Discord.soundVolume,0,100,function(v) Discord.soundVolume=math.floor(v);saveDiscord() end)
+actionButton("Testar som",function(button)
+    if not Discord.uiSounds then button.Text="Ative os sons em Ajustes" else playUISound("success");button.Text="Som reproduzido" end
+    task.delay(2,function() if button.Parent then button.Text="Testar som" end end)
+end)
 section("REJOIN AUTOMÁTICO")
 toggle("Rejoin automático","Reentra após o tempo escolhido.",function(v) Discord.autoRejoin=v;rejoinTimerStart=os.clock();saveDiscord() end,Discord.autoRejoin)
 number("Intervalo (minutos)","Tempo entre reentradas.",Discord.rejoinMinutes,1,1440,function(v) Discord.rejoinMinutes=math.floor(v);rejoinTimerStart=os.clock();saveDiscord() end)
