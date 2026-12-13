@@ -2793,7 +2793,7 @@ local function buildGui()
     -- --------------------------------------------------------
 
     local pgT = newPage("targets", "Alvos")
-    rowInfo(pgT, function() return S.mode == "Style" and "Catálogo de estilos permanentes; limitados podem voltar em eventos. Alvos antigos continuam salvos." or "Catálogo de habilidades." end, C.sub)
+    rowInfo(pgT, function() return S.mode == "Style" and "Estilos permanentes e limitados confirmados. Alvos antigos continuam salvos." or "Catálogo de habilidades." end, C.sub)
     do
         local pg = pgT
         local selectedOnly = false
@@ -2807,12 +2807,12 @@ local function buildGui()
         }
         local rarityStyles = {"Encho", "Akari|Hakka|Mamori|Ronin", "Feiko|Hidari|Ibara|Jinko|Kazana|Kijo|Kisuki|Kumo|Mikage|Riku|Roketto|Sanju|Shiro|Taichou|The Twins|Timeskip Hinto|Timeskip Kyamo|Timeskip Okazu|Yogan", "Bakuri|Hirakumi|Kyamo|Okazu", "Azmei|Kozai|Kyoshin|Sazuroku|Uchikai|Yokai|Yomosuke", "Imaezi|Ninyoku|Oyatsu|Tsuchiro", "Hakochi|Hinto|Koshoti|Sagumi|Tonkura"}
         local rarityAbilities = {"", "", "Shield Breaker|Magnetic Pull|Lead Feet|Extra Touch", "Godly|Redirection Jump|Curve Spike|Divine Strength", "Legendary|Steel Block|Zero Gravity Set", "Rare|Boom Jump|Moonball", "Common|Super Sprint|Team Spirit|Rolling Thunder"}
-        -- Referência de estilos permanentes; os selecionados antigos não são apagados.
-        local permanent = {Kisuki=true,Sanju=true,Bakuri=true,Hirakumi=true,Kyamo=true,Okazu=true,Azmei=true,Kozai=true,Kyoshin=true,Sazuroku=true,Uchikai=true,Yokai=true,Yomosuke=true,Imaezi=true,Ninyoku=true,Oyatsu=true,Tsuchiro=true,Hakochi=true,Hinto=true,Koshoti=true,Sagumi=true,Tonkura=true,Yakisukai=true}
+        -- Estilos permanentes e limitados confirmados; a seleção salva não é alterada.
+        local availableStyles = {Feiko=true,["Timeskip Hinto"]=true,Kisuki=true,Sanju=true,Bakuri=true,Hirakumi=true,Kyamo=true,Okazu=true,Azmei=true,Kozai=true,Kyoshin=true,Sazuroku=true,Uchikai=true,Yokai=true,Yomosuke=true,Imaezi=true,Ninyoku=true,Oyatsu=true,Tsuchiro=true,Hakochi=true,Hinto=true,Koshoti=true,Sagumi=true,Tonkura=true,Yakisukai=true}
         local function modeList()
             if S.mode == "Ability" then return ABILITY_LIST end
             local result={}
-            for _,name in ipairs(STYLE_LIST) do if permanent[name] then result[#result+1]=name end end
+            for _,name in ipairs(STYLE_LIST) do if availableStyles[name] then result[#result+1]=name end end
             return result
         end
         local function picked() return S.mode == "Ability" and S.targetAbilities or S.targetStyles end
