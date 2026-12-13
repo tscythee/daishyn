@@ -1610,17 +1610,17 @@ end
 local function buildGui()
 
     local C = {
-        bg = Color3.fromRGB(12, 15, 22),
-        panel = Color3.fromRGB(20, 25, 34),
-        row = Color3.fromRGB(26, 32, 43),
-        rowHi = Color3.fromRGB(37, 46, 62),
-        line = Color3.fromRGB(47, 57, 73),
-        line2 = Color3.fromRGB(74, 88, 110),
+        bg = Color3.fromRGB(12, 14, 19),
+        panel = Color3.fromRGB(19, 22, 28),
+        row = Color3.fromRGB(25, 29, 36),
+        rowHi = Color3.fromRGB(35, 41, 50),
+        line = Color3.fromRGB(42, 47, 56),
+        line2 = Color3.fromRGB(58, 66, 79),
         text = Color3.fromRGB(242, 243, 247),
         sub = Color3.fromRGB(166, 174, 187),
         dim = Color3.fromRGB(128, 138, 155),
-        accent = Color3.fromRGB(119, 158, 235),
-        accentSoft = Color3.fromRGB(42, 61, 94),
+        accent = Color3.fromRGB(120, 155, 213),
+        accentSoft = Color3.fromRGB(38, 49, 66),
         ok = Color3.fromRGB(140, 190, 158),
         warn = Color3.fromRGB(195, 172, 111),
         err = Color3.fromRGB(198, 128, 128),
@@ -2509,7 +2509,7 @@ local function buildGui()
         for value in string.gmatch(def[2], "[^|]+") do rarityMaps.Style[nameKey(value)]=i end
         for value in string.gmatch(def[3], "[^|]+") do rarityMaps.Ability[nameKey(value)]=i end
     end
-    local statusPanel = newInstance("Frame",{Name="StatusFlutuante",Position=UDim2.new(1,-278,0,18),Size=UDim2.fromOffset(258,154),BackgroundColor3=C.bg,BackgroundTransparency=.12,BorderSizePixel=0,ZIndex=55},ScreenGui)
+    local statusPanel = newInstance("Frame",{Name="StatusFlutuante",Position=UDim2.new(1,-246,0,18),Size=UDim2.fromOffset(230,154),BackgroundColor3=C.bg,BackgroundTransparency=.12,BorderSizePixel=0,ZIndex=55},ScreenGui)
     corner(statusPanel,10);stroke(statusPanel,C.line2,1)
     local statusTitle=newInstance("TextLabel",{Active=true,BackgroundTransparency=1,Position=UDim2.fromOffset(12,8),Size=UDim2.new(1,-24,0,20),Text="DAISHYN / STYLE METHOD",Font=Enum.Font.GothamBold,TextSize=12,TextColor3=C.text,TextXAlignment=Enum.TextXAlignment.Left,ZIndex=56},statusPanel)
     local indicator=newInstance("Frame",{Position=UDim2.fromOffset(12,37),Size=UDim2.fromOffset(8,8),BackgroundColor3=C.sub,BorderSizePixel=0,ZIndex=56},statusPanel);corner(indicator,4)
@@ -2519,8 +2519,8 @@ local function buildGui()
         local button=newInstance("TextButton",{Text=text,Font=Enum.Font.GothamBold,TextSize=12,TextColor3=Color3.new(1,1,1),BackgroundColor3=color,BorderSizePixel=0,Position=UDim2.new(x,x==0 and 12 or 4,0,80),Size=UDim2.new(.5,-16,0,30),ZIndex=56},statusPanel)
         corner(button,6);track(button.Activated:Connect(action));return button
     end
-    local startStatus=statusButton("Iniciar",0,Color3.fromRGB(44,68,61),function() startSession(true) end)
-    local stopStatus=statusButton("Parar",.5,Color3.fromRGB(75,48,53),function() stopSession() end)
+    local startStatus=statusButton("Iniciar",0,Color3.fromRGB(43,62,59),function() startSession(true) end)
+    local stopStatus=statusButton("Parar",.5,Color3.fromRGB(62,47,53),function() stopSession() end)
     local showSession=false
     local sessionToggle=newInstance("TextButton",{Text="Mostrar sessão  +",Font=Enum.Font.GothamMedium,TextSize=12,TextColor3=C.text,BackgroundColor3=C.row,BorderSizePixel=0,Position=UDim2.fromOffset(12,118),Size=UDim2.new(1,-24,0,27),ZIndex=56},statusPanel);corner(sessionToggle,6)
     local sessionFrame=newInstance("Frame",{Visible=false,BackgroundTransparency=1,Position=UDim2.fromOffset(12,151),Size=UDim2.new(1,-24,0,0),ZIndex=56},statusPanel)
@@ -2538,7 +2538,7 @@ local function buildGui()
     end
     track(sessionToggle.Activated:Connect(function()
         showSession=not showSession;sessionFrame.Visible=showSession
-        statusPanel.Size=UDim2.fromOffset(258,showSession and 352 or 154)
+        statusPanel.Size=UDim2.fromOffset(230,showSession and 352 or 154)
         sessionToggle.Text=showSession and "Ocultar sessão  -" or "Mostrar sessão  +"
     end))
     makeDraggable(statusTitle,statusPanel,nil)
@@ -2614,7 +2614,7 @@ local function buildGui()
         sessionCard.Size=narrow and UDim2.new(1,0,0,134) or UDim2.new(.5,-4,1,0)
     end
     track(pgD.frame:GetPropertyChangedSignal("AbsoluteSize"):Connect(resizeOverview));resizeOverview()
-    local heroTitle = newInstance("TextLabel", {Position = UDim2.fromOffset(14,10), Size = UDim2.new(1,-28,0,18), BackgroundTransparency = 1, Text = "PROGRESSO DA SESSÃO", TextColor3 = C.sub, TextSize = 11, Font = Enum.Font.GothamMedium, TextXAlignment = Enum.TextXAlignment.Left, ZIndex = 14}, hero)
+    local heroTitle = newInstance("TextLabel", {Position = UDim2.fromOffset(14,10), Size = UDim2.new(1,-28,0,18), BackgroundTransparency = 1, Text = "Progresso", TextColor3 = C.text, TextSize = 11, Font = Enum.Font.GothamMedium, TextXAlignment = Enum.TextXAlignment.Left, ZIndex = 14}, hero)
     local heroValue = newInstance("TextLabel", {Position = UDim2.fromOffset(14,30), Size = UDim2.new(1,-28,0,32), BackgroundTransparency = 1, Text = "0 / 0", TextColor3 = C.text, TextSize = 26, Font = Enum.Font.GothamBold, TextXAlignment = Enum.TextXAlignment.Left, ZIndex = 14}, hero)
     local barBg = newInstance("Frame", {Position = UDim2.fromOffset(14,78), Size = UDim2.new(1,-28,0,6), BackgroundColor3 = C.line, BorderSizePixel = 0, ZIndex = 14}, hero)
     corner(barBg,3)
@@ -2633,9 +2633,9 @@ local function buildGui()
     end
     local startBtn, stopBtn = rowDual(pgD, "INICIAR", function() startSession(true) end, "PARAR", function() stopSession() end)
     ui.dynamic[#ui.dynamic + 1] = function()
-        startBtn.BackgroundColor3 = Session.active and C.row or Color3.fromRGB(44,68,61)
+        startBtn.BackgroundColor3 = Session.active and C.row or C.accentSoft
         startBtn.TextColor3 = Session.active and C.dim or C.text
-        stopBtn.BackgroundColor3 = Session.active and Color3.fromRGB(75,48,53) or C.row
+        stopBtn.BackgroundColor3 = Session.active and Color3.fromRGB(64,43,48) or C.row
         stopBtn.TextColor3 = Session.active and C.text or C.dim
     end
 
@@ -2653,10 +2653,10 @@ local function buildGui()
             end
         end
     end
-    local startRow=startBtn.Parent
-    addAction(startRow)
+    -- Iniciar e parar têm uma linha própria; as ações secundárias ficam abaixo.
     local function resizeActions()
-        actionLayout.CellSize=UDim2.new(.5,-3,0,40)
+        local wide=pgD.frame.AbsoluteSize.X>=480
+        actionLayout.CellSize=wide and UDim2.new(1/3,-4,0,38) or UDim2.new(1,-6,0,38)
     end
     track(pgD.frame:GetPropertyChangedSignal("AbsoluteSize"):Connect(resizeActions));resizeActions();sizeActions()
     local redeemHint = rowButton(pgD, "Resgatar códigos", function(hint)
@@ -2681,7 +2681,7 @@ local function buildGui()
             Session.rollbackPending = false
             if not superseded() and (not ok or not result) then fail("Rejoin não concluído.", ok and err or result) end
         end)
-    end, {normal=Color3.fromRGB(39,42,48),hover=Color3.fromRGB(53,57,65),text=Color3.fromRGB(223,194,118)})
+    end, {normal=Color3.fromRGB(30,32,37),hover=Color3.fromRGB(43,45,50),text=Color3.fromRGB(218,190,130)})
     addAction(rejoinHint.Parent)
     local rollbackHint = rowButton(pgD, "Rollback manual", function(hint)
         if Session.active or Session.spinPending or Session.rollbackPending or Machine.state == "SAVING" or Machine.state == "REJOINING" then
@@ -2698,7 +2698,7 @@ local function buildGui()
             Session.rollbackPending = false
             if not superseded() and (not ok or not result) then fail("Rollback não concluído.", ok and err or result) end
         end)
-    end, {normal=Color3.fromRGB(39,42,48),hover=Color3.fromRGB(53,57,65),text=Color3.fromRGB(224,143,148)})
+    end, {normal=Color3.fromRGB(30,32,37),hover=Color3.fromRGB(43,45,50),text=Color3.fromRGB(216,149,153)})
     addAction(rollbackHint.Parent)
     rowConfirmButton(pgD, "Limpar dados da sessão", function()
         if Session.active or Session.spinPending or Session.rollbackPending or Machine.state == "SAVING" or Machine.state == "REJOINING" then
