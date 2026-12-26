@@ -1,4 +1,3 @@
--- Ciclo de vida inicia antes da escolha de idioma e da autenticação.
 local bootstrapEnv = getgenv()
 local previousBootstrap = bootstrapEnv.__DaishynBootstrap
 if previousBootstrap and type(previousBootstrap.cancel)=="function" then pcall(previousBootstrap.cancel) end
